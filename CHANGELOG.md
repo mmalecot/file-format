@@ -1,5 +1,13 @@
 # Version 0.30.0 (unreleased)
 
+## API
+
+- Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
+
+## Fixes
+
+- Fix plain text detected as Apple QuickTime (MOV)
+
 ## New formats support
 
 - SAS 7+ Data Set (SAS7BDAT)
