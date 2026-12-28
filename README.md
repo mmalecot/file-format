@@ -73,6 +73,10 @@ file-format = "0.29"
 
 All features below are disabled by default.
 
+### Ecosystem features
+
+- `serde` - Enables serialization and deserialization of `FileFormat` and `Kind` by variant name.
+
 ### Reader features
 
 These features enable the detection of file formats that require a specific reader for
