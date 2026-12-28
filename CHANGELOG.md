@@ -10,6 +10,7 @@
 
 ## Fixes
 
+- Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix plain text detected as Apple QuickTime (MOV)
 
 ## New formats support
