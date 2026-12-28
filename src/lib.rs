@@ -60,6 +60,12 @@ assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
 
 All features below are disabled by default.
 
+## Ecosystem features
+
+- `serde` - Enables [Serde](https://serde.rs) serialization and deserialization of [`FileFormat`]
+  and [`Kind`]. Values are represented by the name of their variant, such as `"Zip"`, whatever the
+  data format: new variants do not affect existing data, but a renamed one can no longer be read.
+
 ## Reader features
 
 These features enable the detection of file formats that require a specific reader for
@@ -407,4 +413,13 @@ pub enum Kind {
     Subtitle,
     /// Moving images, possibly with color and coordinated sound.
     Video,
+}
+
+#[cfg(feature = "serde")]
+impl_serde! {
+    Kind {
+        Archive Audio Compressed Database Diagram Disk Document Ebook Executable Font Formula
+        Geospatial Image Metadata Model Other Package Playlist Presentation Rom Spreadsheet
+        Subtitle Video
+    }
 }

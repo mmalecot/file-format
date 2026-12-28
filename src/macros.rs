@@ -259,6 +259,8 @@ macro_rules! formats {
             }
         }
 
+        #[cfg(feature = "serde")]
+        impl_serde! { FileFormat { $($format)* } }
     };
 }
 
@@ -306,6 +308,69 @@ macro_rules! signatures {
                     }
                 )*
                 None
+            }
+        }
+    };
+}
+
+/// Implements [`Serialize`](serde::Serialize) and [`Deserialize`](serde::Deserialize) for an enum
+/// of the crate root, representing each value by the name of its variant.
+///
+/// The traits are not derived because compact data formats, such as postcard, would then store the
+/// position of the variant, which changes whenever another one is inserted before it.
+///
+/// # Parameters
+///
+/// - `type`: Enum to implement the traits for.
+/// - `variant`: Variant of the enum (all of them must be listed).
+#[cfg(feature = "serde")]
+macro_rules! impl_serde {
+    { $type:ident { $($variant:ident)* } } => {
+        impl serde::Serialize for crate::$type {
+            fn serialize<S: serde::Serializer>(
+                &self,
+                serializer: S,
+            ) -> std::result::Result<S::Ok, S::Error> {
+                serializer.serialize_str(match self {
+                    $(
+                        Self::$variant => stringify!($variant),
+                    )*
+                })
+            }
+        }
+
+        impl<'de> serde::Deserialize<'de> for crate::$type {
+            fn deserialize<D: serde::Deserializer<'de>>(
+                deserializer: D,
+            ) -> std::result::Result<Self, D::Error> {
+                struct Visitor;
+
+                impl serde::de::Visitor<'_> for Visitor {
+                    type Value = crate::$type;
+
+                    fn expecting(
+                        &self,
+                        formatter: &mut std::fmt::Formatter<'_>,
+                    ) -> std::fmt::Result {
+                        formatter.write_str(concat!(
+                            "the name of a `", stringify!($type), "` variant",
+                        ))
+                    }
+
+                    fn visit_str<E: serde::de::Error>(
+                        self,
+                        value: &str,
+                    ) -> std::result::Result<Self::Value, E> {
+                        match value {
+                            $(
+                                stringify!($variant) => Ok(crate::$type::$variant),
+                            )*
+                            _ => Err(E::invalid_value(serde::de::Unexpected::Str(value), &self)),
+                        }
+                    }
+                }
+
+                deserializer.deserialize_str(Visitor)
             }
         }
     };
