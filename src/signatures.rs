@@ -830,6 +830,9 @@ signatures! {
     format = MultiLayerArchive
     value = b"MLA\x01\x00\x00\x00"
 
+    format = Pmtiles
+    value = b"PMTiles"
+
     format = ReallySimpleSyndication
     value = b"\xEF\xBB\xBF<rss"
     value = b"<rss"

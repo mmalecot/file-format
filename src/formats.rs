@@ -2189,6 +2189,12 @@ formats! {
     extension = "pma"
     kind = Archive
 
+    format = Pmtiles
+    name = "PMTiles"
+    media_type = "application/vnd.pmtiles"
+    extension = "pmtiles"
+    kind = Geospatial
+
     format = PolygonAscii
     name = "Polygon ASCII"
     short_name = "PLY"

@@ -296,6 +296,7 @@ identification.
 - Geography Markup Language (GML)
 - Keyhole Markup Language (KML)
 - Keyhole Markup Language ZIP (KMZ)
+- PMTiles
 - Shapefile (SHP)
 - Training Center XML (TCX)
 
