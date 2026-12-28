@@ -14,7 +14,16 @@ documentation = "https://docs.rs/file-format"
 exclude = ["/.github", "/examples", "/fixtures", "/tests", ".gitattributes", ".gitignore"]
 rust-version = "1.85.0"
 
+[dependencies]
+serde = { version = "1.0", default-features = false, optional = true }
+
+[dev-dependencies]
+serde_test = "1.0"
+
 [features]
+## Ecosystem features
+serde = ["dep:serde"]
+
 ## Reader features
 reader = [
     "reader-asf",
