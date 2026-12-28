@@ -4,6 +4,10 @@
 
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
+## Improvements
+
+- Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
+
 ## Fixes
 
 - Fix plain text detected as Apple QuickTime (MOV)
