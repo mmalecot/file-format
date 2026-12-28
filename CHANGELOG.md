@@ -6,6 +6,7 @@
 
 ## Improvements
 
+- Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 
 ## Fixes
