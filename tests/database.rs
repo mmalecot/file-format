@@ -33,6 +33,12 @@ fn test_opendocument_database() {
 }
 
 #[test]
+fn test_sas_data_set() {
+    let fmt = FileFormat::from_file("fixtures/database/sample.sas7bdat").unwrap();
+    assert_eq!(fmt, FileFormat::SasDataSet);
+}
+
+#[test]
 fn test_sqlite3() {
     let fmt = FileFormat::from_file("fixtures/database/sample.sqlite").unwrap();
     assert_eq!(fmt, FileFormat::Sqlite3);

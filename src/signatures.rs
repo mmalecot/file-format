@@ -90,6 +90,9 @@ signatures! {
     value = b"ply\nformat binary_big_endian"
     value = b"ply\rformat binary_big_endian"
 
+    format = SasDataSet
+    value = b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11"
+
     format = Sketchup
     value = b"\xFF\xFE\xFF\x0ES\0k\0e\0t\0c\0h\0U\0p\0 \0M\0o\0d\0e\0l\0"
 
@@ -381,6 +384,12 @@ signatures! {
     value = b"  0\r\nSECTION"
     value = b"  0\nSECTION"
 
+    format = ExtensibleMarkupLanguage
+    value = b"\xFE\xFF\0<\0?\0x\0m\0l"
+    value = b"\xFF\xFE<\0?\0x\0m\0l\0"
+    value = b"\xEF\xBB\xBF<?xml"
+    value = b"<?xml"
+
     format = JpegXl
     value = b"\0\0\0\x0CJXL \r\n\x87\n"
     value = b"\xFF\n"
@@ -579,10 +588,6 @@ signatures! {
     format = ExperimentalComputingFacility
     value = b"gimp xcf"
 
-    format = ExtensibleMarkupLanguage
-    value = b"\xEF\xBB\xBF<?xml"
-    value = b"<?xml"
-
     format = Farbfeld
     value = b"farbfeld"
 
@@ -691,6 +696,10 @@ signatures! {
     format = NintendoDsRom
     value = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 192
     value = b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" offset = 192
+
+    format = PcapNextGenerationDump
+    value = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
+    value = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
 
     format = PortableNetworkGraphics
     value = b"\x89PNG\r\n\x1A\n"
@@ -864,11 +873,11 @@ signatures! {
 
     format = AppleQuicktime
     value = b"ftypqt" offset = 4
-    value = b"free" offset = 4
+    value = b"\0", b"free" offset = 4
     value = b"mdat" offset = 4
     value = b"moov" offset = 4
-    value = b"skip" offset = 4
-    value = b"wide" offset = 4
+    value = b"\0", b"skip" offset = 4
+    value = b"\0", b"wide" offset = 4
 
     format = CanonRaw2
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
@@ -1217,9 +1226,6 @@ signatures! {
     format = PcapDump
     value = b"\xA1\xB2\xC3\xD4"
     value = b"\xD4\xC3\xB2\xA1"
-
-    format = PcapNextGenerationDump
-    value = b"\x0A\x0D\x0D\x0A"
 
     format = PersonalStorageTable
     value = b"!BDN"

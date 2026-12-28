@@ -1,3 +1,22 @@
+# Version 0.30.0 (unreleased)
+
+## API
+
+- Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
+
+## Improvements
+
+- Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
+
+## Fixes
+
+- Fix PCAP Next Generation Dump (PCAPNG) signature
+- Fix plain text detected as Apple QuickTime (MOV)
+
+## New formats support
+
+- SAS Data Set (SAS7BDAT)
+
 # Version 0.29.0 (2026-03-27)
 
 ## API
