@@ -4,6 +4,10 @@
 
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
+## Fixes
+
+- Fix plain text detected as Apple QuickTime (MOV)
+
 # Version 0.29.0 (2026-03-27)
 
 ## API
