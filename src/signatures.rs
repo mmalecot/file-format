@@ -273,9 +273,6 @@ signatures! {
     value = b"<html"
     value = b"<HTML"
 
-    format = PMTiles
-    value = b"PMTiles"
-
     format = PolygonAscii
     value = b"ply\r\nformat ascii"
     value = b"ply\nformat ascii"
@@ -832,6 +829,9 @@ signatures! {
 
     format = MultiLayerArchive
     value = b"MLA\x01\x00\x00\x00"
+
+    format = Pmtiles
+    value = b"PMTiles"
 
     format = ReallySimpleSyndication
     value = b"\xEF\xBB\xBF<rss"

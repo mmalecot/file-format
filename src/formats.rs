@@ -2189,9 +2189,8 @@ formats! {
     extension = "pma"
     kind = Archive
 
-    format = PMTiles
+    format = Pmtiles
     name = "PMTiles"
-    short_name = "PMTiles"
     media_type = "application/vnd.pmtiles"
     extension = "pmtiles"
     kind = Geospatial

@@ -54,8 +54,8 @@ fn test_keyhole_markup_language_zip() {
 
 #[test]
 fn test_pmtiles() {
-    let fmt = FileFormat::from_extension("pmtiles");
-    assert_eq!(fmt, &[FileFormat::PMTiles]);
+    let fmt = FileFormat::from_file("fixtures/geospatial/sample.pmtiles").unwrap();
+    assert_eq!(fmt, FileFormat::Pmtiles);
 }
 
 #[test]

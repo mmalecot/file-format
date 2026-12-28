@@ -15,6 +15,7 @@
 
 ## New formats support
 
+- PMTiles
 - SAS Data Set (SAS7BDAT)
 
 # Version 0.29.0 (2026-03-27)
