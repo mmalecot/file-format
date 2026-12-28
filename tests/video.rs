@@ -19,6 +19,21 @@ fn test_apple_quicktime() {
 }
 
 #[test]
+fn test_apple_quicktime_padding_atoms() {
+    for atom in [b"\0\0\0\x08free", b"\0\0\0\x08skip", b"\0\0\0\x08wide"] {
+        assert_eq!(FileFormat::from_bytes(atom), FileFormat::AppleQuicktime);
+    }
+}
+
+#[test]
+fn test_apple_quicktime_padding_atoms_in_text() {
+    // These atom types are also English words
+    for text in ["The free encyclopedia", "Not skippable", "The wide world"] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::AppleQuicktime);
+    }
+}
+
+#[test]
 fn test_audio_video_interleave() {
     let fmt = FileFormat::from_file("fixtures/video/sample.avi").unwrap();
     assert_eq!(fmt, FileFormat::AudioVideoInterleave);

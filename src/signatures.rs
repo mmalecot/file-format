@@ -865,11 +865,11 @@ signatures! {
 
     format = AppleQuicktime
     value = b"ftypqt" offset = 4
-    value = b"free" offset = 4
+    value = b"\0", b"free" offset = 4
     value = b"mdat" offset = 4
     value = b"moov" offset = 4
-    value = b"skip" offset = 4
-    value = b"wide" offset = 4
+    value = b"\0", b"skip" offset = 4
+    value = b"\0", b"wide" offset = 4
 
     format = CanonRaw2
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
