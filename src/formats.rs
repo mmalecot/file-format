@@ -2369,8 +2369,8 @@ formats! {
     extension = "rz"
     kind = Compressed
 
-    format = Sas7bdat
-    name = "SAS 7+ Data Set"
+    format = SasDataSet
+    name = "SAS Data Set"
     short_name = "SAS7BDAT"
     media_type = "application/x-sas-data"
     extension = "sas7bdat"

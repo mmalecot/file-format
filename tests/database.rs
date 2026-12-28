@@ -33,9 +33,9 @@ fn test_opendocument_database() {
 }
 
 #[test]
-fn test_sas7bdat() {
+fn test_sas_data_set() {
     let fmt = FileFormat::from_file("fixtures/database/sample.sas7bdat").unwrap();
-    assert_eq!(fmt, FileFormat::Sas7bdat);
+    assert_eq!(fmt, FileFormat::SasDataSet);
 }
 
 #[test]

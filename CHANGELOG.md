@@ -10,7 +10,7 @@
 
 ## New formats support
 
-- SAS 7+ Data Set (SAS7BDAT)
+- SAS Data Set (SAS7BDAT)
 
 # Version 0.29.0 (2026-03-27)
 
