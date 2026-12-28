@@ -8,6 +8,10 @@
 
 - Fix plain text detected as Apple QuickTime (MOV)
 
+## New formats support
+
+- SAS Data Set (SAS7BDAT)
+
 # Version 0.29.0 (2026-03-27)
 
 ## API
