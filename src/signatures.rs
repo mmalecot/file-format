@@ -1082,6 +1082,7 @@ signatures! {
     value = b"\xCA\xFE\xBA\xBE", b"\x11" offset = 7
     value = b"\xCA\xFE\xBA\xBE", b"\x12" offset = 7
     value = b"\xCA\xFE\xBA\xBE", b"\xFF" offset = 7
+    value = b"\xCA\xFE\xBA\xBF"
     value = b"\xCE\xFA\xED\xFE"
     value = b"\xCF\xFA\xED\xFE"
     value = b"\xFE\xED\xFA\xCE"

@@ -25,6 +25,7 @@
 - Improve JSON Feed detection for files written by Python
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
 - Improve LZ4 detection for the legacy format
+- Improve Mach-O detection for universal files with 64-bit offsets
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
 - Improve Monkey's Audio (APE) detection for floating-point samples
