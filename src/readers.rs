@@ -231,6 +231,7 @@ impl crate::FileFormat {
             "4d29b490-49b2-11d0-93c3-7e0706000000" => Self::AutodeskInventorPart,
             "76283a80-50dd-11d3-a7e3-00c04f79d7bc" => Self::AutodeskInventorPresentation,
             "402efe62-1999-101b-99ae-04021c007002" => Self::CorelPresentations7,
+            "08fcfece-b230-461b-9f84-d72f31db07ae" => Self::FlashProject,
             "597caa70-72aa-11cf-831e-524153480000" => Self::FlashProject,
             "b4f235fe-dca6-4803-b7b2-c25a453c836b" => Self::FlashProject,
             "00020810-0000-0000-c000-000000000046" => Self::MicrosoftExcelSpreadsheet,
@@ -238,9 +239,12 @@ impl crate::FileFormat {
             "00044851-0000-0000-c000-000000000046" => Self::MicrosoftPowerpointPresentation,
             "64818d10-4f9b-11cf-86ea-00aa00b929e8" => Self::MicrosoftPowerpointPresentation,
             "ea7bae70-fb3b-11cd-a903-00aa00510ea3" => Self::MicrosoftPowerpointPresentation,
+            "72fd3320-9a05-11cf-85a4-00a0c904de5f" => Self::MicrosoftProjectPlan,
             "74b78f3a-c8c8-11d1-be11-00c04fb6faf1" => Self::MicrosoftProjectPlan,
+            "00021200-0000-0000-00c0-000000000046" => Self::MicrosoftPublisherDocument,
             "00021201-0000-0000-00c0-000000000046" => Self::MicrosoftPublisherDocument,
             "000c1084-0000-0000-c000-000000000046" => Self::MicrosoftSoftwareInstaller,
+            "00021a12-0000-0000-c000-000000000046" => Self::MicrosoftVisioDrawing,
             "00021a13-0000-0000-c000-000000000046" => Self::MicrosoftVisioDrawing,
             "00021a14-0000-0000-c000-000000000046" => Self::MicrosoftVisioDrawing,
             "00020900-0000-0000-c000-000000000046" => Self::MicrosoftWordDocument,
@@ -275,20 +279,28 @@ impl crate::FileFormat {
             _ => {
                 // Reads the second directory entry name.
                 reader.seek(SeekFrom::Current(32))?;
-                let directory_entry_name = reader.read_bytes(64)?;
+                let second_name = reader.read_bytes(64)?;
 
                 // Checks the second directory entry name.
-                if directory_entry_name.starts_with(b"M\0a\0t\0O\0S\0T\0") {
+                if second_name.starts_with(b"M\0a\0t\0O\0S\0T\0") {
                     return Ok(Self::MicrosoftWorksWordProcessor);
                 }
 
                 // Reads the third directory entry name.
                 reader.seek(SeekFrom::Current(64))?;
-                let directory_entry_name = reader.read_bytes(64)?;
+                let third_name = reader.read_bytes(64)?;
 
                 // Checks the third directory entry name.
-                if directory_entry_name.starts_with(b"W\0k\0s\0S\0S\0W\0o\0r\0k\0B\0o\0o\0k\0") {
+                if third_name.starts_with(b"W\0k\0s\0S\0S\0W\0o\0r\0k\0B\0o\0o\0k\0") {
                     return Ok(Self::MicrosoftWorks6Spreadsheet);
+                }
+
+                // Checks both names, since Flash does not write a CLSID on Mac.
+                if second_name.starts_with(b"C\0o\0n\0t\0e\0n\0t\0s\0\0\0")
+                    && (third_name.starts_with(b"P\0 \0")
+                        || third_name.starts_with(b"P\0a\0g\0e\0 \0"))
+                {
+                    return Ok(Self::FlashProject);
                 }
 
                 // Returns the default value.
