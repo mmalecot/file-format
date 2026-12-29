@@ -43,6 +43,11 @@ signatures! {
     value = b"\xEF\xBB\xBF<tt xmlns=\"http://www.w3.org/ns/ttml\""
     value = b"<tt xmlns=\"http://www.w3.org/ns/ttml\""
 
+    // 39 bytes
+    format = PemCertificateSigningRequest
+    value = b"-----BEGIN NEW CERTIFICATE REQUEST-----"
+    value = b"-----BEGIN CERTIFICATE REQUEST-----"
+
     // 37 bytes
     format = PemPrivateKey
     value = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
@@ -59,10 +64,6 @@ signatures! {
     // 36 bytes
     format = PgpPublicKeyBlock
     value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----"
-
-    // 35 bytes
-    format = PemCertificateSigningRequest
-    value = b"-----BEGIN CERTIFICATE REQUEST-----"
 
     // 34 bytes
     format = PgpSignedMessage
