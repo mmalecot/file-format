@@ -149,6 +149,19 @@ fn test_google_draco() {
 }
 
 #[test]
+fn test_google_draco_version1() {
+    let fmt = FileFormat::from_bytes(b"DRACO\x01\x02\x01\x01");
+    assert_eq!(fmt, FileFormat::GoogleDraco);
+}
+
+#[test]
+fn test_google_draco_in_text() {
+    for text in ["DRACO", "DRACO\n", "DRACONIAN LAWS"] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::GoogleDraco);
+    }
+}
+
+#[test]
 fn test_initial_graphics_exchange_specification() {
     let fmt = FileFormat::from_file("fixtures/model/sample.iges").unwrap();
     assert_eq!(fmt, FileFormat::InitialGraphicsExchangeSpecification);

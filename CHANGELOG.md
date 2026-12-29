@@ -13,6 +13,7 @@
 
 - Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix plain text detected as Apple QuickTime (MOV)
+- Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as TrueType (TTF)
 
 ## New formats support

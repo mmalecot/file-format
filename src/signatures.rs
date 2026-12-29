@@ -887,6 +887,10 @@ signatures! {
     format = DesignWebFormat
     value = b"(DWF V"
 
+    format = GoogleDraco
+    value = b"DRACO\x01"
+    value = b"DRACO\x02"
+
     format = GraphicsInterchangeFormat
     value = b"GIF87a"
     value = b"GIF89a"
@@ -931,9 +935,6 @@ signatures! {
 
     format = FigletFont
     value = b"flf2a"
-
-    format = GoogleDraco
-    value = b"DRACO"
 
     format = Iso9660
     value = b"CD001" offset = 32769
