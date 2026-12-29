@@ -53,6 +53,23 @@ fn test_asf_overflowing_object_size() {
     );
 }
 
+#[cfg(feature = "reader-id3v2")]
+#[test]
+fn test_id3v2_many_tags() {
+    let tag = b"ID3\x04\0\0\0\0\0\0";
+
+    // A few tags are skipped to reach the audio data
+    let data = [tag.repeat(2).as_slice(), b"\xFF\xFB\x90\0\0\0\0\0\0\0"].concat();
+    assert_eq!(
+        from_bytes_within_limit(&data),
+        FileFormat::Mpeg12AudioLayer3
+    );
+
+    // An endless chain of tags is not followed to its end
+    let data = tag.repeat(200_000);
+    assert_eq!(from_bytes_within_limit(&data), FileFormat::Id3v2);
+}
+
 #[cfg(all(feature = "reader-exe", feature = "reader-txt"))]
 #[test]
 fn test_short_text_matching_signature() {

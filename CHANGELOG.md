@@ -14,6 +14,7 @@
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
 - Fix PCAP Next Generation Dump (PCAPNG) signature
+- Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as GL Transmission Format Binary (GLB)
 - Fix plain text detected as Google Draco (Draco)

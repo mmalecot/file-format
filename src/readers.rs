@@ -503,9 +503,12 @@ impl crate::FileFormat {
     /// Determines the file format from an ID3v2 reader.
     #[cfg(feature = "reader-id3v2")]
     pub(crate) fn from_id3v2_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
-        // Loops while in ID3v2 segment.
+        // Maximum number of tags that can be processed by the reader.
+        const TAG_LIMIT: usize = 64;
+
+        // Iterates through the ID3v2 tags.
         let mut offset = 0;
-        loop {
+        for _ in 0..TAG_LIMIT {
             // Reads first 10 bytes.
             reader.seek(SeekFrom::Start(offset))?;
             let buf = reader.read_bytes(10)?;
