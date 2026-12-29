@@ -347,6 +347,27 @@ fn test_plain_text() {
     assert_eq!(fmt, FileFormat::PlainText);
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_plain_text_cut_in_character() {
+    // The first text is cut by the end of the data, the second one by the limit of the reader
+    let long_text = format!("a{}", "é".repeat(40_000));
+    for data in [b"a\xC3".as_slice(), long_text.as_bytes()] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_plain_text_invalid_characters() {
+    for data in [b"a\xC3b".as_slice(), b"a\xC3\nb", b"a\xFF", b"a\x01"] {
+        assert_eq!(
+            FileFormat::from_bytes(data),
+            FileFormat::ArbitraryBinaryData
+        );
+    }
+}
+
 #[test]
 fn test_python_script() {
     let fmt = FileFormat::from_file("fixtures/other/sample.py").unwrap();

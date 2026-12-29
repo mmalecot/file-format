@@ -817,18 +817,34 @@ impl crate::FileFormat {
 
         // Determines if the reader contains only ASCII/UTF-8-encoded text by checking the first
         // lines for control characters other than whitespaces.
-        reader
-            .take(READ_LIMIT)
-            .lines()
-            .take(LINE_LIMIT)
-            .try_for_each(|line| {
-                line?
-                    .chars()
-                    .find(|char| char.is_control() && !char.is_whitespace())
-                    .map(|_| Err(Error::new(ErrorKind::InvalidData, "invalid characters")))
-                    .unwrap_or(Ok(()))
-            })
-            .map(|_| Self::PlainText)
+        let mut reader = reader.take(READ_LIMIT);
+        let mut line = Vec::new();
+        for _ in 0..LINE_LIMIT {
+            // Reads the line.
+            line.clear();
+            if reader.read_until(b'\n', &mut line)? == 0 {
+                break;
+            }
+
+            // Decodes the line, without its last character when the end of the data cuts it.
+            let text = std::str::from_utf8(&line)
+                .or_else(|error| match error.error_len() {
+                    None => std::str::from_utf8(&line[..error.valid_up_to()]),
+                    Some(_) => Err(error),
+                })
+                .map_err(|error| Error::new(ErrorKind::InvalidData, error))?;
+
+            // Checks the characters.
+            if text
+                .chars()
+                .any(|char| char.is_control() && !char.is_whitespace())
+            {
+                return Err(Error::new(ErrorKind::InvalidData, "invalid characters"));
+            }
+        }
+
+        // Returns the default value.
+        Ok(Self::PlainText)
     }
 
     /// Determines the file format from an XML reader.
