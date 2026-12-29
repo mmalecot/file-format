@@ -16,6 +16,7 @@
 - Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)
+- Fix plain text detected as zoo
 
 ## New formats support
 

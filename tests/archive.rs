@@ -133,6 +133,13 @@ fn test_zoo() {
 }
 
 #[test]
+fn test_zoo_in_text() {
+    for text in ["ZOO", "ZOOM IN", "ZOO 2.10 Archive."] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::Zoo);
+    }
+}
+
+#[test]
 fn test_zpaq() {
     let fmt = FileFormat::from_file("fixtures/archive/sample.zpaq").unwrap();
     assert_eq!(fmt, FileFormat::Zpaq);

@@ -867,6 +867,9 @@ signatures! {
     format = WebassemblyText
     value = b"(module"
 
+    format = Zoo
+    value = b"ZOO", b"\xDC\xA7\xC4\xFD" offset = 20
+
     // 6 bytes
     format = ApacheArrowColumnar
     value = b"ARROW1"
@@ -1412,9 +1415,6 @@ signatures! {
     value = b"CWS"
     value = b"FWS"
     value = b"ZWS"
-
-    format = Zoo
-    value = b"ZOO"
 
     // 2 bytes
     format = AdvancedAudioCoding
