@@ -63,6 +63,7 @@
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
+- Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus Raw Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
 - Fix PCAP Next Generation Dump (PCAPNG) signature

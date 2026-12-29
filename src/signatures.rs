@@ -768,12 +768,6 @@ signatures! {
     value = b"\x4D\x4D\x00\x2A", b"\x1C\x00\xFE\x00" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"\x1F\x00\x0B\x00" offset = 8
 
-    format = Nintendo64Rom
-    value = b"\x12\x40\x80\x37\x00\x0F\x00\x00"
-    value = b"\x37\x80\x40\x12\x00\x00\x0F\x00"
-    value = b"\x40\x12\x37\x80\x0F\x00\x00\x00"
-    value = b"\x80\x37\x12\x40\x00\x00\x00\x0F"
-
     format = NintendoDsRom
     value = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 192
     value = b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" offset = 192
@@ -1313,6 +1307,12 @@ signatures! {
 
     format = MusicalInstrumentDigitalInterface
     value = b"MThd"
+
+    format = Nintendo64Rom
+    value = b"\x12\x40\x80\x37"
+    value = b"\x37\x80\x40\x12"
+    value = b"\x40\x12\x37\x80"
+    value = b"\x80\x37\x12\x40"
 
     format = NintendoEntertainmentSystemRom
     value = b"NES\x1A"
