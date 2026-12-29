@@ -51,6 +51,7 @@
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
 - Improve Windows Bitmap (BMP) detection for files made for OS/2
 - Improve X PixMap (XPM) detection for version 2 of the format
+- Improve XPInstall (XPI) detection for unsigned extensions when using `reader-zip` feature
 - Improve ZIP detection for the first part of split archives
 - Improve zoo detection for archives that start with another text
 

@@ -1071,6 +1071,7 @@ impl crate::FileFormat {
                 "canvas.fig" => return Ok(Self::FigmaDesign),
                 "document.json" => return Ok(Self::Sketch43),
                 "extension.vsixmanifest" => return Ok(Self::MicrosoftVisualStudioExtension),
+                "install.rdf" => return Ok(Self::Xpinstall),
                 "mimetype" if compressed_size == uncompressed_size => {
                     // Saves the position in the central directory.
                     let position = reader.stream_position()?;
