@@ -196,6 +196,7 @@ signatures! {
 
     format = Filmbox
     value = b"Kaydara FBX Binary  \0"
+    value = b"; FBX "
 
     format = RubyScript
     value = b"#!/usr/local/bin/ruby"

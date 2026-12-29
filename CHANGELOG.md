@@ -28,6 +28,7 @@
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 - Improve Figma Design (FIG) detection for older files
+- Improve Filmbox (FBX) detection for the text form
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
