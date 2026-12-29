@@ -986,6 +986,10 @@ signatures! {
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
 
+    format = CorelPresentations
+    value = b"\xFFWPC", b"\x0F\x0F" offset = 8
+    value = b"\xFFWPC", b"\x0F\x10" offset = 8
+
     format = Cpio
     value = b"070701"
     value = b"070702"
@@ -1044,10 +1048,6 @@ signatures! {
 
     format = Bzip3
     value = b"BZ3v1"
-
-    format = CorelPresentations
-    value = b"\xFFWPC", b"\x0F" offset = 9
-    value = b"\xFFWPC", b"\x10" offset = 9
 
     format = DalvikExecutable
     value = b"dex\n", b"\0" offset = 7
