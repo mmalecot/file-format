@@ -5,20 +5,11 @@ import hashlib
 import lzma
 import zlib
 
-from containers import DATE, align, crc, deflate, pack, zeros
+from containers import DATE, align, crc, deflate, pack, reflected_crc, zeros
 from readers import command, python
 from registry import Reader, fixture
 
 TEXT = b"Hello\n"
-
-
-def reflected_crc(data: bytes, polynomial: int, value: int = 0) -> int:
-    """Returns a cyclic redundancy check that takes the least significant bits first."""
-    for byte in data:
-        value ^= byte
-        for _ in range(8):
-            value = value >> 1 ^ (polynomial if value & 1 else 0)
-    return value
 
 
 def crc32c(data: bytes, value: int) -> int:

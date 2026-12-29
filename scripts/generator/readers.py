@@ -1,6 +1,8 @@
 """Programs that are independent of this crate, used to check that the fixtures are valid."""
 
+import os
 import shutil
+import signal
 import subprocess
 import tempfile
 from pathlib import Path
@@ -20,15 +22,24 @@ def run(arguments: list[str], directory: str, timeout: int = 180) -> subprocess.
     """Runs a program in a directory and returns its outcome."""
     if shutil.which(arguments[0]) is None:
         raise MissingProgram(arguments[0])
-    return subprocess.run(
+    process = subprocess.Popen(
         arguments,
         cwd=directory,
         stdin=subprocess.DEVNULL,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         errors="replace",
-        timeout=timeout,
+        start_new_session=True,
     )
+    try:
+        output, errors = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # The program may have started others, which would outlive it
+        os.killpg(process.pid, signal.SIGKILL)
+        process.communicate()
+        raise Refused(f"{arguments[0]} did not end within {timeout} seconds") from None
+    return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
 
 
 def command(*arguments: str, output: str = "", quiet: bool = False) -> Reader:
@@ -49,6 +60,23 @@ def command(*arguments: str, output: str = "", quiet: bool = False) -> Reader:
     return read
 
 
+def exported(*arguments: str, output: str, text: str) -> Reader:
+    """Returns a reader that runs a program and looks for a text in the file that it writes.
+
+    `{}` stands for the path of the fixture and `{directory}` for the directory of the file.
+    """
+
+    def read(path: Path) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            values = [value.replace("{directory}", directory) for value in arguments]
+            process = run([value.replace("{}", str(path)) for value in values], directory)
+            result = Path(directory, output)
+            if not result.exists() or text not in result.read_text():
+                raise Refused(process.stderr.strip()[-300:])
+
+    return read
+
+
 def python(code: str, *packages: str, output: str = "") -> Reader:
     """Returns a reader that runs Python code with packages, `path` being the fixture."""
     options = [option for package in packages for option in ("--with", package)]
@@ -57,6 +85,39 @@ def python(code: str, *packages: str, output: str = "") -> Reader:
         *("uv", "run", "--quiet", "--no-project", *options, "python", "-c", code, "{}"),
         output=output,
     )
+
+
+def emulator(core: str, address: int = 0) -> Reader:
+    """Returns a reader that runs a program and looks for the 42 that it writes at an address.
+
+    `core` is an emulator that libretro distributes for RetroArch.
+    """
+    return python(
+        f"""
+import io, urllib.request, zipfile
+from libretro import Session
+site = "https://buildbot.libretro.com/nightly/linux/x86_64/latest"
+archive = urllib.request.urlopen(f"{{site}}/{core}_libretro.so.zip").read()
+library = zipfile.ZipFile(io.BytesIO(archive)).extract("{core}_libretro.so")
+with Session(library, path) as session:
+    for frame in range(300):
+        session.run()
+    memory = session.core.get_memory(2)  # That of the console
+    print("memory:", memory[{address}])
+""",
+        "libretro.py",
+        output="memory: 42\n",
+    )
+
+
+def every(*readers: Reader) -> Reader:
+    """Returns a reader that needs the agreement of several ones."""
+
+    def read(path: Path) -> None:
+        for reader in readers:
+            reader(path)
+
+    return read
 
 
 def libreoffice(text: str, extension: str = "txt") -> Reader:

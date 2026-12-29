@@ -35,6 +35,28 @@ def crc(data: bytes, width: int, polynomial: int, initial: int = 0) -> int:
     return value
 
 
+def reflected_crc(data: bytes, polynomial: int, value: int = 0) -> int:
+    """Returns a cyclic redundancy check that takes the least significant bits first."""
+    for byte in data:
+        value ^= byte
+        for _ in range(8):
+            value = value >> 1 ^ (polynomial if value & 1 else 0)
+    return value
+
+
+def bits(*fields: tuple[int, int], order: str = "big", filler: int = 0) -> bytes:
+    """Returns values on the given numbers of bits, with a filler up to the next byte.
+
+    `order` tells whether the first bits of a byte are the most (`big`) or the least significant.
+    """
+    rest = -sum(width for _, width in fields) % 8
+    data = size = 0
+    for value, width in (*fields, (filler * ((1 << rest) - 1), rest)):
+        data = data << width | value if order == "big" else data | value << size
+        size += width
+    return data.to_bytes(size // 8, order)
+
+
 # Deflate and PNG
 
 
@@ -166,6 +188,15 @@ def guid(text: str) -> bytes:
     first, second, third, *others = text.split("-")
     ordered = [bytes.fromhex(field)[::-1] for field in (first, second, third)]
     return b"".join(ordered) + bytes.fromhex("".join(others))
+
+
+def der(tag: int, *content: bytes) -> bytes:
+    """Returns a value of ASN.1 with the Distinguished Encoding Rules."""
+    data = b"".join(content)
+    size = len(data).to_bytes((len(data).bit_length() + 7) // 8)
+    if len(data) > 127:
+        size = bytes([0x80 | len(size)]) + size
+    return bytes([tag]) + size.rjust(1, b"\0") + data
 
 
 type Storage = dict[str, "bytes | Storage"]

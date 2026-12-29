@@ -6,8 +6,19 @@ import zlib
 from collections.abc import Callable
 from pathlib import Path
 
-from compressed import TEXT, reflected_crc
-from containers import CREATOR, DATE, XML, align, crc, pack, zeros, zip_file, zlib_stream
+from compressed import TEXT
+from containers import (
+    CREATOR,
+    DATE,
+    XML,
+    align,
+    crc,
+    pack,
+    reflected_crc,
+    zeros,
+    zip_file,
+    zlib_stream,
+)
 from readers import command, python, seven_zip
 from registry import Reader, fixture
 

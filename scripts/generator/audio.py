@@ -8,6 +8,7 @@ from containers import (
     CREATOR,
     DATE,
     align,
+    bits,
     box,
     crc,
     element,
@@ -65,20 +66,6 @@ played = command(
     *("ffmpeg", "-nostdin", "-i", "{}", "-af", "silencedetect", "-f", "null", "-"),
     output="silence_end: 7.56",
 )
-
-
-def bits(*fields: tuple[int, int], order: str = "big") -> bytes:
-    """Returns values on the given numbers of bits, padded with null bits to a whole byte.
-
-    `order` tells whether the first bits of a byte are the most (`big`) or the least significant.
-    """
-    data = size = 0
-    for value, width in fields:
-        data = data << width | value if order == "big" else data | value << size
-        size += width
-    if order == "big":
-        data <<= -size % 8
-    return data.to_bytes((size + 7) // 8, order)
 
 
 def words(data: bytes) -> bytes:
