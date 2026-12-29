@@ -472,6 +472,7 @@ signatures! {
 
     format = RadianceHdr
     value = b"#?RADIANCE\n"
+    value = b"#?RGBE\n"
 
     format = TiledTilesetXml
     value = b"\xEF\xBB\xBF<tileset"
