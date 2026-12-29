@@ -10,6 +10,7 @@
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Common Object File Format (COFF) detection for ARM64
+- Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers

@@ -503,6 +503,9 @@ impl crate::FileFormat {
     /// Determines the file format from an ID3v2 reader.
     #[cfg(feature = "reader-id3v2")]
     pub(crate) fn from_id3v2_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
+        // Maximum number of bytes after the tags that can be processed by the reader.
+        const DATA_LIMIT: u64 = 64;
+
         // Maximum number of tags that can be processed by the reader.
         const TAG_LIMIT: usize = 64;
 
@@ -534,28 +537,15 @@ impl crate::FileFormat {
             }
         }
 
-        // Skips ID3v2 segment.
+        // Reads the beginning of the data that follow the tags.
         reader.seek(SeekFrom::Start(offset))?;
+        let mut buf = Vec::new();
+        reader.take(DATA_LIMIT).read_to_end(&mut buf)?;
 
-        // Checks if the file contains the FLAC file format signature.
-        let buf = reader.read_bytes(4)?;
-        if buf.eq(b"fLaC") {
-            return Ok(Self::FreeLosslessAudioCodec);
-        }
-
-        // Checks if the file contains one of the MP3 file format signature.
-        match &buf[..2] {
-            b"\xFF\xE2" => return Ok(Self::Mpeg12AudioLayer3),
-            b"\xFF\xE3" => return Ok(Self::Mpeg12AudioLayer3),
-            b"\xFF\xF2" => return Ok(Self::Mpeg12AudioLayer3),
-            b"\xFF\xF3" => return Ok(Self::Mpeg12AudioLayer3),
-            b"\xFF\xFA" => return Ok(Self::Mpeg12AudioLayer3),
-            b"\xFF\xFB" => return Ok(Self::Mpeg12AudioLayer3),
-            _ => {}
-        }
-
-        // Returns the default value.
-        Ok(Self::Id3v2)
+        // Determines the file format of these data, as long as they are audio ones.
+        Ok(Self::from_signature(&buf)
+            .filter(|fmt| fmt.kind() == crate::Kind::Audio)
+            .unwrap_or(Self::Id3v2))
     }
 
     /// Determines the file format from an MP4 reader.
