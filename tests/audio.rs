@@ -148,6 +148,19 @@ fn test_mpeg12_audio_layer3_2() {
     assert_eq!(fmt, FileFormat::Mpeg12AudioLayer3);
 }
 
+#[cfg(feature = "reader-id3v2")]
+#[test]
+fn test_mpeg12_audio_layer3_extended_header_and_footer() {
+    // The tag size includes the extended header, but not the footer
+    for tag in [
+        b"ID3\x04\0\x40\0\0\0\x06\0\0\0\x06\x01\0".as_slice(),
+        b"ID3\x04\0\x10\0\0\0\x003DI\x04\0\x10\0\0\0\0",
+    ] {
+        let data = [tag, b"\xFF\xFB\x90\0\0\0\0\0\0\0"].concat();
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::Mpeg12AudioLayer3);
+    }
+}
+
 #[cfg(feature = "reader-mp4")]
 #[test]
 fn test_mpeg4_part14_audio() {

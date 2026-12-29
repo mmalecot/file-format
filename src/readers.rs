@@ -524,26 +524,14 @@ impl crate::FileFormat {
                 | ((buf[8] as u64 & 0x7F) << 7)
                 | (buf[9] as u64 & 0x7F);
 
-            // Checks for extended header flag.
-            let flags = buf[5];
-            let extended_header_present = (flags & 0x40) != 0;
-            let footer_present = (flags & 0x10) != 0;
+            // Skips the tag, whose size includes the extended header but not the footer.
+            offset += 10 + tag_size;
 
-            // Calculates next offset.
-            let mut next_offset = offset + 10 + tag_size;
-
-            // Skips extended header if present.
-            if extended_header_present {
-                next_offset += reader.read_u32_be()? as u64;
-            }
-
-            // Adds footer size if present.
+            // Skips the footer if present.
+            let footer_present = (buf[5] & 0x10) != 0;
             if footer_present {
-                next_offset += 10;
+                offset += 10;
             }
-
-            // Sets new offset for next potential tag.
-            offset = next_offset;
         }
 
         // Skips ID3v2 segment.
