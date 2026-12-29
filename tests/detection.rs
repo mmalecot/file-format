@@ -184,6 +184,13 @@ fn test_silicon_graphics_movie_in_text() {
 }
 
 #[test]
+fn test_tag_image_file_format_directory_offset() {
+    // The offset of the directory, 0x3D3D, looks like the main chunk of a 3D Studio file
+    let fmt = FileFormat::from_bytes(b"MM\0\x2A\0\0==");
+    assert_eq!(fmt, FileFormat::TagImageFileFormat);
+}
+
+#[test]
 fn test_truetype_apple_tag() {
     let fmt = FileFormat::from_bytes(b"true\0\x0C");
     assert_eq!(fmt, FileFormat::Truetype);
@@ -194,6 +201,22 @@ fn test_truetype_apple_tag_in_text() {
     // The tag is also an English word and a JSON value
     for text in ["true", "true\n", "true story"] {
         assert_ne!(FileFormat::from_bytes(text), FileFormat::Truetype);
+    }
+}
+
+#[test]
+fn test_windows_cursor_and_icon_without_image() {
+    // Beginnings of a Targa image, of worksheets of Lotus 1-2-3 and Quattro Pro, and of a resource
+    // fork, none of which has a number of images there
+    for data in [
+        b"\0\0\x02\0\0\0\0\0\0\0\0\0\0\x01\0\x01\x18\0".as_slice(),
+        b"\0\0\x02\0\x06\x04\x06\0\x08\0\0\0\0\0",
+        b"\0\0\x02\0\x20\x51\x06\0\x08\0\0\0\0\0",
+        b"\0\0\x01\0\0\0\x06\x8A\0\0\x05\x8A\0\0\0\x46",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_ne!(fmt, FileFormat::WindowsCursor);
+        assert_ne!(fmt, FileFormat::WindowsIcon);
     }
 }
 

@@ -94,9 +94,11 @@
 - Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
 - Fix extension and short name of Sun XML Writer Global (SXG)
+- Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
+- Fix Lotus 1-2-3 and Quattro Pro spreadsheets and TGA images detected as Windows Cursor (CUR)
 - Fix media types of 3MF, age encryption, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus,
   PCX, SF2, SHP, STL, SWF and USDA to use the ones that the IANA registers
 - Fix Microsoft Virtual Hard Disk (VHD) signature

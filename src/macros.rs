@@ -270,12 +270,13 @@ macro_rules! formats {
 ///
 /// - `format`: Variant representing the file format.
 /// - `value`: Signature value associated with the format (can be repeated).
+/// - `not`: Keyword before a value that the bytes must differ from (optional).
 /// - `offset`: Offset to start matching the signature value (defaults to 0 if not specified).
 macro_rules! signatures {
     {
         $(
             format = $format:ident
-            $(value = $($value:literal $(offset = $offset:literal)?),+)+
+            $(value = $($($not:ident)? $value:literal $(offset = $offset:literal)?),+)+
         )*
     } => {
         impl crate::FileFormat {
@@ -299,17 +300,25 @@ macro_rules! signatures {
 
             /// Attempts to identify the file format by matching `bytes` against all known
             /// magic-byte signatures.
-            #[allow(clippy::int_plus_one)]
+            #[allow(clippy::bool_comparison, clippy::int_plus_one)]
             pub(crate) fn from_signature(bytes: &[u8]) -> Option<Self> {
                 $(
                     if $($(bytes.len() >= $($offset +)? $value.len()
-                        && &bytes[$($offset)?..$($offset +)? $value.len()] == $value)&&*)||* {
+                        && (&bytes[$($offset)?..$($offset +)? $value.len()] == $value)
+                            $(!= negates!($not))?)&&*)||* {
                         return Some(Self::$format);
                     }
                 )*
                 None
             }
         }
+    };
+}
+
+/// Checks the keyword that negates a value of the [`signatures`] macro.
+macro_rules! negates {
+    (not) => {
+        true
     };
 }
 

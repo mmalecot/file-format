@@ -2,7 +2,8 @@
 //!
 //! Signatures are listed in descending order of byte length to ensure that longer, more specific
 //! patterns are matched first, reducing the risk of false positives. Each entry maps a byte
-//! sequence (with an optional offset) to a [`FileFormat`](crate::FileFormat) variant.
+//! sequence (with an optional offset) to a [`FileFormat`](crate::FileFormat) variant. The length of
+//! a sequence preceded by `not`, which the data must not hold there, does not count.
 
 signatures! {
     // 59 bytes
@@ -1035,8 +1036,8 @@ signatures! {
     value = b"solid "
 
     format = ThreeDimensionalStudio
-    value = b"MM", b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
-    value = b"MM", b"==" offset = 6
+    value = b"MM", not b"\x00\x2A" offset = 2, b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
+    value = b"MM", not b"\x00\x2A" offset = 2, b"==" offset = 6
 
     format = UniversalSceneDescriptionAscii
     value = b"#usda "
@@ -1171,6 +1172,12 @@ signatures! {
 
     format = TruetypeCollection
     value = b"ttcf\x00"
+
+    format = WindowsCursor
+    value = b"\x00\x00\x02\x00", not b"\x00" offset = 4, b"\x00" offset = 5
+
+    format = WindowsIcon
+    value = b"\x00\x00\x01\x00", not b"\x00" offset = 4, b"\x00" offset = 5
 
     // 4 bytes
     format = AdaptableScalableTextureCompression
@@ -1461,12 +1468,6 @@ signatures! {
 
     format = WebassemblyBinary
     value = b"\0asm"
-
-    format = WindowsCursor
-    value = b"\x00\x00\x02\x00"
-
-    format = WindowsIcon
-    value = b"\x00\x00\x01\x00"
 
     format = WindowsMetafile
     value = b"\x01\x00\x09\x00"
