@@ -6,6 +6,7 @@
 
 ## Improvements
 
+- Improve 3rd Generation Partnership Project 2 (3G2) detection for KDDI phones
 - Improve Advanced Audio Coding (AAC) detection when it has checksums
 - Improve age encryption detection for armored files
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution

@@ -795,6 +795,7 @@ signatures! {
 
     format = ThirdGenerationPartnershipProject2
     value = b"ftypKDDI" offset = 4
+    value = b"ftypkddi" offset = 4
     value = b"ftyp3g2" offset = 4
 
     format = UniversalSceneDescriptionBinary
