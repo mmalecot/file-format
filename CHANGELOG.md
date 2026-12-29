@@ -11,6 +11,7 @@
 - Improve age encryption detection for armored files
 - Improve Amiga Disk File (ADF) detection for disks with long file names
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
+- Improve AppImage detection for type 1 files
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve BitTorrent (Torrent) detection for files without tracker
 - Improve Cineon (CIN) detection for files in little-endian order
