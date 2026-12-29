@@ -15,6 +15,7 @@
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
+- Improve ZIP detection for the first part of split archives
 
 ## Fixes
 
