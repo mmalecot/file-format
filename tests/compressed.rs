@@ -31,8 +31,14 @@ fn test_lempel_ziv_finite_state_entropy() {
 }
 
 #[test]
-fn test_lempel_ziv_markov_chain_algorithm() {
-    let fmt = FileFormat::from_file("fixtures/compressed/sample.lzma").unwrap();
+fn test_lempel_ziv_markov_chain_algorithm_1() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample1.lzma").unwrap();
+    assert_eq!(fmt, FileFormat::LempelZivMarkovChainAlgorithm);
+}
+
+#[test]
+fn test_lempel_ziv_markov_chain_algorithm_2() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample2.lzma").unwrap();
     assert_eq!(fmt, FileFormat::LempelZivMarkovChainAlgorithm);
 }
 

@@ -956,7 +956,8 @@ signatures! {
     value = b"-lzs-" offset = 2
 
     format = LempelZivMarkovChainAlgorithm
-    value = b"\x5D\x00\x00\x80\x00"
+    value = b"\x5D\x00\x00", b"\x00\x00" offset = 12
+    value = b"\x5D\x00\x00", b"\xFF\x00" offset = 12
 
     format = Lha
     value = b"-lh0-" offset = 2
