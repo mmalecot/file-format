@@ -43,6 +43,7 @@
 - Improve LZ4 detection for the legacy format
 - Improve Mach-O detection for universal files with 64-bit offsets
 - Improve Mega Drive ROM (MD) detection for headers that start with a space
+- Improve Microsoft Excel Spreadsheet (XLS) detection for its first versions
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
 - Improve Microsoft Works Database (WDB) detection for Windows

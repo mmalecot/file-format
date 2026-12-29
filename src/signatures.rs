@@ -1009,6 +1009,11 @@ signatures! {
     value = b"GIF87a"
     value = b"GIF89a"
 
+    format = MicrosoftExcelSpreadsheet
+    value = b"\x09\x00\x04\x00", b"\x10\x00" offset = 6
+    value = b"\x09\x02\x06\x00", b"\x10\x00" offset = 6
+    value = b"\x09\x04\x06\x00", b"\x10\x00" offset = 6
+
     format = MicrosoftWrite
     value = b"\x31\xBE\x00\x00\x00\xAB"
     value = b"\x32\xBE\x00\x00\x00\xAB"
