@@ -34,6 +34,7 @@
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
+- Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
 - Improve squashfs detection for images in big-endian order

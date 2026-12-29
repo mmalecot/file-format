@@ -1526,6 +1526,10 @@ signatures! {
     value = b"P6\r"
     value = b"P6\t"
 
+    format = Postscript
+    value = b"\x04%!"
+    value = b"%!"
+
     format = Seqbox
     value = b"SBx"
 
@@ -1579,9 +1583,6 @@ signatures! {
     format = MsDosExecutable
     value = b"MZ"
     value = b"ZM"
-
-    format = Postscript
-    value = b"%!"
 
     format = SiliconGraphicsImage
     value = b"\x01\xDA"
