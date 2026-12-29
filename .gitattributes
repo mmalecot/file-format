@@ -1,2 +1,2 @@
-fixtures/** linguist-vendored
+fixtures/** -text linguist-vendored
 scripts/** linguist-vendored
