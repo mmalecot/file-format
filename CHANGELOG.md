@@ -27,6 +27,7 @@
 
 ## New formats support
 
+- KeePass Database (KDBX)
 - PMTiles
 - SAS Data Set (SAS7BDAT)
 

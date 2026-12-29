@@ -1,6 +1,12 @@
 use file_format::FileFormat;
 
 #[test]
+fn test_keepass_database() {
+    let fmt = FileFormat::from_file("fixtures/database/sample.kdbx").unwrap();
+    assert_eq!(fmt, FileFormat::KeepassDatabase);
+}
+
+#[test]
 fn test_microsoft_access2007_database() {
     let fmt = FileFormat::from_file("fixtures/database/sample.accdb").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftAccess2007Database);

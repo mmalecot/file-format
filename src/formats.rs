@@ -1253,6 +1253,13 @@ formats! {
     extension = "json"
     kind = Other
 
+    format = KeepassDatabase
+    name = "KeePass Database"
+    short_name = "KDBX"
+    media_type = "application/x-keepass2"
+    extension = "kdbx"
+    kind = Database
+
     format = KeyholeMarkupLanguage
     name = "Keyhole Markup Language"
     short_name = "KML"

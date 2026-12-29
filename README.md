@@ -184,6 +184,7 @@ identification.
 
 ### Database
 
+- KeePass Database (KDBX)
 - Microsoft Access 2007 Database (ACCDB)
 - Microsoft Access Database (MDB)
 - Microsoft Works Database (WDB)

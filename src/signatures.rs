@@ -630,6 +630,9 @@ signatures! {
     format = JpegNetworkGraphics
     value = b"\x8BJNG\r\n\x1A\n"
 
+    format = KeepassDatabase
+    value = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
+
     format = MayaBinary
     value = b"FOR4", b"MAYA" offset = 8
     value = b"FOR4", b"Maya" offset = 8
