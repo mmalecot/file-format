@@ -1444,6 +1444,7 @@ signatures! {
     value = b"\x00\x02"
     value = b"\x4C\x01"
     value = b"\x64\x86"
+    value = b"\x64\xAA"
 
     format = DerCertificate
     value = b"\x30\x82"

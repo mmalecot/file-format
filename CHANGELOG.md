@@ -8,6 +8,7 @@
 
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
+- Improve Common Object File Format (COFF) detection for ARM64
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 
 ## Fixes

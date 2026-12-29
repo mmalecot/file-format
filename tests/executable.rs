@@ -7,8 +7,14 @@ fn test_commodore64_program() {
 }
 
 #[test]
-fn test_common_object_file_format() {
-    let fmt = FileFormat::from_file("fixtures/executable/sample.coff").unwrap();
+fn test_common_object_file_format_1() {
+    let fmt = FileFormat::from_file("fixtures/executable/sample1.coff").unwrap();
+    assert_eq!(fmt, FileFormat::CommonObjectFileFormat);
+}
+
+#[test]
+fn test_common_object_file_format_2() {
+    let fmt = FileFormat::from_file("fixtures/executable/sample2.coff").unwrap();
     assert_eq!(fmt, FileFormat::CommonObjectFileFormat);
 }
 
