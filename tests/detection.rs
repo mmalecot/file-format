@@ -299,6 +299,23 @@ fn test_plain_text_invalid_characters() {
     }
 }
 
+#[cfg(feature = "reader-pdf")]
+#[test]
+fn test_portable_document_format_after_other_data() {
+    // Adobe Acrobat accepts the header in the first 1024 bytes
+    let document = b"%PDF-1.4\n%%EOF\n".as_slice();
+    let data = [b"\x01Printer job\r\n".repeat(20).as_slice(), document].concat();
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::PortableDocumentFormat);
+    let data = [[1; 1024].as_slice(), document].concat();
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
+
+    // A text about the format can hold the header
+    let fmt = FileFormat::from_bytes("Documents start with %PDF-1.4.\n");
+    assert_ne!(fmt, FileFormat::PortableDocumentFormat);
+}
+
 #[test]
 fn test_silicon_graphics_movie_in_text() {
     for text in ["MOVI", "MOVIE\n", "MOVIE REVIEWS"] {

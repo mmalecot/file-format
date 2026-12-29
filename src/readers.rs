@@ -68,6 +68,11 @@ impl crate::FileFormat {
             return fmt;
         }
 
+        #[cfg(feature = "reader-pdf")]
+        if let Ok(fmt) = Self::from_late_pdf_reader(bytes, &mut reader) {
+            return fmt;
+        }
+
         #[cfg(feature = "reader-zip")]
         if let Ok(fmt) = Self::from_solidworks_reader(&mut reader) {
             return fmt;
@@ -773,6 +778,40 @@ impl crate::FileFormat {
         } else {
             Self::Mpeg4Part14
         })
+    }
+
+    /// Determines the file format from a PDF reader whose header does not start the data.
+    ///
+    /// `bytes` is the beginning of the data.
+    #[cfg(feature = "reader-pdf")]
+    pub(crate) fn from_late_pdf_reader<R: Read + Seek>(
+        bytes: &[u8],
+        mut reader: R,
+    ) -> Result<Self> {
+        // Marker of the end of the file.
+        const EOF_MARKER: &[u8] = b"%%EOF";
+
+        // Size of the parts of the file where Adobe Acrobat accepts the header and the marker.
+        const SEARCH_LIMIT: u64 = 1024;
+
+        // Searches for the header, which is followed by the version.
+        let start = &bytes[..bytes.len().min(SEARCH_LIMIT as usize)];
+        let version = start
+            .find("%PDF-")
+            .and_then(|index| start.get(index + 5..index + 8));
+        if !matches!(version, Some([b'0'..=b'9', b'.', b'0'..=b'9'])) {
+            return Err(Error::new(ErrorKind::InvalidData, "cannot find the header"));
+        }
+
+        // Searches for the marker, since a text can hold the header.
+        let len = reader.seek(SeekFrom::End(0))?;
+        reader.seek(SeekFrom::Start(len.saturating_sub(SEARCH_LIMIT)))?;
+        let mut end = Vec::new();
+        reader.by_ref().take(SEARCH_LIMIT).read_to_end(&mut end)?;
+        if !end.holds(EOF_MARKER) {
+            return Err(Error::new(ErrorKind::InvalidData, "cannot find the marker"));
+        }
+        Self::from_pdf_reader(reader)
     }
 
     /// Determines the file format from a PDF reader.

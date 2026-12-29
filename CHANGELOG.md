@@ -66,6 +66,7 @@
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
 - Improve Plain Text (TXT) detection for texts in UTF-16 and for the output of programs when using
   `reader-txt` feature
+- Improve Portable Document Format (PDF) detection after other data when using `reader-pdf` feature
 - Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
