@@ -15,6 +15,7 @@
 - Improve LZ4 detection for the legacy format
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve squashfs detection for images in big-endian order
+- Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
 - Improve ZIP detection for the first part of split archives

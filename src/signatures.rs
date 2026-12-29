@@ -295,6 +295,7 @@ signatures! {
 
     format = Stuffit
     value = b"StuffIt (c)1997", b"\x05" offset = 82
+    value = b"StuffIt (c)1997" offset = 128, b"\x05" offset = 210
     value = b"SIT!" offset = 128, b"rLau" offset = 138
     value = b"SIT!", b"rLau" offset = 10
 
