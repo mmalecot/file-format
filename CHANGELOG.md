@@ -20,6 +20,7 @@
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
+- Improve Figma Design (FIG) detection for older files
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
 - Improve LZ4 detection for the legacy format
