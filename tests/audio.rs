@@ -25,6 +25,25 @@ fn test_advanced_audio_coding_2() {
 }
 
 #[test]
+fn test_advanced_audio_coding_3() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample3.aac").unwrap();
+    assert_eq!(fmt, FileFormat::AdvancedAudioCoding);
+}
+
+#[test]
+fn test_advanced_audio_coding_4() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample4.aac").unwrap();
+    assert_eq!(fmt, FileFormat::AdvancedAudioCoding);
+}
+
+#[cfg(feature = "reader-id3v2")]
+#[test]
+fn test_advanced_audio_coding_5() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample5.aac").unwrap();
+    assert_eq!(fmt, FileFormat::AdvancedAudioCoding);
+}
+
+#[test]
 fn test_apple_itunes_audio() {
     let fmt = FileFormat::from_file("fixtures/audio/sample.m4a").unwrap();
     assert_eq!(fmt, FileFormat::AppleItunesAudio);
@@ -137,6 +156,12 @@ fn test_monkeys_audio_1() {
 #[test]
 fn test_monkeys_audio_2() {
     let fmt = FileFormat::from_file("fixtures/audio/sample2.ape").unwrap();
+    assert_eq!(fmt, FileFormat::MonkeysAudio);
+}
+
+#[test]
+fn test_monkeys_audio_3() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample3.ape").unwrap();
     assert_eq!(fmt, FileFormat::MonkeysAudio);
 }
 
@@ -284,14 +309,38 @@ fn test_soundfont2() {
 }
 
 #[test]
-fn test_ultimate_soundtracker_module() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.mod").unwrap();
+fn test_ultimate_soundtracker_module_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.mod").unwrap();
     assert_eq!(fmt, FileFormat::UltimateSoundtrackerModule);
 }
 
 #[test]
-fn test_waveform_audio() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.wav").unwrap();
+fn test_ultimate_soundtracker_module_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.mod").unwrap();
+    assert_eq!(fmt, FileFormat::UltimateSoundtrackerModule);
+}
+
+#[test]
+fn test_waveform_audio_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.wav").unwrap();
+    assert_eq!(fmt, FileFormat::WaveformAudio);
+}
+
+#[test]
+fn test_waveform_audio_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.wav").unwrap();
+    assert_eq!(fmt, FileFormat::WaveformAudio);
+}
+
+#[test]
+fn test_waveform_audio_3() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample3.wav").unwrap();
+    assert_eq!(fmt, FileFormat::WaveformAudio);
+}
+
+#[test]
+fn test_waveform_audio_4() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample4.wav").unwrap();
     assert_eq!(fmt, FileFormat::WaveformAudio);
 }
 
