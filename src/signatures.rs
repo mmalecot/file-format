@@ -358,7 +358,9 @@ signatures! {
 
     format = MegaDriveRom
     value = b"SEGA MEGA DRIVE" offset = 256
+    value = b"SEGA MEGA DRIVE" offset = 257
     value = b"SEGA GENESIS" offset = 256
+    value = b"SEGA GENESIS" offset = 257
 
     format = MicrosoftAccess2007Database
     value = b"Standard ACE DB" offset = 4
