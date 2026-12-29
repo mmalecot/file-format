@@ -260,6 +260,11 @@ signatures! {
     value = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
     // 19 bytes
+    format = AutodeskAlias
+    value = b"Alias PowerAnimator" offset = 12
+    value = b"\x8FStudioPacketFile"
+    value = b"Alias Studio" offset = 12
+
     format = OggTheora
     value = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 120
     value = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 136
@@ -285,9 +290,6 @@ signatures! {
     value = b"<score-timewise"
 
     // 17 bytes
-    format = AutodeskAlias
-    value = b"\x8FStudioPacketFile"
-
     format = Bittorrent
     value = b"d13:announce-list"
     value = b"d13:creation date"

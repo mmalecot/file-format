@@ -13,6 +13,7 @@
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve AppImage detection for type 1 files
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
+- Improve Autodesk Alias (WIRE) detection for version 9 and older
 - Improve BitTorrent (Torrent) detection for files without tracker
 - Improve Cineon (CIN) detection for files in little-endian order
 - Improve Common Object File Format (COFF) detection for ARM64
