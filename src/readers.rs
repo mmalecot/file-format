@@ -386,14 +386,15 @@ impl crate::FileFormat {
         };
 
         // Browses the binary tree of the entries that the root holds.
+        let (entries, _) = directory.as_chunks::<ENTRY_SIZE>();
         let mut names = Vec::new();
         let mut indexes = Vec::new();
-        if let Some(root) = directory.chunks_exact(ENTRY_SIZE).next() {
+        if let Some(root) = entries.first() {
             indexes.push(index_at(root, 76));
         }
         while let Some(index) = indexes.pop() {
             // Retrieves the entry, which is absent at the end of a branch.
-            let Some(entry) = directory.chunks_exact(ENTRY_SIZE).nth(index) else {
+            let Some(entry) = entries.get(index) else {
                 continue;
             };
 
@@ -403,9 +404,10 @@ impl crate::FileFormat {
             }
 
             // Reads the name, which is encoded in UTF-16 and ends with a null character.
-            let units: Vec<_> = entry[..64]
-                .chunks_exact(2)
-                .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+            let (units, _) = entry[..64].as_chunks();
+            let units: Vec<_> = units
+                .iter()
+                .map(|&unit| u16::from_le_bytes(unit))
                 .take_while(|&unit| unit != 0)
                 .collect();
             names.push(String::from_utf16_lossy(&units));

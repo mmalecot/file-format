@@ -139,6 +139,10 @@
 - Fix WordPerfect Document (WPD) detected as WordPerfect Presentations (SHW)
 - Fix WordPerfect Graphics (WPG) detected as WordPerfect Document (WPD)
 
+## Internal changes
+
+- Raise the minimum supported Rust version to 1.93
+
 ## New formats support
 
 - KeePass Database (KDBX)

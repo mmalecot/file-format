@@ -307,10 +307,8 @@ fn decode(bytes: &[u8]) -> Option<Cow<'_, str>> {
 
 /// Decodes a text in UTF-16, whose last character can be cut by the end of the bytes.
 fn decode_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
-    let mut units: Vec<_> = bytes
-        .chunks_exact(2)
-        .map(|bytes| unit([bytes[0], bytes[1]]))
-        .collect();
+    let (units, _) = bytes.as_chunks();
+    let mut units: Vec<_> = units.iter().copied().map(unit).collect();
     if units
         .last()
         .is_some_and(|unit| (0xD800..0xDC00).contains(unit))
