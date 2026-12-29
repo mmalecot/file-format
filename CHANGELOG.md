@@ -21,6 +21,8 @@
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
 - Improve LZ4 detection for the legacy format
+- Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
+  versions
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases

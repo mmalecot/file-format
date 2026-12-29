@@ -243,6 +243,9 @@ signatures! {
     value = b"#!/usr/bin/env lua"
     value = b"#!/usr/bin/lua"
 
+    format = MicrosoftVisioDrawing
+    value = b"Visio (TM) Drawing\r\n"
+
     format = WindowsShortcut
     value = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
@@ -1259,6 +1262,10 @@ signatures! {
 
     format = MicrosoftDirectdrawSurface
     value = b"DDS "
+
+    format = MicrosoftWordDocument
+    value = b"\x9B\xA5\x21\x00"
+    value = b"\xDB\xA5\x2D\x00"
 
     format = MicrosoftWorksWordProcessor
     value = b"\x01\xFE", b"\x01\x00" offset = 112
