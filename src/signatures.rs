@@ -36,6 +36,7 @@ signatures! {
     value = b"{\n\t\"version\": \"https://jsonfeed.org/version/"
     value = b"{\r  \"version\": \"https://jsonfeed.org/version/"
     value = b"{\r\t\"version\": \"https://jsonfeed.org/version/"
+    value = b"{\"version\": \"https://jsonfeed.org/version/"
     value = b"{\"version\":\"https://jsonfeed.org/version/"
 
     // 40 bytes
