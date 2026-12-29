@@ -50,6 +50,8 @@
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
+- Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
+  feature
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys

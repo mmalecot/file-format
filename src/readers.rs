@@ -1188,9 +1188,8 @@ impl crate::FileFormat {
                             Self::IndesignMarkupLanguage
                         }
                         "application/vnd.oasis.opendocument.base"
-                        | "application/vnd.oasis.opendocument.database" => {
-                            Self::OpendocumentDatabase
-                        }
+                        | "application/vnd.oasis.opendocument.database"
+                        | "application/vnd.sun.xml.base" => Self::OpendocumentDatabase,
                         "application/vnd.oasis.opendocument.formula" => Self::OpendocumentFormula,
                         "application/vnd.oasis.opendocument.formula-template" => {
                             Self::OpendocumentFormulaTemplate
