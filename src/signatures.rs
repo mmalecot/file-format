@@ -1007,6 +1007,9 @@ signatures! {
     format = WordperfectMacro
     value = b"\xFFWPC", b"\x01\x01" offset = 8
 
+    format = WordperfectPresentations
+    value = b"\xFFWPC", b"\x0F\x0A" offset = 8
+
     format = Xz
     value = b"\xFD7zXZ\0"
 
@@ -1137,9 +1140,6 @@ signatures! {
     value = b"KDMV\x01"
     value = b"KDMV\x02"
     value = b"KDMV\x03"
-
-    format = WordperfectPresentations
-    value = b"\xFFWPC", b"\x0A" offset = 9
 
     // 4 bytes
     format = AdaptableScalableTextureCompression
