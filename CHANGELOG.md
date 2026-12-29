@@ -22,6 +22,7 @@
   using `reader-cfb` feature
 - Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
+- Improve Drawing Exchange Format ASCII (DXF) detection for other programs than AutoCAD
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16

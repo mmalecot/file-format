@@ -430,8 +430,16 @@ signatures! {
     value = b"AT&TFORM", b"THUM" offset = 12
 
     format = DrawingExchangeFormatAscii
+    value = b"999\r\ndxflib"
+    value = b"999\r\ndxfrw"
+    value = b"999\ndxflib"
+    value = b"999\ndxfrw"
     value = b"  0\r\nSECTION"
+    value = b" 0\r\nSECTION"
+    value = b"0\r\nSECTION"
     value = b"  0\nSECTION"
+    value = b" 0\nSECTION"
+    value = b"0\nSECTION"
 
     format = ExtensibleMarkupLanguage
     value = b"\xFE\xFF\0<\0?\0x\0m\0l"
