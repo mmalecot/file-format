@@ -475,6 +475,10 @@ signatures! {
     value = b"\xFF\x06\0\0sNaPpY"
 
     // 9 bytes
+    format = Bzip2
+    value = b"BZh", b"\x17\x72\x45\x38\x50\x90" offset = 4
+    value = b"BZh", b"1AY&SY" offset = 4
+
     format = GameBoyColorRom
     value = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\x80" offset = 323
     value = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\xC0" offset = 323
@@ -1374,9 +1378,6 @@ signatures! {
 
     format = Bzip
     value = b"BZ0"
-
-    format = Bzip2
-    value = b"BZh"
 
     format = Commodore64Program
     value = b"\x01\x08", b"\x9E" offset = 6

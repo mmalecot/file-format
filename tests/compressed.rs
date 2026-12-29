@@ -7,9 +7,23 @@ fn test_bzip() {
 }
 
 #[test]
-fn test_bzip2() {
-    let fmt = FileFormat::from_file("fixtures/compressed/sample.bz2").unwrap();
+fn test_bzip2_1() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample1.bz2").unwrap();
     assert_eq!(fmt, FileFormat::Bzip2);
+}
+
+#[test]
+fn test_bzip2_2() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample2.bz2").unwrap();
+    assert_eq!(fmt, FileFormat::Bzip2);
+}
+
+#[test]
+fn test_bzip2_in_text() {
+    assert_ne!(
+        FileFormat::from_bytes("BZhang wrote this"),
+        FileFormat::Bzip2
+    );
 }
 
 #[test]
