@@ -25,6 +25,18 @@ fn test_apple_quicktime_2() {
 }
 
 #[test]
+fn test_apple_quicktime_3() {
+    let fmt = FileFormat::from_file("fixtures/video/sample3.mov").unwrap();
+    assert_eq!(fmt, FileFormat::AppleQuicktime);
+}
+
+#[test]
+fn test_apple_quicktime_4() {
+    let fmt = FileFormat::from_file("fixtures/video/sample4.mov").unwrap();
+    assert_eq!(fmt, FileFormat::AppleQuicktime);
+}
+
+#[test]
 fn test_apple_quicktime_padding_atoms() {
     for atom in [b"\0\0\0\x08free", b"\0\0\0\x08skip", b"\0\0\0\x08wide"] {
         assert_eq!(FileFormat::from_bytes(atom), FileFormat::AppleQuicktime);
@@ -121,8 +133,20 @@ fn test_microsoft_digital_video_recording() {
 }
 
 #[test]
-fn test_mpeg12_video() {
-    let fmt = FileFormat::from_file("fixtures/video/sample.mpg").unwrap();
+fn test_mpeg12_video_1() {
+    let fmt = FileFormat::from_file("fixtures/video/sample1.mpg").unwrap();
+    assert_eq!(fmt, FileFormat::Mpeg12Video);
+}
+
+#[test]
+fn test_mpeg12_video_2() {
+    let fmt = FileFormat::from_file("fixtures/video/sample2.mpg").unwrap();
+    assert_eq!(fmt, FileFormat::Mpeg12Video);
+}
+
+#[test]
+fn test_mpeg12_video_3() {
+    let fmt = FileFormat::from_file("fixtures/video/sample3.mpg").unwrap();
     assert_eq!(fmt, FileFormat::Mpeg12Video);
 }
 
@@ -165,8 +189,14 @@ fn test_realvideo() {
 }
 
 #[test]
-fn test_silicon_graphics_movie() {
-    let fmt = FileFormat::from_file("fixtures/video/sample.sgi").unwrap();
+fn test_silicon_graphics_movie_1() {
+    let fmt = FileFormat::from_file("fixtures/video/sample1.sgi").unwrap();
+    assert_eq!(fmt, FileFormat::SiliconGraphicsMovie);
+}
+
+#[test]
+fn test_silicon_graphics_movie_2() {
+    let fmt = FileFormat::from_file("fixtures/video/sample2.sgi").unwrap();
     assert_eq!(fmt, FileFormat::SiliconGraphicsMovie);
 }
 

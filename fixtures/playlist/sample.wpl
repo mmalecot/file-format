@@ -1,7 +1,2 @@
 <?wpl version="1.0"?>
-<smil>
-    <head>
-    </head>
-    <body>
-    </body>
-</smil>
+<smil><head><title>Fixture</title></head><body><seq><media src="hello.mp3"/></seq></body></smil>
