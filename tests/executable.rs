@@ -45,8 +45,15 @@ fn test_java_class() {
 
 #[cfg(feature = "reader-exe")]
 #[test]
-fn test_linear_executable() {
+fn test_linear_executable_1() {
     let fmt = FileFormat::from_file("fixtures/executable/sample1.exe").unwrap();
+    assert_eq!(fmt, FileFormat::LinearExecutable);
+}
+
+#[cfg(feature = "reader-exe")]
+#[test]
+fn test_linear_executable_2() {
+    let fmt = FileFormat::from_file("fixtures/executable/sample5.exe").unwrap();
     assert_eq!(fmt, FileFormat::LinearExecutable);
 }
 
@@ -63,8 +70,14 @@ fn test_lua_bytecode() {
 }
 
 #[test]
-fn test_mach_o() {
-    let fmt = FileFormat::from_file("fixtures/executable/sample.mach").unwrap();
+fn test_mach_o_1() {
+    let fmt = FileFormat::from_file("fixtures/executable/sample1.mach").unwrap();
+    assert_eq!(fmt, FileFormat::MachO);
+}
+
+#[test]
+fn test_mach_o_2() {
+    let fmt = FileFormat::from_file("fixtures/executable/sample2.mach").unwrap();
     assert_eq!(fmt, FileFormat::MachO);
 }
 

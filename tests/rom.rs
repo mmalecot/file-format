@@ -37,8 +37,14 @@ fn test_game_gear_rom() {
 }
 
 #[test]
-fn test_mega_drive_rom() {
-    let fmt = FileFormat::from_file("fixtures/rom/sample.md").unwrap();
+fn test_mega_drive_rom_1() {
+    let fmt = FileFormat::from_file("fixtures/rom/sample1.md").unwrap();
+    assert_eq!(fmt, FileFormat::MegaDriveRom);
+}
+
+#[test]
+fn test_mega_drive_rom_2() {
+    let fmt = FileFormat::from_file("fixtures/rom/sample2.md").unwrap();
     assert_eq!(fmt, FileFormat::MegaDriveRom);
 }
 
@@ -55,8 +61,20 @@ fn test_neo_geo_pocket_rom() {
 }
 
 #[test]
-fn test_nintendo64_rom() {
+fn test_nintendo64_rom_1() {
     let fmt = FileFormat::from_file("fixtures/rom/sample.z64").unwrap();
+    assert_eq!(fmt, FileFormat::Nintendo64Rom);
+}
+
+#[test]
+fn test_nintendo64_rom_2() {
+    let fmt = FileFormat::from_file("fixtures/rom/sample.v64").unwrap();
+    assert_eq!(fmt, FileFormat::Nintendo64Rom);
+}
+
+#[test]
+fn test_nintendo64_rom_3() {
+    let fmt = FileFormat::from_file("fixtures/rom/sample.n64").unwrap();
     assert_eq!(fmt, FileFormat::Nintendo64Rom);
 }
 
