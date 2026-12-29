@@ -479,9 +479,6 @@ signatures! {
     value = b"BEGIN:VCARD"
 
     // 10 bytes
-    format = Atari7800Rom
-    value = b"\x01ATARI7800"
-
     format = BmfontAscii
     value = b"info face="
 
@@ -559,6 +556,9 @@ signatures! {
     value = b"\x49\x49\x52\x4F"
     value = b"\x49\x49\x52\x53"
     value = b"\x4D\x4D\x4F\x52"
+
+    format = Atari7800Rom
+    value = b"ATARI7800" offset = 1
 
     format = SegaMasterSystemRom
     value = b"TMR SEGA" offset = 32752, b"\x30" offset = 32767
