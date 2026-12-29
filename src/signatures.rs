@@ -648,22 +648,22 @@ signatures! {
 
     format = HighEfficiencyImageCoding
     value = b"ftypheic" offset = 4
+    value = b"ftypheim" offset = 4
+    value = b"ftypheis" offset = 4
     value = b"ftypheix" offset = 4
 
     format = HighEfficiencyImageCodingSequence
     value = b"ftyphevc" offset = 4
+    value = b"ftyphevm" offset = 4
+    value = b"ftyphevs" offset = 4
     value = b"ftyphevx" offset = 4
 
     format = HighEfficiencyImageFileFormat
-    value = b"ftypavic" offset = 4
-    value = b"ftypheim" offset = 4
-    value = b"ftypheis" offset = 4
+    value = b"ftypavci" offset = 4
     value = b"ftypmif1" offset = 4
 
     format = HighEfficiencyImageFileFormatSequence
     value = b"ftypavcs" offset = 4
-    value = b"ftyphevm" offset = 4
-    value = b"ftyphevs" offset = 4
     value = b"ftypmsf1" offset = 4
 
     format = Jpeg2000Part1
