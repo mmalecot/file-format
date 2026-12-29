@@ -620,9 +620,10 @@ identification.
 
 ## Fixtures
 
-The fixtures are samples of file formats used for testing purposes, located in the `fixtures`
-directory and organized by kind in subdirectories. These samples are often intentionally truncated
-to reduce size, which can sometimes prevent them from being fully decoded by compatible software.
+The fixtures are complete and minimal files used for testing purposes, located in the `fixtures`
+directory and organized by kind in subdirectories. A [generator](scripts/generator) makes them from
+the specifications of their formats, and programs that are independent of this crate can open almost
+all of them: [this page](fixtures/README.md) lists the exceptions.
 
 ## License
 

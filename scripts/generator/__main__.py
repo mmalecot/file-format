@@ -1,8 +1,8 @@
 """Makes the fixtures, and checks them with programs that are independent of this crate.
 
-From the root of the repository:
+From the root of the repository, with Python 3.12 or later:
 
-    python scripts/generator            writes the fixtures
+    python scripts/generator            writes the fixtures and the page that sums them up
     python scripts/generator --check    compares the fixtures with what would be written
     python scripts/generator --open     opens the fixtures with independent programs
 
@@ -20,6 +20,26 @@ from registry import FIXTURES, Fixture
 
 GENERATOR = Path(__file__).resolve().parent
 ROOT = GENERATOR.parents[1] / "fixtures"
+
+PAGE = """# Fixtures
+
+Complete and minimal files, made by the [generator](../scripts/generator) from the specifications of
+their formats. Nothing in them is copied from existing files.
+
+{opened} of the {count} fixtures are opened by a program that is independent of this crate.
+
+## Unconfirmed
+
+These fixtures follow the public documentation of their formats, but no free program confirms it.
+
+{unconfirmed}
+
+## Incomplete
+
+The formats of these fixtures are closed, or need a protected content. This is what they lack:
+
+{incomplete}
+"""
 
 
 def write(fixture: Fixture, tools: bool) -> str | None:
@@ -58,6 +78,22 @@ def open_(fixture: Fixture) -> str | None:
     return None
 
 
+def page() -> str:
+    """Returns the page that says how far the fixtures can be trusted."""
+    fixtures = [fixture for _, fixture in sorted(FIXTURES.items())]
+
+    def reasons(name: str) -> str:
+        values = [(fixture.path, getattr(fixture, name)) for fixture in fixtures]
+        return "\n".join(f"- `{path}`: {reason}" for path, reason in values if reason)
+
+    return PAGE.format(
+        opened=sum(fixture.opens is not None for fixture in fixtures),
+        count=len(fixtures),
+        unconfirmed=reasons("unconfirmed"),
+        incomplete=reasons("incomplete"),
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -90,12 +126,16 @@ def main() -> int:
     lines = [
         f"{f.path}: {message}" for f, message in zip(fixtures, messages, strict=True) if message
     ]
-    failed = bool(lines) and (arguments.check or arguments.open)
     if arguments.check:
-        files = {str(path.relative_to(ROOT)) for path in ROOT.glob("*/*") if path.is_file()}
-        unknown = {path for path in files if not path.startswith("generator/")} - FIXTURES.keys()
+        unknown = {str(path.relative_to(ROOT)) for path in ROOT.glob("*/*")} - FIXTURES.keys()
         lines += [f"{path}: unknown to the generator" for path in sorted(unknown) if selected(path)]
-        failed = bool(lines)
+    if not arguments.paths and not arguments.open:
+        readme = ROOT / "README.md"
+        if not readme.exists() or readme.read_text() != page():
+            lines.append(f"{readme.name}: {'out of date' if arguments.check else 'written'}")
+        if not arguments.check:
+            readme.write_text(page())
+    failed = bool(lines) and (arguments.check or arguments.open)
     print(*lines, f"{len(fixtures)} fixtures", sep="\n")
     return int(failed)
 
