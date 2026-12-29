@@ -1261,6 +1261,7 @@ signatures! {
 
     format = LlvmBitcode
     value = b"BC\xC0\xDE"
+    value = b"\xDE\xC0\x17\x0B"
 
     format = LongRangeZip
     value = b"LRZI"

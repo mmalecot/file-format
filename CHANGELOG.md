@@ -23,6 +23,7 @@
 - Improve Figma Design (FIG) detection for older files
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
+- Improve LLVM Bitcode (BC) detection for files made for Apple systems
 - Improve LZ4 detection for the legacy format
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
