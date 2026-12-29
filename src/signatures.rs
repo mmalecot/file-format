@@ -598,6 +598,7 @@ signatures! {
 
     format = XPixmap
     value = b"/* XPM */"
+    value = b"! XPM2"
 
     format = XmlLocalizationInterchangeFileFormat
     value = b"\xEF\xBB\xBF<xliff"
