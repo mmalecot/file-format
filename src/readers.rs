@@ -1011,6 +1011,12 @@ impl crate::FileFormat {
         // Sets the default value.
         let mut fmt = Self::Zip;
 
+        // Flags indicating the presence of files that tell the format of an Open Container Format
+        // package.
+        let mut container = false;
+        let mut package = false;
+        let mut score = false;
+
         // Browses central directory headers.
         for _ in 0..std::cmp::min(ENTRY_LIMIT, number_of_entries) {
             // Reads the compressed size.
@@ -1047,6 +1053,7 @@ impl crate::FileFormat {
                 "META-INF/AIR/application.xml" => return Ok(Self::AdobeIntegratedRuntime),
                 "META-INF/MANIFEST.MF" => fmt = Self::JavaArchive,
                 "META-INF/application.xml" => return Ok(Self::EnterpriseApplicationArchive),
+                "META-INF/container.xml" => container = true,
                 "META-INF/mozilla.rsa" => return Ok(Self::Xpinstall),
                 "WEB-INF/web.xml" => return Ok(Self::WebApplicationArchive),
                 "canvas.fig" => return Ok(Self::FigmaDesign),
@@ -1169,6 +1176,12 @@ impl crate::FileFormat {
                         && !filename.contains('/')
                     {
                         return Ok(Self::UniversalSceneDescriptionZip);
+                    } else if filename.ends_with(".opf") {
+                        package = true;
+                    } else if (filename.ends_with(".musicxml") || filename.ends_with(".xml"))
+                        && !filename.contains('/')
+                    {
+                        score = true;
                     }
                 }
             }
@@ -1178,7 +1191,15 @@ impl crate::FileFormat {
                 i64::from(extra_field_len) + i64::from(file_comment_len),
             ))?;
         }
-        Ok(fmt)
+
+        // Checks the files of an Open Container Format package without a readable mimetype.
+        Ok(if container && package {
+            Self::ElectronicPublication
+        } else if container && score {
+            Self::MusicxmlZip
+        } else {
+            fmt
+        })
     }
 }
 
