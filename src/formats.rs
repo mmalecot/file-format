@@ -182,7 +182,7 @@ formats! {
 
     format = AgeEncryption
     name = "age encryption"
-    media_type = "application/x-age-encryption"
+    media_type = "application/vnd.age"
     extension = "age"
     kind = Other
 
@@ -374,7 +374,7 @@ formats! {
     format = AutocadDrawing
     name = "AutoCAD Drawing"
     short_name = "DWG"
-    media_type = "application/x-dwg"
+    media_type = "image/vnd.dwg"
     extension = "dwg"
     kind = Model
 
@@ -444,7 +444,7 @@ formats! {
     format = Av1ImageFileFormatSequence
     name = "AV1 Image File Format Sequence"
     short_name = "AVIFS"
-    media_type = "image/avif-sequence"
+    media_type = "image/avif"
     extension = "avifs"
     kind = Image
 
@@ -514,7 +514,7 @@ formats! {
     format = Bzip3
     name = "BZip3"
     short_name = "BZ3"
-    media_type = "application/x-bzip3"
+    media_type = "application/vnd.bzip3"
     extension = "bz3"
     kind = Compressed
 
@@ -659,7 +659,7 @@ formats! {
     format = DerCertificate
     name = "DER Certificate"
     short_name = "DER"
-    media_type = "application/x-x509-ca-cert"
+    media_type = "application/pkix-cert"
     extension = "der"
     kind = Other
 
@@ -687,7 +687,7 @@ formats! {
     format = DigitalPictureExchange
     name = "Digital Picture Exchange"
     short_name = "DPX"
-    media_type = "image/x-dpx"
+    media_type = "image/dpx"
     extension = "dpx"
     kind = Image
 
@@ -700,14 +700,14 @@ formats! {
     format = DrawingExchangeFormatAscii
     name = "Drawing Exchange Format ASCII"
     short_name = "DXF"
-    media_type = "application/x-dxf"
+    media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
 
     format = DrawingExchangeFormatBinary
     name = "Drawing Exchange Format Binary"
     short_name = "DXF"
-    media_type = "application/x-dxf"
+    media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
 
@@ -1187,7 +1187,7 @@ formats! {
     format = Jpeg2000Codestream
     name = "JPEG 2000 Codestream"
     short_name = "J2C"
-    media_type = "image/x-jp2-codestream"
+    media_type = "image/j2c"
     extension = "j2c"
     kind = Image
 
@@ -1418,7 +1418,7 @@ formats! {
     format = Matroska3dVideo
     name = "Matroska 3D Video"
     short_name = "MK3D"
-    media_type = "video/matroska"
+    media_type = "video/matroska-3d"
     extension = "mk3d"
     kind = Video
 
@@ -1829,7 +1829,7 @@ formats! {
     format = NintendoDsRom
     name = "Nintendo DS ROM"
     short_name = "NDS"
-    media_type = "application/x-nintendo-ds-rom"
+    media_type = "application/vnd.nintendo.nitro.rom"
     extension = "nds"
     kind = Rom
 
@@ -1913,7 +1913,7 @@ formats! {
     format = OggOpus
     name = "Ogg Opus"
     short_name = "Opus"
-    media_type = "audio/opus"
+    media_type = "audio/ogg"
     extension = "opus"
     kind = Audio
 
@@ -1948,7 +1948,7 @@ formats! {
     format = OpendocumentDatabase
     name = "OpenDocument Database"
     short_name = "ODB"
-    media_type = "application/vnd.oasis.opendocument.database"
+    media_type = "application/vnd.oasis.opendocument.base"
     extension = "odb"
     kind = Database
 
@@ -2178,7 +2178,7 @@ formats! {
     format = PictureExchange
     name = "Picture Exchange"
     short_name = "PCX"
-    media_type = "image/x-pcx"
+    media_type = "image/vnd.zbrush.pcx"
     extension = "pcx"
     kind = Image
 
@@ -2427,7 +2427,7 @@ formats! {
     format = Shapefile
     name = "Shapefile"
     short_name = "SHP"
-    media_type = "application/x-esri-shape"
+    media_type = "application/vnd.shp"
     extension = "shp"
     kind = Geospatial
 
@@ -2487,7 +2487,7 @@ formats! {
     format = SmallWebFormat
     name = "Small Web Format"
     short_name = "SWF"
-    media_type = "application/x-shockwave-flash"
+    media_type = "application/vnd.adobe.flash.movie"
     extension = "swf"
     kind = Other
 
@@ -2542,7 +2542,7 @@ formats! {
     format = Soundfont2
     name = "SoundFont 2"
     short_name = "SF2"
-    media_type = "audio/x-soundfont"
+    media_type = "audio/soundfont"
     extension = "sf2"
     kind = Audio
 
@@ -2617,7 +2617,7 @@ formats! {
     format = StereolithographyAscii
     name = "Stereolithography ASCII"
     short_name = "STL"
-    media_type = "model/x-stl-ascii"
+    media_type = "model/stl"
     extension = "stl"
     kind = Model
 
@@ -2749,7 +2749,7 @@ formats! {
     format = ThreeDimensionalManufacturingFormat
     name = "3D Manufacturing Format"
     short_name = "3MF"
-    media_type = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+    media_type = "model/3mf"
     extension = "3mf"
     kind = Model
 
@@ -2854,7 +2854,7 @@ formats! {
     format = UniversalSceneDescriptionAscii
     name = "Universal Scene Description ASCII"
     short_name = "USDA"
-    media_type = "model/x-usd"
+    media_type = "model/vnd.usda"
     extension = "usda"
     kind = Model
 

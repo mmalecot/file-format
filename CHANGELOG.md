@@ -74,6 +74,8 @@
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
+- Fix media types of 3MF, age encryption, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus,
+  PCX, SF2, SHP, STL, SWF and USDA to use the ones that the IANA registers
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
