@@ -54,6 +54,7 @@
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
 - Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
   feature
+- Improve Panasonic Raw (RW2) detection for older cameras
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
