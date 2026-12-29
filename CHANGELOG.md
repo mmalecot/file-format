@@ -36,6 +36,7 @@
   `reader-zip` feature
 - Fix detection of audio files with an ID3v2 extended header when using `reader-id3v2` feature
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
+- Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
 - Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature

@@ -159,6 +159,7 @@ identification.
   * [FictionBook (FB2)](`FileFormat::Fictionbook`)
   * [GPS Exchange Format (GPX)](`FileFormat::GpsExchangeFormat`)
   * [Geography Markup Language (GML)](`FileFormat::GeographyMarkupLanguage`)
+  * [HyperText Markup Language (HTML)](`FileFormat::HypertextMarkupLanguage`)
   * [Keyhole Markup Language (KML)](`FileFormat::KeyholeMarkupLanguage`)
   * [MPEG-DASH MPD (MPD)](`FileFormat::MpegDashMpd`)
   * [Mathematical Markup Language (MathML)](`FileFormat::MathematicalMarkupLanguage`)

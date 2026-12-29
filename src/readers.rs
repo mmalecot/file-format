@@ -33,7 +33,12 @@ impl crate::FileFormat {
             #[cfg(feature = "reader-sqlite3")]
             Self::Sqlite3 => Self::from_sqlite3_reader(reader)?,
             #[cfg(feature = "reader-xml")]
-            Self::ExtensibleMarkupLanguage => Self::from_xml_reader(reader)?,
+            Self::Atom
+            | Self::ExtensibleMarkupLanguage
+            | Self::SimpleObjectAccessProtocol
+            | Self::TiledMapXml
+            | Self::TimedTextMarkupLanguage
+            | Self::XmlShareablePlaylistFormat => Self::from_xml_reader(reader)?,
             #[cfg(feature = "reader-zip")]
             Self::Zip => Self::from_zip_reader(reader)?,
             _ => fmt,
@@ -828,75 +833,90 @@ impl crate::FileFormat {
     /// Determines the file format from an XML reader.
     #[cfg(feature = "reader-xml")]
     pub(crate) fn from_xml_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
-        // Rewinds to the beginning of the stream plus the size of the XML file format signature.
-        reader.seek(SeekFrom::Start(5))?;
+        // Rewinds to the beginning of the stream.
+        reader.rewind()?;
 
         // Creates and fills a buffer.
         let mut buf = [0; 8192];
         let nread = reader.read(&mut buf)?;
-        let buf = &buf[..nread];
+        let mut buf = &buf[..nread];
 
-        // Checks if the buffer holds markers indicating the presence of various file formats.
-        Ok(if buf.holds("<abiword template=\"false\"") {
-            Self::Abiword
-        } else if buf.holds("<abiword template=\"true\"") {
-            Self::AbiwordTemplate
-        } else if buf.holds("<amf") {
-            Self::AdditiveManufacturingFormat
-        } else if buf.holds("<ASX") || buf.holds("<asx") {
-            Self::AdvancedStreamRedirector
-        } else if buf.holds("<feed") {
-            Self::Atom
-        } else if buf.holds("<COLLADA") {
-            Self::CollaborativeDesignActivity
-        } else if buf.holds("<mxfile") {
-            Self::DrawIo
-        } else if buf.holds("<X3D") {
-            Self::Extensible3d
-        } else if buf.holds("<xsl") {
-            Self::ExtensibleStylesheetLanguageTransformations
-        } else if buf.holds("<FictionBook") {
-            Self::Fictionbook
-        } else if buf.holds("<gml") {
-            Self::GeographyMarkupLanguage
-        } else if buf.holds("<gpx") {
-            Self::GpsExchangeFormat
-        } else if buf.holds("<kml") {
-            Self::KeyholeMarkupLanguage
-        } else if buf.holds("<math") {
-            Self::MathematicalMarkupLanguage
-        } else if buf.holds("<MPD") {
-            Self::MpegDashMpd
-        } else if buf.holds("<score-partwise") {
-            Self::Musicxml
-        } else if buf.holds("<rss") {
-            Self::ReallySimpleSyndication
-        } else if buf.holds("<SVG") || buf.holds("<svg") {
-            Self::ScalableVectorGraphics
-        } else if buf.holds("<soap") {
-            Self::SimpleObjectAccessProtocol
-        } else if buf.holds("<map") {
-            Self::TiledMapXml
-        } else if buf.holds("<tileset") {
-            Self::TiledTilesetXml
-        } else if buf.holds("<tt") && buf.holds("xmlns=\"http://www.w3.org/ns/ttml\"") {
-            Self::TimedTextMarkupLanguage
-        } else if buf.holds("<TrainingCenterDatabase") {
-            Self::TrainingCenterXml
-        } else if buf.holds("<uof:UOF") && buf.holds("uof:mimetype=\"vnd.uof.presentation\"") {
-            Self::UniformOfficeFormatPresentation
-        } else if buf.holds("<uof:UOF") && buf.holds("uof:mimetype=\"vnd.uof.spreadsheet\"") {
-            Self::UniformOfficeFormatSpreadsheet
-        } else if buf.holds("<uof:UOF") && buf.holds("uof:mimetype=\"vnd.uof.text\"") {
-            Self::UniformOfficeFormatText
-        } else if buf.holds("<USFSubtitles") {
-            Self::UniversalSubtitleFormat
-        } else if buf.holds("<xliff") {
-            Self::XmlLocalizationInterchangeFileFormat
-        } else if buf.holds("<playlist") {
-            Self::XmlShareablePlaylistFormat
-        } else {
-            Self::ExtensibleMarkupLanguage
+        // Searches for the tag of the root element.
+        let tag = loop {
+            // Skips everything before the next markup.
+            let Some(start) = buf.find("<") else {
+                return Ok(Self::ExtensibleMarkupLanguage);
+            };
+            buf = &buf[start..];
+
+            // Skips instructions, comments and declarations, but not what a document type contains.
+            let end = if buf.starts_with(b"<?") {
+                "?>"
+            } else if buf.starts_with(b"<!--") {
+                "-->"
+            } else if buf.starts_with(b"<!") {
+                "!"
+            } else {
+                break &buf[1..buf.find(">").unwrap_or(buf.len())];
+            };
+            let Some(end) = buf.find(end) else {
+                return Ok(Self::ExtensibleMarkupLanguage);
+            };
+            buf = &buf[end + 1..];
+        };
+
+        // Retrieves the name of the root element without its namespace prefix.
+        let name = tag
+            .split(|byte| byte.is_ascii_whitespace() || *byte == b'/')
+            .next()
+            .and_then(|name| name.rsplit(|&byte| byte == b':').next())
+            .unwrap_or_default();
+
+        // Determines the file format based on the root element.
+        Ok(match name {
+            b"abiword" | b"awml" if tag.holds("template=\"true\"") => Self::AbiwordTemplate,
+            b"abiword" | b"awml" => Self::Abiword,
+            b"amf" => Self::AdditiveManufacturingFormat,
+            b"ASX" | b"Asx" | b"asx" => Self::AdvancedStreamRedirector,
+            b"feed"
+                if tag.holds("http://www.w3.org/2005/Atom")
+                    || tag.holds("http://purl.org/atom/ns#") =>
+            {
+                Self::Atom
+            }
+            b"COLLADA" => Self::CollaborativeDesignActivity,
+            b"mxfile" | b"mxGraphModel" => Self::DrawIo,
+            b"X3D" => Self::Extensible3d,
+            b"stylesheet" | b"transform" if tag.holds("http://www.w3.org/1999/XSL/Transform") => {
+                Self::ExtensibleStylesheetLanguageTransformations
+            }
+            b"FictionBook" => Self::Fictionbook,
+            b"gpx" => Self::GpsExchangeFormat,
+            b"html" => Self::HypertextMarkupLanguage,
+            b"kml" => Self::KeyholeMarkupLanguage,
+            b"math" => Self::MathematicalMarkupLanguage,
+            b"MPD" => Self::MpegDashMpd,
+            b"score-partwise" | b"score-timewise" => Self::Musicxml,
+            b"rss" => Self::ReallySimpleSyndication,
+            b"SVG" | b"svg" => Self::ScalableVectorGraphics,
+            b"Envelope"
+                if tag.holds("http://schemas.xmlsoap.org/soap/envelope/")
+                    || tag.holds("http://www.w3.org/2003/05/soap-envelope") =>
+            {
+                Self::SimpleObjectAccessProtocol
+            }
+            b"map" if tag.holds("orientation=") => Self::TiledMapXml,
+            b"tileset" => Self::TiledTilesetXml,
+            b"tt" if tag.holds("http://www.w3.org/ns/ttml") => Self::TimedTextMarkupLanguage,
+            b"TrainingCenterDatabase" => Self::TrainingCenterXml,
+            b"UOF" if tag.holds("vnd.uof.presentation") => Self::UniformOfficeFormatPresentation,
+            b"UOF" if tag.holds("vnd.uof.spreadsheet") => Self::UniformOfficeFormatSpreadsheet,
+            b"UOF" if tag.holds("vnd.uof.text") => Self::UniformOfficeFormatText,
+            b"USFSubtitles" => Self::UniversalSubtitleFormat,
+            b"xliff" => Self::XmlLocalizationInterchangeFileFormat,
+            b"playlist" if tag.holds("http://xspf.org/ns/0/") => Self::XmlShareablePlaylistFormat,
+            _ if tag.holds("http://www.opengis.net/gml") => Self::GeographyMarkupLanguage,
+            _ => Self::ExtensibleMarkupLanguage,
         })
     }
 
