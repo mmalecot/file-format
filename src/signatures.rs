@@ -1030,6 +1030,10 @@ signatures! {
     format = SiliconGraphicsMovie
     value = b"MOVI\x00"
 
+    format = Squashfs
+    value = b"hsqs"
+    value = b"sqsh", b"\x00" offset = 28
+
     format = Truetype
     value = b"\x00\x01\x00\x00\x00"
     value = b"true\x00"
@@ -1281,9 +1285,6 @@ signatures! {
 
     format = SonyDsdStreamFile
     value = b"DSD "
-
-    format = Squashfs
-    value = b"hsqs"
 
     format = TagImageFileFormat
     value = b"\x49\x49\x2A\x00"
