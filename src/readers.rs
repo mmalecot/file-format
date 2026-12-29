@@ -1069,7 +1069,6 @@ impl crate::FileFormat {
                 "META-INF/mozilla.rsa" => return Ok(Self::Xpinstall),
                 "WEB-INF/web.xml" => return Ok(Self::WebApplicationArchive),
                 "canvas.fig" => return Ok(Self::FigmaDesign),
-                "doc.kml" => return Ok(Self::KeyholeMarkupLanguageZip),
                 "document.json" => return Ok(Self::Sketch43),
                 "extension.vsixmanifest" => return Ok(Self::MicrosoftVisualStudioExtension),
                 "mimetype" if compressed_size == uncompressed_size => {
@@ -1168,6 +1167,8 @@ impl crate::FileFormat {
                         return Ok(Self::Fusion360);
                     } else if filename.starts_with("Payload/") && filename.contains(".app/") {
                         return Ok(Self::IosAppStorePackage);
+                    } else if filename.ends_with(".kml") && !filename.contains('/') {
+                        return Ok(Self::KeyholeMarkupLanguageZip);
                     } else if filename.starts_with("word/") {
                         return Ok(Self::OfficeOpenXmlDocument);
                     } else if filename.starts_with("visio/") {

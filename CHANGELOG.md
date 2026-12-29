@@ -24,6 +24,8 @@
 - Improve Figma Design (FIG) detection for older files
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
+- Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
+  `reader-zip` feature
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
 - Improve LZ4 detection for the legacy format
 - Improve Mach-O detection for universal files with 64-bit offsets
