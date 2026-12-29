@@ -1,13 +1,1 @@
-<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:xlink="http://www.w3.org/1999/xlink">
-    <description>
-        <title-info>
-            <genre>Unknown</genre>
-            <author><first-name>John</first-name><last-name>Doe</last-name></author>
-            <book-title>Hello world</book-title>
-            <lang>en</lang>
-        </title-info>
-    </description>
-    <body>
-        <p>Hello world!</p>
-    </body>
-</FictionBook>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>reference</genre><author><nickname>file-format</nickname></author><book-title>Fixture</book-title><lang>en</lang></title-info><document-info><author><nickname>file-format</nickname></author><date>2026-01-01</date><id>fixture</id><version>1.0</version></document-info></description><body><section><p>Hello</p></section></body></FictionBook>

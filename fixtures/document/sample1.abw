@@ -1,2 +1,1 @@
-<abiword template="false">
-</abiword>
+<abiword template="false" xmlns="http://www.abisource.com/awml.dtd" fileformat="1.1"><section><p>Hello</p></section></abiword>

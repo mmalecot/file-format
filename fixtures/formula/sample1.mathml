@@ -1,8 +1,1 @@
-<math>
-  <mi>&pi;</mi>
-  <mo>&InvisibleTimes;</mo>
-  <msup>
-    <mi>r</mi>
-    <mn>2</mn>
-  </msup>
-</math>
+<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>

@@ -22,8 +22,15 @@ fn test_draw_io_2() {
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_microsoft_visio_drawing() {
-    let fmt = FileFormat::from_file("fixtures/diagram/sample.vsd").unwrap();
+fn test_microsoft_visio_drawing_1() {
+    let fmt = FileFormat::from_file("fixtures/diagram/sample1.vsd").unwrap();
+    assert_eq!(fmt, FileFormat::MicrosoftVisioDrawing);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_microsoft_visio_drawing_2() {
+    let fmt = FileFormat::from_file("fixtures/diagram/sample2.vsd").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftVisioDrawing);
 }
 

@@ -33,8 +33,14 @@ fn test_adobe_indesign_document() {
 }
 
 #[test]
-fn test_djvu() {
-    let fmt = FileFormat::from_file("fixtures/document/sample.djvu").unwrap();
+fn test_djvu_1() {
+    let fmt = FileFormat::from_file("fixtures/document/sample1.djvu").unwrap();
+    assert_eq!(fmt, FileFormat::Djvu);
+}
+
+#[test]
+fn test_djvu_2() {
+    let fmt = FileFormat::from_file("fixtures/document/sample2.djvu").unwrap();
     assert_eq!(fmt, FileFormat::Djvu);
 }
 
@@ -46,8 +52,14 @@ fn test_indesign_markup_language() {
 }
 
 #[test]
-fn test_latex() {
-    let fmt = FileFormat::from_file("fixtures/document/sample.tex").unwrap();
+fn test_latex_1() {
+    let fmt = FileFormat::from_file("fixtures/document/sample1.tex").unwrap();
+    assert_eq!(fmt, FileFormat::Latex);
+}
+
+#[test]
+fn test_latex_2() {
+    let fmt = FileFormat::from_file("fixtures/document/sample2.tex").unwrap();
     assert_eq!(fmt, FileFormat::Latex);
 }
 
@@ -121,8 +133,15 @@ fn test_opendocument_text_template() {
 
 #[cfg(feature = "reader-zip")]
 #[test]
-fn test_openxps() {
-    let fmt = FileFormat::from_file("fixtures/document/sample.xps").unwrap();
+fn test_openxps_1() {
+    let fmt = FileFormat::from_file("fixtures/document/sample1.xps").unwrap();
+    assert_eq!(fmt, FileFormat::Openxps);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_openxps_2() {
+    let fmt = FileFormat::from_file("fixtures/document/sample2.oxps").unwrap();
     assert_eq!(fmt, FileFormat::Openxps);
 }
 
@@ -161,7 +180,7 @@ fn test_sun_xml_writer() {
 #[cfg(feature = "reader-zip")]
 #[test]
 fn test_sun_xml_writer_global() {
-    let fmt = FileFormat::from_file("fixtures/document/sample.sgw").unwrap();
+    let fmt = FileFormat::from_file("fixtures/document/sample.sxg").unwrap();
     assert_eq!(fmt, FileFormat::SunXmlWriterGlobal);
 }
 

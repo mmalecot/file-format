@@ -2,8 +2,15 @@ use file_format::FileFormat;
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_microsoft_excel_spreadsheet() {
-    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample.xls").unwrap();
+fn test_microsoft_excel_spreadsheet_1() {
+    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample1.xls").unwrap();
+    assert_eq!(fmt, FileFormat::MicrosoftExcelSpreadsheet);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_microsoft_excel_spreadsheet_2() {
+    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample2.xls").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftExcelSpreadsheet);
 }
 
@@ -15,8 +22,14 @@ fn test_microsoft_works6_spreadsheet() {
 }
 
 #[test]
-fn test_microsoft_works_spreadsheet() {
-    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample.wks").unwrap();
+fn test_microsoft_works_spreadsheet_1() {
+    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample1.wks").unwrap();
+    assert_eq!(fmt, FileFormat::MicrosoftWorksSpreadsheet);
+}
+
+#[test]
+fn test_microsoft_works_spreadsheet_2() {
+    let fmt = FileFormat::from_file("fixtures/spreadsheet/sample2.wks").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftWorksSpreadsheet);
 }
 

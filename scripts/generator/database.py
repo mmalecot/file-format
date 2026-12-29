@@ -3,11 +3,58 @@
 import base64
 import hashlib
 import hmac
+from collections.abc import Iterable
+from itertools import accumulate, zip_longest
 
 from ciphers import aes_encrypt
-from containers import pack, zeros
-from readers import command, python
+from containers import DATE, compound_file, open_document, pack, zeros
+from office import record, works
+from readers import command, libreoffice, python
 from registry import fixture
+
+# Size of the pages of Access, sizes of its types and formats of the ones whose size is fixed:
+# boolean, integers, date, bytes, text, object, long text
+PAGE = 4096
+SIZES = {1: 1, 3: 2, 4: 4, 8: 8, 9: 510, 10: 510, 11: 0, 12: 0}
+FORMATS = {3: "<H", 4: "<I", 8: "<d"}
+
+# Columns of the catalog of Access and of its table of rights, with their types
+CATALOG = {"Id": 4, "ParentId": 4, "Name": 10, "Type": 3, "DateCreate": 8, "DateUpdate": 8}
+CATALOG |= {"Owner": 9, "Flags": 4, "Database": 12, "Connect": 12, "ForeignName": 10}
+CATALOG |= {"RmtInfoShort": 9, "RmtInfoLong": 11, "Lv": 11, "LvProp": 11, "LvModule": 11}
+CATALOG |= {"LvExtra": 11}
+RIGHTS = {"ObjectId": 4, "SID": 9, "ACM": 4, "FInheritable": 1}
+
+# Weights that sort the letters in the indexes of Access
+WEIGHTS = bytes.maketrans(
+    b"abcdefghijklmnopqrstuvwxyz",
+    bytes.fromhex("4a4c4d4f51535557595b5c5e6062646668696b6d6f7173757678"),
+)
+
+# A field of a Works database is a named range: name, first column and row, last column and row
+FIELD = record(0xB, b"Name".ljust(16, b"\0") + pack("<4H", 0, 0, 0, 0xFFF))
+
+# Asks an instance of LibreOffice for the query of an OpenDocument database
+QUERY = """
+import os, signal, subprocess, sys, time, uno
+address = f"pipe,name=fixture{os.getpid()};urp"
+options = ["--headless", f"-env:UserInstallation=file://{os.getcwd()}/profile"]
+office = subprocess.Popen(["soffice", *options, f"--accept={address}"], start_new_session=True)
+create = uno.getComponentContext().ServiceManager.createInstance
+resolver = create("com.sun.star.bridge.UnoUrlResolver")
+try:
+    for attempt in range(60):
+        try:
+            context = resolver.resolve(f"uno:{address};StarOffice.ComponentContext")
+            break
+        except Exception:
+            time.sleep(1)
+    databases = context.ServiceManager.createInstance("com.sun.star.sdb.DatabaseContext")
+    queries = databases.getByName("file://" + sys.argv[1]).QueryDefinitions
+    print(queries.getByName("Fixture").Command)
+finally:
+    os.killpg(office.pid, signal.SIGKILL)
+"""
 
 
 @fixture(
@@ -83,16 +130,331 @@ def keepass_database() -> bytes:
 
 
 @fixture(
-    "database/sample.sqlite", opens=command("sqlite3", "{}", "pragma integrity_check", output="ok")
+    "database/sample.sqlite",
+    opens=command(
+        *("sqlite3", "{}", "pragma integrity_check; select * from fixture"), output="ok\nHello"
+    ),
 )
 def sqlite3() -> bytes:
-    """An empty database of one page."""
+    """A table with a text."""
+
+    def leaf(row: bytes, start: bytes = b"") -> bytes:
+        """Returns a page with a row, which is stored at its end after its size and its number."""
+        at = 510 - len(row)
+        # Leaf of a table: free blocks, rows, start of their content, fragments, positions
+        page = start + b"\x0d" + pack(">HHHBH", 0, 1, at, 0, at)
+        return page.ljust(at, b"\0") + bytes([len(row), 1]) + row
+
     # Page size, versions, reserved space, fractions of the payload
     header = b"SQLite format 3\0" + pack(">HBBBBBB", 512, 1, 1, 0, 64, 32, 32)
     # Changes, pages, free list, schema version, schema format, cache, vacuum, encoding (UTF-8)
-    header += pack(">12I", 1, 1, 0, 0, 0, 4, 0, 0, 1, 0, 0, 0) + zeros(20)
+    header += pack(">12I", 1, 2, 0, 0, 1, 4, 0, 0, 1, 0, 0, 0) + zeros(20)
     # Changes when the version was written, version of the library
     header += pack(">II", 1, 3_045_000)
-    # Leaf of a table: free blocks, cells, start of their content (the end), fragments
-    page = b"\x0d" + pack(">HHHB", 0, 0, 512, 0)
-    return (header + page).ljust(512, b"\0")
+    # A row starts with the size of this list and with its types: 13 and twice the size for a text,
+    # 1 for a byte
+    command = b"CREATE TABLE fixture(text)"
+    # Type, name, table, page, command
+    schema = bytes([6, 23, 27, 27, 1, 65]) + b"table" + b"fixture" * 2 + b"\2" + command
+    return leaf(schema, header) + leaf(bytes([2, 23]) + b"Hello")
+
+
+@fixture(
+    "database/sample.sas7bdat",
+    opens=python(
+        "import pyreadstat; print(pyreadstat.read_sas7bdat(path)[0].to_csv())",
+        *("pyreadstat", "pandas"),
+        output=",Text\n0,Hello",
+    ),
+)
+def sas_data_set() -> bytes:
+    """A row with a text, in the 32-bit format of SAS 9."""
+    page_size, row, mask = 2048, b"Hello", 0xFEDCBA98
+    # The dates are in seconds since 1960
+    date = DATE + 315_619_200
+    # Rows that fit in this page, then in one without description: each one also takes one bit in
+    # a list of the deleted ones
+    first, others = 188, 8 * (page_size - 24) // (8 * len(row) + 1)
+
+    def reference(offset: int, length: int) -> bytes:
+        """Returns a reference to the texts: number of their part, offset, length."""
+        return pack("<3H", 0, offset, length)
+
+    def variable(signature: int, content: bytes) -> bytes:
+        """Returns a part of the description whose size varies: signature, size, content."""
+        return pack("<IH6x", signature, len(content) + 8) + content + zeros(8)
+
+    # Character set (UTF-8), comment, type of the table, procedure that made it, name of the column
+    texts = zeros(3) + b"\x14" + b" " * 16 + b"DATASTEP" + b"Text"
+    # Signature, constant, parts of the description, flags, size and number of the rows, no deleted
+    # one, no index, formats of the columns, size of their names
+    size = pack("<3I4x9I", 0xF7F7F7F7, 651, 10, 0x4223011, len(row), 1, 0, 0, 1, 0, 0, 4)
+    # Size of the page, rows that it can have, unused field, number of the page
+    size += pack("<I4xIq148xI40x", page_size, first, -1, mask ^ 1)
+    # Page and position of the second and last parts, of the first and last rows, of a format
+    size += pack("<10I40x", 1, 2, 1, 7, 1, 9, 1, 9, 1, 7)
+    # Character set, label, type of the table, compression, comment, procedure
+    size += reference(8, 4) + zeros(6) + reference(20, 8) + zeros(6)
+    size += reference(12, 8) + reference(28, 8) + zeros(36)
+    # Constants, parts with texts, size of the longest name, rows of a page, rows, no padding
+    size += pack("<4H14xH8xI15xB12x", 4, 1, 1, 4, others, 1, 1)
+    # Signature, size of the largest part, types of the parts, known types, constant
+    counts = pack("<4I40xI4x", 0xFFFFFC00, len(texts) + 8, 3, 7, 1804)
+    for signature, position in ((0xFFFFFFFC, 6), (0xFFFFFFFD, 4), (0xFFFFFFFF, 5)):
+        # Page and position of the first and last parts of this type
+        counts += pack("<5I", signature, 1, position, 1, position)
+    counts += b"".join(pack("<I16x", 0xFFFFFF00 + kind) for kind in (0xFE, 0xFB, 0xFA, 0xF9))
+    parts = [
+        size,
+        # Signature, number of columns
+        pack("<II4x", 0xF6F6F6F6, 1),
+        counts.ljust(304, b"\0"),
+        variable(0xFFFFFFFD, texts),
+        # Name of the column
+        variable(0xFFFFFFFF, reference(36, 4) + zeros(2)),
+        # Position in the row, size, length of the name (8 at most), type (text)
+        variable(0xFFFFFFFC, pack("<IIHBx", 0, len(row), 0x400, 2)),
+        # Signature, no format nor label
+        pack("<I48x", 0xFFFFFBFE),
+    ]
+    pointers, offset = b"", page_size
+    for part in parts:
+        offset -= len(part)
+        # Position, size, compression, type
+        pointers += pack("<IIBB2x", offset, len(part), 0, part[0] in (0xFC, 0xFD, 0xFF))
+    pointers += pack("<IIBB2x", offset, 0, 1, 0)
+    free = offset - 24 - len(pointers) - len(row) - 1
+    # Number, unused bytes, type (description and rows), blocks, parts of the description
+    page = pack("<I8xIHHH2x", mask ^ 1, free, 0x200, 9, 8) + pointers + row
+    page = page.ljust(offset, b"\0") + b"".join(reversed(parts))
+
+    # Alignment (32 bits), byte order (little-endian), system (Unix)
+    system = bytes.fromhex("2222003222010231")
+    header = zeros(12) + bytes.fromhex("c2ea8160b31411cfbd92080009c7318c181f1011") + system
+    # Constants, among which the character set
+    header += bytes.fromhex("040000000000001400000301181f1011") + system
+    header += bytes.fromhex("043201222200141400100301") + zeros(8)
+    header += b"SAS FILE" + b"FIXTURE".ljust(32) + zeros(32) + b"DATA    "
+    # Creation, modification, offsets from the universal time, size of the header, of a page, pages
+    header += pack("<4d3I8x", date, date, 0, 0, 1024, page_size, 1)
+    header += b"9.0401M5" + b"Linux".ljust(64, b"\0")
+    # End of the creation date, no passwords, mask of the page numbers, creation
+    header += zeros(4) + b"LNoe" * 3 + pack("<16xI4xd", mask, date)
+    return header.ljust(1024, b"\0") + page
+
+
+def rc4(key: bytes, data: bytes) -> bytes:
+    """Encrypts or decrypts at most 255 bytes with RC4."""
+    state, j = list(range(256)), 0
+    for i in range(256):
+        j = (j + state[i] + key[i % len(key)]) % 256
+        state[i], state[j] = state[j], state[i]
+    output, j = [], 0
+    for i, byte in enumerate(data, 1):
+        j = (j + state[i]) % 256
+        state[i], state[j] = state[j], state[i]
+        output.append(byte ^ state[(state[i] + state[j]) % 256])
+    return bytes(output)
+
+
+def access(engine: bytes, version: int, build: int) -> bytes:
+    """Returns an Access database without any table, except the two that its engine requires.
+
+    They are the catalog and the rights on its objects. This engine refuses less than ten pages:
+    header, free pages, definitions of both tables, their pages, three indexes, their rows.
+    """
+    date, maps = DATE / 86400 + 25569, []
+
+    def bitmap(pages: Iterable[int]) -> bytes:
+        """Returns a map with a bit for each page."""
+        return zeros(5) + sum(1 << page for page in pages).to_bytes(64, "little")
+
+    def used(*pages: int) -> bytes:
+        """Adds a map to the fifth page and returns its position."""
+        maps.append(bitmap(pages))
+        return pack("<I", 0x400 + len(maps) - 1)
+
+    def text(value: str) -> bytes:
+        return pack("<H", 2 * len(value)) + value.encode("utf-16le")
+
+    def definition(columns: dict[str, int], rows: int, page: int, *indexes: tuple) -> bytes:
+        """Returns the page that defines a table, whose rows are on another `page`.
+
+        An index has a name, a page, flags, a kind (1 when it is primary) and columns.
+        """
+        offset, variable, values = 0, 0, b""
+        body = pack("<4xI4x", rows) * len(indexes)
+        for number, (name, kind) in enumerate(columns.items()):
+            # Hidden and updatable, of fixed size, identifier of a user
+            flags = 0x12 | (kind <= 8) | (name in ("Owner", "SID")) << 5
+            # Type, tag, number, previous columns of variable size, language, flags, position, size
+            body += pack("<BIHH2xI", kind, 1625, number, variable, 0x409)
+            body += pack("<B5xHH", flags, offset, SIZES[kind])
+            offset += SIZES[kind] if kind <= 8 else 0
+            variable += kind > 8
+            # Pages of the long values
+            values += pack("<H", number) + used() + used() if kind > 10 else b""
+        body += b"".join(map(text, columns))
+        for _, at, flags, _, keys in indexes:
+            # Tag, at most ten columns in ascending order, map, page, flags
+            order = b"".join(pack("<HB", key, 1) for key in keys) + b"\xff\xff\0" * 10
+            body += pack("<I", 1923) + order[:30] + used(at) + pack("<I4xB5x", at, flags)
+        for number, (_, _, _, kind, _) in enumerate(indexes):
+            # Tag, numbers, no relationship, kind
+            body += pack("<IIIxi4x3B4x", 1625, number, number, -1, 4, 4, kind)
+        body += b"".join(text(name) for name, *_ in indexes) + values + b"\xff\xff"
+        size = 63 + len(body)
+        # Type of the page, free space, size, tag, rows, automatic numbers, type (system)
+        header = pack("<HH4xIII4xI12xc", 0x102, PAGE - 8 - size, size, 1625, rows, 1, b"S")
+        # Columns, among which those of variable size, columns, indexes, pages and free pages
+        header += pack("<3H2I", len(columns), variable, len(columns), len(indexes), len(indexes))
+        return (header + used(page) + used(page) + body).ljust(PAGE, b"\0")
+
+    def index(table: int, page: int, keys: Iterable[bytes]) -> bytes:
+        """Returns the page of an index, whose keys are the ones of the rows of another `page`."""
+        entries = sorted(key + pack(">I", page << 8 | row) for row, key in enumerate(keys))
+        ends = list(accumulate(map(len, entries)))
+        # Type of the page, free space, table, no other page, bits that mark the end of the entries
+        header = pack("<HHI19x", 0x104, PAGE - 480 - ends[-1], table)
+        header += sum(1 << end for end in ends).to_bytes(453, "little")
+        return (header + b"".join(entries)).ljust(PAGE, b"\0")
+
+    def number_key(value: int) -> bytes:
+        return b"\x7f" + pack(">I", value ^ 1 << 31)
+
+    def text_key(value: str) -> bytes:
+        return b"\x7f" + value.lower().encode().translate(WEIGHTS) + b"\1\0"
+
+    def data(table: int, rows: list[bytes]) -> bytes:
+        """Returns a page of rows, which are stored from its end."""
+        starts = [PAGE - end for end in accumulate(map(len, rows))]
+        # Type of the page, free space, table, number and positions of the rows
+        header = pack("<HHI4xH", 0x101, starts[-1] - 14 - 2 * len(rows), table, len(rows))
+        header += pack(f"<{len(rows)}H", *starts)
+        return header.ljust(starts[-1], b"\0") + b"".join(reversed(rows))
+
+    def row(columns: dict[str, int], values: list) -> bytes:
+        """Returns a row, whose last values can be missing."""
+        fixed, variable, ends, known = pack("<H", len(columns)), b"", [], 0
+        for number, (kind, value) in enumerate(zip_longest(columns.values(), values)):
+            # The bit of a value says that it is not null or, for a boolean, that it is true
+            known |= bool(value) << number
+            if kind in FORMATS:
+                fixed += pack(FORMATS[kind], value)
+            elif kind > 8:
+                ends.append(len(variable))
+                variable += value or b""
+        # End of the values of variable size, positions from the last one, number
+        ends = [len(fixed) + end for end in (*ends, len(variable))]
+        positions = pack(f"<{len(ends) + 1}H", *reversed(ends), len(ends) - 1)
+        return fixed + variable + positions + known.to_bytes((len(columns) + 7) // 8, "little")
+
+    # Position of the map of the free pages, another one, tables, character set, version of the
+    # engine, language, date
+    header = pack("<4I20xH44xIId30x", 0x100, 0x101, 2, 3, 1252, build, 0x409, date)
+    # The key that encrypts the identifiers of the users comes from the date, from the password
+    # and from what follows it
+    key = int.from_bytes(header[90:94], "little")
+    for at, byte in enumerate(header[42::2]):
+        key ^= byte << at % 24
+    administrator = rc4(pack("<I", key), b"\3\1")
+    # The password is empty, but the date masks it
+    header = header[:42] + pack("<I", int(date)) * 10 + header[82:]
+    header = rc4(bytes.fromhex("c7da396b"), header) + pack("<I4s", 1620, b"4.0")
+    header = pack("<I", 0x100) + engine.ljust(16, b"\0") + pack("<I", version) + header
+    # State of each of the 256 users
+    header = header.ljust(PAGE - 512, b"\0") + b"\0\1" * 256
+
+    # Identifier, parent and type of each object
+    objects = {
+        "Tables": (0xF000001, 0xF000000, 3),
+        "Databases": (0xF000002, 0xF000000, 3),
+        "Relationships": (0xF000003, 0xF000000, 3),
+        "MSysDb": (0x10000000, 0xF000002, 2),
+        "MSysObjects": (2, 0xF000001, 1),
+        "MSysACEs": (3, 0xF000001, 1),
+    }
+    catalog = [
+        [identifier, parent, name.encode("utf-16le"), kind, date, date, administrator, 1 << 31]
+        for name, (identifier, parent, kind) in objects.items()
+    ]
+    # Every right on each object, then on what a container has
+    rights = [
+        [identifier, administrator, 0xFFFFF, inherited]
+        for identifier, _, kind in objects.values()
+        for inherited in range(1 + (kind == 3))
+    ]
+    names = [number_key(parent) + text_key(name) for name, (_, parent, _) in objects.items()]
+    pages = [
+        header,
+        data(0, [bitmap(range(10, 512)), bitmap([])]),
+        definition(
+            *(CATALOG, len(catalog), 8),
+            *(("ParentIdName", 5, 0x81, 0, [1, 2]), ("Id", 6, 0x81, 1, [0])),
+        ),
+        definition(RIGHTS, len(rights), 9, ("ObjectId", 7, 0x88, 0, [0])),
+        data(0, maps),
+        index(2, 8, names),
+        index(2, 8, [number_key(identifier) for identifier, *_ in catalog]),
+        index(3, 9, [number_key(identifier) for identifier, *_ in rights]),
+        data(2, [row(CATALOG, values) for values in catalog]),
+        data(3, [row(RIGHTS, values) for values in rights]),
+    ]
+    return b"".join(pages)
+
+
+# The last row of the catalog
+cataloged = command(
+    *("mdb-export", "{}", "MSysObjects"),
+    output='3,251658241,"MSysACEs",1,"01/01/26 00:00:00","01/01/26 00:00:00"',
+)
+
+
+@fixture("database/sample.mdb", opens=cataloged)
+def microsoft_access_database() -> bytes:
+    """An empty database, for Access 2000."""
+    return access(b"Standard Jet DB", 1, 8015)
+
+
+@fixture("database/sample.accdb", opens=cataloged)
+def microsoft_access2007_database() -> bytes:
+    """An empty database, for Access 2007."""
+    return access(b"Standard ACE DB", 2, 4518)
+
+
+@fixture("database/sample1.wdb", opens=libreoffice("Hello", "csv"))
+def microsoft_works_database_for_dos() -> bytes:
+    """A record with a text."""
+    # Format, column, row, text
+    text = record(0xF, pack("<BHH", 0xF1, 0, 0) + b"'Hello\0")
+    return works(0x5420, FIELD, text, windows=False)
+
+
+@fixture("database/sample2.wdb", opens=libreoffice("Hello", "csv"))
+def microsoft_works_database_for_windows() -> bytes:
+    """A record with a text, for Works 4."""
+    # Column, row, style, text
+    text = record(0xF, pack("<HHH", 0, 0, 0) + b"Hello\0")
+    return compound_file(
+        {"MN0": works(0x54FF, FIELD, text)}, "28cddbc3-0ae2-11ce-a29a-00aa004a1a72"
+    )
+
+
+@fixture(
+    "database/sample.odb",
+    opens=command("python3", "-c", QUERY, "{}", output="SELECT Hello FROM world"),
+)
+def opendocument_database() -> bytes:
+    """A query on the CSV files of the directory of the database."""
+    names = (
+        ' xmlns:db="urn:oasis:names:tc:opendocument:xmlns:database:1.0"'
+        ' xmlns:xlink="http://www.w3.org/1999/xlink"'
+    )
+    source = (
+        "<db:data-source><db:connection-data><db:database-description>"
+        '<db:file-based-database xlink:type="simple" xlink:href="." db:media-type="text/csv"/>'
+        "</db:database-description></db:connection-data></db:data-source>"
+    )
+    query = '<db:query db:name="Fixture" db:command="SELECT Hello FROM world"/>'
+    body = f"<office:database>{source}<db:queries>{query}</db:queries></office:database>"
+    return open_document("application/vnd.oasis.opendocument.base", body, names)
