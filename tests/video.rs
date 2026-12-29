@@ -40,6 +40,12 @@ fn test_apple_quicktime_padding_atoms_in_text() {
 }
 
 #[test]
+fn test_apple_quicktime_preview_atom_in_text() {
+    let fmt = FileFormat::from_bytes("A hypnotic tale");
+    assert_ne!(fmt, FileFormat::AppleQuicktime);
+}
+
+#[test]
 fn test_audio_video_interleave() {
     let fmt = FileFormat::from_file("fixtures/video/sample.avi").unwrap();
     assert_eq!(fmt, FileFormat::AudioVideoInterleave);
