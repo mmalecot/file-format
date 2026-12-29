@@ -49,6 +49,7 @@
 - Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
   line
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
+- Improve Virtual Machine Disk (VMDK) detection for text descriptors
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
 - Improve Web Application Archive (WAR) detection for archives without `web.xml` when using
   `reader-zip` feature

@@ -234,6 +234,13 @@ signatures! {
     value = b"#! /bin/sh"
     value = b"#!/bin/sh"
 
+    format = VirtualMachineDisk
+    value = b"# Disk DescriptorFile"
+    value = b"COWD\x01"
+    value = b"KDMV\x01"
+    value = b"KDMV\x02"
+    value = b"KDMV\x03"
+
     format = WindowsMediaPlaylist
     value = b"<?wpl version=\"1.0\"?>"
 
@@ -1138,12 +1145,6 @@ signatures! {
 
     format = TruetypeCollection
     value = b"ttcf\x00"
-
-    format = VirtualMachineDisk
-    value = b"COWD\x01"
-    value = b"KDMV\x01"
-    value = b"KDMV\x02"
-    value = b"KDMV\x03"
 
     // 4 bytes
     format = AdaptableScalableTextureCompression
