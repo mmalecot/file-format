@@ -1034,6 +1034,9 @@ impl crate::FileFormat {
                 "document.json" => return Ok(Self::Sketch43),
                 "extension.vsixmanifest" => return Ok(Self::MicrosoftVisualStudioExtension),
                 "mimetype" if compressed_size == uncompressed_size => {
+                    // Saves the position in the central directory.
+                    let position = reader.stream_position()?;
+
                     // Seeks to the filename of the local file header.
                     reader.seek(SeekFrom::Start(offset as u64 + 26))?;
 
@@ -1053,7 +1056,7 @@ impl crate::FileFormat {
                         .read_string(std::cmp::min(MIMETYPE_LIMIT, compressed_size as usize))?;
 
                     // Checks the trimmed data.
-                    return Ok(match data.trim() {
+                    let mimetype_fmt = match data.trim() {
                         "application/epub+zip" => Self::ElectronicPublication,
                         "application/vnd.adobe.indesign-idml-package" => {
                             Self::IndesignMarkupLanguage
@@ -1105,7 +1108,13 @@ impl crate::FileFormat {
                         "application/vnd.sun.xml.writer.template" => Self::SunXmlWriterTemplate,
                         "image/openraster" => Self::Openraster,
                         _ => Self::Zip,
-                    });
+                    };
+                    if mimetype_fmt != Self::Zip {
+                        return Ok(mimetype_fmt);
+                    }
+
+                    // Goes back to the central directory, since other entries can tell the format.
+                    reader.seek(SeekFrom::Start(position))?;
                 }
                 _ => {
                     if filename.starts_with("Fusion[Active]/") {
