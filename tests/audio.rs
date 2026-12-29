@@ -1,14 +1,26 @@
 use file_format::FileFormat;
 
 #[test]
-fn test_adaptive_multi_rate() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.amr").unwrap();
+fn test_adaptive_multi_rate_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.amr").unwrap();
     assert_eq!(fmt, FileFormat::AdaptiveMultiRate);
 }
 
 #[test]
-fn test_advanced_audio_coding() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.aac").unwrap();
+fn test_adaptive_multi_rate_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.amr").unwrap();
+    assert_eq!(fmt, FileFormat::AdaptiveMultiRate);
+}
+
+#[test]
+fn test_advanced_audio_coding_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.aac").unwrap();
+    assert_eq!(fmt, FileFormat::AdvancedAudioCoding);
+}
+
+#[test]
+fn test_advanced_audio_coding_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.aac").unwrap();
     assert_eq!(fmt, FileFormat::AdvancedAudioCoding);
 }
 
@@ -43,8 +55,14 @@ fn test_audio_codec3() {
 }
 
 #[test]
-fn test_audio_interchange_file_format() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.aiff").unwrap();
+fn test_audio_interchange_file_format_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.aiff").unwrap();
+    assert_eq!(fmt, FileFormat::AudioInterchangeFileFormat);
+}
+
+#[test]
+fn test_audio_interchange_file_format_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.aiff").unwrap();
     assert_eq!(fmt, FileFormat::AudioInterchangeFileFormat);
 }
 
@@ -111,14 +129,14 @@ fn test_matroska_audio() {
 }
 
 #[test]
-fn test_monkeys_audio() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.ape").unwrap();
+fn test_monkeys_audio_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.ape").unwrap();
     assert_eq!(fmt, FileFormat::MonkeysAudio);
 }
 
 #[test]
-fn test_monkeys_audio_old_header() {
-    let fmt = FileFormat::from_bytes(b"MAC \xD8\x0E\xD0\x07\x06\x00\x02\x00");
+fn test_monkeys_audio_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.ape").unwrap();
     assert_eq!(fmt, FileFormat::MonkeysAudio);
 }
 
@@ -130,8 +148,14 @@ fn test_monkeys_audio_in_text() {
 }
 
 #[test]
-fn test_mpeg12_audio_layer2() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.mp2").unwrap();
+fn test_mpeg12_audio_layer2_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.mp2").unwrap();
+    assert_eq!(fmt, FileFormat::Mpeg12AudioLayer2);
+}
+
+#[test]
+fn test_mpeg12_audio_layer2_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.mp2").unwrap();
     assert_eq!(fmt, FileFormat::Mpeg12AudioLayer2);
 }
 
@@ -145,6 +169,12 @@ fn test_mpeg12_audio_layer3_1() {
 #[test]
 fn test_mpeg12_audio_layer3_2() {
     let fmt = FileFormat::from_file("fixtures/audio/sample2.mp3").unwrap();
+    assert_eq!(fmt, FileFormat::Mpeg12AudioLayer3);
+}
+
+#[test]
+fn test_mpeg12_audio_layer3_3() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample3.mp3").unwrap();
     assert_eq!(fmt, FileFormat::Mpeg12AudioLayer3);
 }
 
@@ -169,8 +199,14 @@ fn test_mpeg4_part14_audio() {
 }
 
 #[test]
-fn test_musepack() {
-    let fmt = FileFormat::from_file("fixtures/audio/sample.mpc").unwrap();
+fn test_musepack_1() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample1.mpc").unwrap();
+    assert_eq!(fmt, FileFormat::Musepack);
+}
+
+#[test]
+fn test_musepack_2() {
+    let fmt = FileFormat::from_file("fixtures/audio/sample2.mpc").unwrap();
     assert_eq!(fmt, FileFormat::Musepack);
 }
 
