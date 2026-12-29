@@ -46,6 +46,7 @@ signatures! {
     // 37 bytes
     format = PemPrivateKey
     value = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
+    value = b"-----BEGIN OPENSSH PRIVATE KEY-----"
     value = b"-----BEGIN ECDSA PRIVATE KEY-----"
     value = b"-----BEGIN DSA PRIVATE KEY-----"
     value = b"-----BEGIN RSA PRIVATE KEY-----"

@@ -15,6 +15,7 @@
 - Improve LZ4 detection for the legacy format
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
+- Improve PEM Private Key (PEM) detection for OpenSSH keys
 - Improve Shell Script detection for other interpreters
 - Improve squashfs detection for images in big-endian order
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
