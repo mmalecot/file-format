@@ -103,7 +103,7 @@ def sensor(width: int, height: int, depth: int, compression: int, data: bytes) -
     return {SUBFILE: ("I", 0), **size, **colors, **strip}
 
 
-@fixture("image/sample.tiff", opens=every(validated, magick))
+@fixture("image/tag_image_file_format.tiff", opens=every(validated, magick))
 def tag_image_file_format() -> bytes:
     """One gray pixel."""
     size = {WIDTH: 1, HEIGHT: 1, DEPTH: 8, SAMPLES: 1, ROWS: 1}
@@ -111,7 +111,7 @@ def tag_image_file_format() -> bytes:
     return tiff([{**size, **resolution, COMPRESSION: 1, COLORS: 1, DATA: Block(b"\0"), SIZE: 1}])
 
 
-@fixture("image/sample.arw", opens=developed(32, 22, 1024))
+@fixture("image/sony_alpha_raw.arw", opens=developed(32, 22, 1024))
 def sony_alpha_raw() -> bytes:
     """A photo with Sony's lossy compression and a preview."""
     width, height = 32, 22
@@ -125,7 +125,7 @@ def sony_alpha_raw() -> bytes:
     return tiff([{SUBFILE: ("I", 1), **camera, **preview, CHILD: photo}])
 
 
-@fixture("image/sample.nef", opens=developed(24, 22, 2048))
+@fixture("image/nikon_electronic_file.nef", opens=developed(24, 22, 2048))
 def nikon_electronic_file() -> bytes:
     """A photo with Nikon's lossless compression and a preview, as the Z 9 lays them out."""
     width, height = 24, 22
@@ -141,7 +141,7 @@ def nikon_electronic_file() -> bytes:
     return tiff([{SUBFILE: ("I", 1), **camera, **preview, CHILD: photo, **exif}])
 
 
-@fixture("image/sample.cr2", opens=developed(22, 22, 2048))
+@fixture("image/canon_raw2.cr2", opens=developed(22, 22, 2048))
 def canon_raw2() -> bytes:
     """A photo in lossless JPEG and a preview."""
     size = 22
@@ -159,7 +159,7 @@ def canon_raw2() -> bytes:
     return tiff([first, second], header=b"CR\2\0" + pack("<I", 22 + 12 * len(first)))
 
 
-@fixture("image/sample.orf", opens=developed(24, 22, 0x888))
+@fixture("image/olympus_raw_format.orf", opens=developed(24, 22, 0x888))
 def olympus_raw_format() -> bytes:
     """A photo without compression, whose pixels take 12 bits."""
     width, height = 24, 22
@@ -170,7 +170,7 @@ def olympus_raw_format() -> bytes:
     return tiff([{**size, **camera, **strip}], magic=0x4F52)
 
 
-@fixture("image/sample.rw2", opens=developed(22, 32, 512))
+@fixture("image/panasonic_raw.rw2", opens=developed(22, 32, 512))
 def panasonic_raw() -> bytes:
     """A photo with Panasonic's lossy compression and a preview."""
     width, height = 22, 32
@@ -189,7 +189,7 @@ def panasonic_raw() -> bytes:
     return tiff([{**tags, **camera, **strip}], magic=0x55, header=signature)
 
 
-@fixture("image/sample.raf", opens=developed(22, 22, 1000))
+@fixture("image/fujifilm_raw.raf", opens=developed(22, 22, 1000))
 def fujifilm_raw() -> bytes:
     """A photo without compression, whose pixels take 16 bits, and a preview with its metadata."""
     size = 22
@@ -210,7 +210,7 @@ def fujifilm_raw() -> bytes:
     return header.ljust(148, b"\0") + b"".join(parts)
 
 
-@fixture("image/sample.crw", opens=developed(24, 24, 2048))
+@fixture("image/canon_raw.crw", opens=developed(24, 24, 2048))
 def canon_raw() -> bytes:
     """A photo with the lossless compression of the first Canon cameras."""
     size = 24
@@ -240,7 +240,7 @@ def canon_raw() -> bytes:
     return b"II" + pack("<I", 26) + b"HEAPCCDR" + pack("<III", 0x10002, 0, 0) + content
 
 
-@fixture("image/sample.cr3", opens=developed(44, 44, 8192))
+@fixture("image/canon_raw3.cr3", opens=developed(44, 44, 8192))
 def canon_raw3() -> bytes:
     """A photo with Canon's lossless compression, in a track of its own."""
     size = 44

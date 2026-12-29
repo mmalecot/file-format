@@ -40,7 +40,7 @@ def drawing(number: int, *shapes: tuple[int, bytes]) -> bytes:
     )
 
 
-@fixture("presentation/sample.ppt", opens=presented)
+@fixture("presentation/microsoft_powerpoint_presentation.ppt", opens=presented)
 def microsoft_powerpoint_presentation() -> bytes:
     """A slide with a text, and its master slide."""
     white, gray, black = 0xFFFFFF, 0x808080, 0
@@ -109,7 +109,7 @@ def microsoft_powerpoint_presentation() -> bytes:
     )
 
 
-@fixture("presentation/sample.pptx", opens=presented)
+@fixture("presentation/office_open_xml_presentation.pptx", opens=presented)
 def office_open_xml_presentation() -> bytes:
     """A slide with a text, and the layout, the master slide and the theme that it needs.
 
@@ -203,13 +203,13 @@ def open_document_slide(suffix: str = "") -> bytes:
     )
 
 
-@fixture("presentation/sample.odp", opens=presented)
+@fixture("presentation/opendocument_presentation.odp", opens=presented)
 def opendocument_presentation() -> bytes:
     """A slide with a text."""
     return open_document_slide()
 
 
-@fixture("presentation/sample.otp", opens=presented)
+@fixture("presentation/opendocument_presentation_template.otp", opens=presented)
 def opendocument_presentation_template() -> bytes:
     """A slide with a text."""
     return open_document_slide("-template")
@@ -223,14 +223,14 @@ def open_office_slide(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.impress{suffix}", "presentation", page)
 
 
-@fixture("presentation/sample.sxi", opens=presented)
+@fixture("presentation/sun_xml_impress.sxi", opens=presented)
 def sun_xml_impress() -> bytes:
     """A slide with a text."""
     return open_office_slide()
 
 
 @fixture(
-    "presentation/sample.sti",
+    "presentation/sun_xml_impress_template.sti",
     unconfirmed="LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another",
 )
 def sun_xml_impress_template() -> bytes:
@@ -238,7 +238,7 @@ def sun_xml_impress_template() -> bytes:
     return open_office_slide(".template")
 
 
-@fixture("presentation/sample.uop", opens=presented)
+@fixture("presentation/uniform_office_format_presentation.uop", opens=presented)
 def uniform_office_format_presentation() -> bytes:
     """A slide with a text."""
     # Text, paragraph, text box, its class, shape
@@ -266,7 +266,7 @@ def uniform_office_format_presentation() -> bytes:
     return uniform_office("presentation", node("uof:对象集", "u0033", shape), body)
 
 
-@fixture("presentation/sample.sdd", opens=presented)
+@fixture("presentation/starimpress.sdd", opens=presented)
 def starimpress() -> bytes:
     """A slide with a text, for StarImpress 5."""
     return star_office(
@@ -349,7 +349,7 @@ def perfect_presentation(version: int) -> bytes:
 
 
 @fixture(
-    "presentation/sample1.shw",
+    "presentation/corel_presentations.shw",
     unconfirmed="its layout is private, and no free program reads this version",
 )
 def corel_presentations() -> bytes:
@@ -358,7 +358,7 @@ def corel_presentations() -> bytes:
 
 
 @fixture(
-    "presentation/sample2.shw",
+    "presentation/corel_presentations7.shw",
     unconfirmed="its layout is private, and no free program reads this version",
 )
 def corel_presentations7() -> bytes:
@@ -371,7 +371,10 @@ def corel_presentations7() -> bytes:
 
 # The web application https://old-file-viewer.bobpritchett.com has no command, so `old-file-viewer`
 # stands for a script that prints the text found by its parser
-@fixture("presentation/sample3.shw", opens=command("old-file-viewer", "{}", output="Hello"))
+@fixture(
+    "presentation/wordperfect_presentations.shw",
+    opens=command("old-file-viewer", "{}", output="Hello"),
+)
 def wordperfect_presentations() -> bytes:
     """A slide with a rectangle and a text, for the version 2."""
     return perfect_presentation(2)

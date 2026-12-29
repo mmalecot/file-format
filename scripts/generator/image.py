@@ -72,25 +72,25 @@ two_frames = python(
 )
 
 
-@fixture("image/sample1.apng", opens=two_frames)
+@fixture("image/animated_portable_network_graphics_1.apng", opens=two_frames)
 def animated_png() -> bytes:
     """Two frames of one pixel."""
     return animation()
 
 
-@fixture("image/sample2.apng", opens=two_frames)
+@fixture("image/animated_portable_network_graphics_2.apng", opens=two_frames)
 def animated_png_with_resolution() -> bytes:
     """Two frames of one pixel, after the resolution that FFmpeg and other programs write."""
     return animation(png_chunk(b"pHYs", pack(">IIB", 2835, 2835, 1)))
 
 
-@fixture("image/sample.png", opens=magick)
+@fixture("image/portable_network_graphics.png", opens=magick)
 def portable_network_graphics() -> bytes:
     """One gray pixel."""
     return png()
 
 
-@fixture("image/sample.jng", opens=magick)
+@fixture("image/jpeg_network_graphics.jng", opens=magick)
 def jpeg_network_graphics() -> bytes:
     """One gray pixel, encoded as JPEG."""
     # Size, color (gray), depth, compression (JPEG), no interlacing, no opacity
@@ -98,7 +98,7 @@ def jpeg_network_graphics() -> bytes:
     return b"\x8bJNG\r\n\x1a\n" + header + png_chunk(b"JDAT", jpeg()) + png_chunk(b"IEND")
 
 
-@fixture("image/sample.mng", opens=magick)
+@fixture("image/multiple_image_network_graphics.mng", opens=magick)
 def multiple_image_network_graphics() -> bytes:
     """One frame, which is a PNG image of one gray pixel."""
     # Size, ticks per second, layers with the background, frames, duration, profile (simplest)
@@ -114,7 +114,7 @@ def segment(marker: int, data: bytes) -> bytes:
     return bytes([0xFF, marker]) + pack(">H", len(data) + 2) + data
 
 
-@fixture("image/sample.jpg", opens=magick)
+@fixture("image/joint_photographic_experts_group.jpg", opens=magick)
 def jpeg() -> bytes:
     """One gray pixel, with the smallest tables that can describe it."""
 
@@ -131,7 +131,7 @@ def jpeg() -> bytes:
 
 
 @fixture(
-    "image/sample.jls",
+    "image/jpeg_ls.jls",
     opens=python(
         "import imagecodecs; print(imagecodecs.jpegls_decode(open(path, 'rb').read()))",
         "imagecodecs",
@@ -148,7 +148,10 @@ def jpeg_ls() -> bytes:
     return b"\xff\xd8" + frame + scan + b"\x80\xff\xd9"
 
 
-@fixture("image/sample.j2c", opens=command("opj_decompress", "-i", "{}", "-o", "decoded.pgm"))
+@fixture(
+    "image/jpeg2000_codestream.j2c",
+    opens=command("opj_decompress", "-i", "{}", "-o", "decoded.pgm"),
+)
 def jpeg2000_codestream() -> bytes:
     """One gray pixel, which is what an empty packet decodes to."""
     # Profile 0, sizes and origins of the image and of its tiles, one component of 8 bits
@@ -177,7 +180,7 @@ def jpeg2000(brands: bytes, *boxes: bytes) -> bytes:
 
 
 @fixture(
-    "image/sample.jp2",
+    "image/jpeg2000_part1.jp2",
     opens=python(
         "from jpylyzer import jpylyzer; print(jpylyzer.checkOneFile(path).findtext('isValid'))",
         "jpylyzer",
@@ -190,7 +193,7 @@ def jpeg2000_part1() -> bytes:
 
 
 @fixture(
-    "image/sample.jpx",
+    "image/jpeg2000_part2.jpx",
     opens=command(
         *("jasper", "--input", "{}", "--output", "decoded.pnm", "--output-format", "pnm"),
         quiet=True,
@@ -204,7 +207,7 @@ def jpeg2000_part2() -> bytes:
     return jpeg2000(b"jpx jp2 ", requirements, JP2_HEADER, codestream)
 
 
-@fixture("image/sample.jpm", opens=magick)
+@fixture("image/jpeg2000_part6.jpm", opens=magick)
 def jpeg2000_part6() -> bytes:
     """A page with one gray pixel, which is also the thumbnail that any JPEG 2000 decoder shows."""
     data = jpeg2000_codestream()
@@ -231,7 +234,7 @@ def jpeg2000_part6() -> bytes:
 
 
 @fixture(
-    "image/sample.jxr",
+    "image/jpeg_extended_range.jxr",
     opens=python(
         "import imagecodecs; print(imagecodecs.jpegxr_decode(open(path, 'rb').read()))",
         "imagecodecs",
@@ -261,7 +264,7 @@ def jpeg_extended_range() -> bytes:
 decoded = command("djxl", "{}", "decoded.png")
 
 
-@fixture("image/sample1.jxl", opens=decoded)
+@fixture("image/jpeg_xl_1.jxl", opens=decoded)
 def jpeg_xl_codestream() -> bytes:
     """One black pixel."""
     # Not a multiple of 8, height minus 1 on 9 bits, square, default metadata and colors
@@ -282,7 +285,7 @@ def jpeg_xl_codestream() -> bytes:
     return b"\xff\x0a" + size + b"".join(parts)
 
 
-@fixture("image/sample2.jxl", opens=decoded)
+@fixture("image/jpeg_xl_2.jxl", opens=decoded)
 def jpeg_xl() -> bytes:
     """One black pixel, in the container that the metadata need."""
     signature = box(b"JXL ", b"\r\n\x87\n") + box(b"ftyp", b"jxl ", zeros(4), b"jxl ")
@@ -387,18 +390,36 @@ def sequence(
 
 
 for name, make, brands, image, options in (
-    ("avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
-    ("avifs", sequence, [b"avis", b"msf1", b"miaf"], AV1_IMAGE, ["avifdec"]),
-    ("heic", still, [b"heic", b"mif1"], HEVC_IMAGE, ["heif-dec"]),
-    ("heics", sequence, [b"hevc", b"msf1"], HEVC_IMAGE, ["heif-dec", "--sequence"]),
-    ("heif", still, [b"mif1", b"heic"], HEVC_IMAGE, ["heif-dec"]),
-    ("heifs", sequence, [b"msf1", b"hevc"], HEVC_IMAGE, ["heif-dec", "--sequence"]),
+    ("av1_image_file_format.avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
+    (
+        "av1_image_file_format_sequence.avifs",
+        sequence,
+        [b"avis", b"msf1", b"miaf"],
+        AV1_IMAGE,
+        ["avifdec"],
+    ),
+    ("high_efficiency_image_coding.heic", still, [b"heic", b"mif1"], HEVC_IMAGE, ["heif-dec"]),
+    (
+        "high_efficiency_image_coding_sequence.heics",
+        sequence,
+        [b"hevc", b"msf1"],
+        HEVC_IMAGE,
+        ["heif-dec", "--sequence"],
+    ),
+    ("high_efficiency_image_file_format.heif", still, [b"mif1", b"heic"], HEVC_IMAGE, ["heif-dec"]),
+    (
+        "high_efficiency_image_file_format_sequence.heifs",
+        sequence,
+        [b"msf1", b"hevc"],
+        HEVC_IMAGE,
+        ["heif-dec", "--sequence"],
+    ),
 ):
     opened = command(*options, "{}", "decoded.png")
-    fixture(f"image/sample.{name}", opens=opened)(partial(make, brands, *image))
+    fixture(f"image/{name}", opens=opened)(partial(make, brands, *image))
 
 
-@fixture("image/sample.bpg", opens=command("bpgdec", "-o", "decoded.ppm", "{}"))
+@fixture("image/better_portable_graphics.bpg", opens=command("bpgdec", "-o", "decoded.ppm", "{}"))
 def better_portable_graphics() -> bytes:
     """One gray pixel."""
     # Blocks of 8 to 16 pixels, transforms of 4 to 8, no tool, end
@@ -408,7 +429,7 @@ def better_portable_graphics() -> bytes:
     return b"BPG\xfb\x20\0\1\1" + bytes([len(data)]) + data
 
 
-@fixture("image/sample.webp", opens=magick)
+@fixture("image/webp.webp", opens=magick)
 def webp() -> bytes:
     """One gray pixel, without loss."""
     # Width and height minus 1, no opacity, version, no transformation, cache or group of codes
@@ -419,7 +440,7 @@ def webp() -> bytes:
 
 
 @fixture(
-    "image/sample.flif",
+    "image/free_lossless_image_format.flif",
     opens=command("flif", "-d", "-v", "-v", "{}", "decoded.pgm", output="Checksum verified"),
 )
 def free_lossless_image_format() -> bytes:
@@ -442,19 +463,21 @@ def portable_map(kind: int, maximum: bytes, pixel: bytes) -> bytes:
 
 
 # The signatures P1 to P3 announce texts, and P4 to P6 the same images as bytes
-for kind, (name, maximum, text, data) in enumerate(
+for kind, (name, extension, maximum, text, data) in enumerate(
     (
-        ("pbm", b"", b"1\n", b"\x80"),
-        ("pgm", b"255\n", b"128\n", b"\x80"),
-        ("ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
+        ("portable_bitmap", "pbm", b"", b"1\n", b"\x80"),
+        ("portable_graymap", "pgm", b"255\n", b"128\n", b"\x80"),
+        ("portable_pixmap", "ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
     ),
     1,
 ):
-    fixture(f"image/sample1.{name}", opens=netpbm)(partial(portable_map, kind, maximum, text))
-    fixture(f"image/sample2.{name}", opens=netpbm)(partial(portable_map, kind + 3, maximum, data))
+    fixture(f"image/{name}_1.{extension}", opens=netpbm)(partial(portable_map, kind, maximum, text))
+    fixture(f"image/{name}_2.{extension}", opens=netpbm)(
+        partial(portable_map, kind + 3, maximum, data)
+    )
 
 
-@fixture("image/sample.pam", opens=netpbm)
+@fixture("image/portable_arbitrary_map.pam", opens=netpbm)
 def portable_arbitrary_map() -> bytes:
     """One gray pixel."""
     header = b"P7\nWIDTH 1\nHEIGHT 1\nDEPTH 1\nMAXVAL 255\nTUPLTYPE GRAYSCALE\nENDHDR\n"
@@ -468,10 +491,10 @@ def portable_floatmap(signature: bytes, channels: int) -> bytes:
 
 for index, (signature, channels) in enumerate(((b"PF", 3), (b"Pf", 1)), 1):
     make = partial(portable_floatmap, signature, channels)
-    fixture(f"image/sample{index}.pfm", opens=command("pfmtopam", "{}"))(make)
+    fixture(f"image/portable_floatmap_{index}.pfm", opens=command("pfmtopam", "{}"))(make)
 
 
-@fixture("image/sample.bmp", opens=magick)
+@fixture("image/windows_bitmap.bmp", opens=magick)
 def windows_bitmap() -> bytes:
     """One gray pixel."""
     # Size of the file, reserved field, offset of the pixels
@@ -494,10 +517,10 @@ def graphics_interchange_format(version: bytes, extension: bytes) -> bytes:
 # The version 89a adds the extensions, such as the delay and the transparency (none here)
 for index, options in enumerate(((b"87a", b""), (b"89a", b"!\xf9\4\0\0\0\0\0")), 1):
     make = partial(graphics_interchange_format, *options)
-    fixture(f"image/sample{index}.gif", opens=command("giftopnm", "{}"))(make)
+    fixture(f"image/graphics_interchange_format_{index}.gif", opens=command("giftopnm", "{}"))(make)
 
 
-@fixture("image/sample.pcx", opens=magick)
+@fixture("image/picture_exchange.pcx", opens=magick)
 def picture_exchange() -> bytes:
     """One gray pixel, whose colors are in three planes."""
     # Version, compression, depth, limits, resolution, palette
@@ -507,21 +530,21 @@ def picture_exchange() -> bytes:
     return header.ljust(128, b"\0") + b"\x80\0" * 3
 
 
-@fixture("image/sample.qoi", opens=magick)
+@fixture("image/quite_ok_image.qoi", opens=magick)
 def quite_ok_image() -> bytes:
     """One black pixel."""
     # Width, height, channels, color space, then the previous pixel repeated once, and the end
     return b"qoif" + pack(">IIBB", 1, 1, 3, 0) + b"\xc0" + zeros(7) + b"\1"
 
 
-@fixture("image/sample.ff", opens=magick)
+@fixture("image/farbfeld.ff", opens=magick)
 def farbfeld() -> bytes:
     """One gray pixel."""
     # Width, height, red, green, blue and opacity
     return b"farbfeld" + pack(">II4H", 1, 1, 0x8080, 0x8080, 0x8080, 0xFFFF)
 
 
-@fixture("image/sample.sgi", opens=magick)
+@fixture("image/silicon_graphics_image.sgi", opens=magick)
 def silicon_graphics_image() -> bytes:
     """One gray pixel."""
     # Signature, no compression, bytes per channel, dimensions, width, height, channels, limits
@@ -530,20 +553,20 @@ def silicon_graphics_image() -> bytes:
     return (header + zeros(4) + b"Fixture".ljust(80, b"\0") + zeros(4)).ljust(512, b"\0") + b"\x80"
 
 
-@fixture("image/sample.hdr", opens=magick)
+@fixture("image/radiance_hdr.hdr", opens=magick)
 def radiance_hdr() -> bytes:
     """One gray pixel, as three mantissas and an exponent."""
     return b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\x80\x80\x80\x80"
 
 
-@fixture("image/sample.miff", opens=magick)
+@fixture("image/magick_image_file_format.miff", opens=magick)
 def magick_image_file_format() -> bytes:
     """One gray pixel."""
     header = "id=ImageMagick  version=1.0\nclass=DirectClass\ncolumns=1  rows=1  depth=8\n\f\n:\x1a"
     return header.encode() + b"\x80\x80\x80"
 
 
-@fixture("image/sample.xpm", opens=command("cxpm", "{}"))
+@fixture("image/x_pixmap.xpm", opens=command("cxpm", "{}"))
 def x_pixmap() -> bytes:
     """One gray pixel, as the source code of a table in C."""
     # Width, height, colors, characters per pixel, then the color of the space, and the pixel
@@ -553,7 +576,7 @@ def x_pixmap() -> bytes:
 
 
 @fixture(
-    "image/sample.psd",
+    "image/adobe_photoshop_document.psd",
     opens=python(
         "from psd_tools import PSDImage; print(PSDImage.open(path).topil().getpixel((0, 0)))",
         "psd-tools",
@@ -568,7 +591,7 @@ def adobe_photoshop_document() -> bytes:
     return header + pack(">IIIH", 0, 0, 0, 0) + b"\x80"
 
 
-@fixture("image/sample.xcf", opens=magick)
+@fixture("image/experimental_computing_facility.xcf", opens=magick)
 def experimental_computing_facility() -> bytes:
     """A layer of one gray pixel, for any version of GIMP."""
     name = b"Background\0"
@@ -588,7 +611,7 @@ def experimental_computing_facility() -> bytes:
 
 
 @fixture(
-    "image/sample.icns",
+    "image/apple_icon_image.icns",
     opens=python("from PIL import Image; Image.open(path).load()", "pillow"),
 )
 def apple_icon_image() -> bytes:
@@ -614,20 +637,20 @@ def icon(kind: int, first: int, second: int) -> bytes:
     return directory + image
 
 
-@fixture("image/sample.ico", opens=command("winicontopam", "{}"))
+@fixture("image/windows_icon.ico", opens=command("winicontopam", "{}"))
 def windows_icon() -> bytes:
     """One gray pixel."""
     return icon(1, 1, 32)
 
 
-@fixture("image/sample.cur", opens=magick)
+@fixture("image/windows_cursor.cur", opens=magick)
 def windows_cursor() -> bytes:
     """One gray pixel, which is also the active point."""
     return icon(2, 0, 0)
 
 
 @fixture(
-    "image/sample.ani",
+    "image/windows_animated_cursor.ani",
     opens=python(
         "from win2xcur.parser import open_blob;"
         "print(len(open_blob(open(path, 'rb').read()).frames), 'frame')",
@@ -649,7 +672,7 @@ def windows_animated_cursor() -> bytes:
 FILM_PIXEL = 512 << 22 | 512 << 12 | 512 << 2
 
 
-@fixture("image/sample.cin", opens=magick)
+@fixture("image/cineon.cin", opens=magick)
 def cineon() -> bytes:
     """One gray pixel."""
     # Signature, offset of the image, sizes of the headers (generic, industry, user) and the file
@@ -681,11 +704,13 @@ def digital_picture_exchange(order: str) -> bytes:
 
 
 for index, order in enumerate("><", 1):
-    fixture(f"image/sample{index}.dpx", opens=ffmpeg)(partial(digital_picture_exchange, order))
+    fixture(f"image/digital_picture_exchange_{index}.dpx", opens=ffmpeg)(
+        partial(digital_picture_exchange, order)
+    )
 
 
 @fixture(
-    "image/sample.exr",
+    "image/openexr.exr",
     opens=python(
         "import OpenEXR; print(OpenEXR.File(path).channels()['Y'].pixels)",
         "openexr",
@@ -715,7 +740,10 @@ def openexr() -> bytes:
 # Textures
 
 
-@fixture("image/sample.astc", opens=command("astcenc", "-dl", "{}", "decoded.png"))
+@fixture(
+    "image/adaptable_scalable_texture_compression.astc",
+    opens=command("astcenc", "-dl", "{}", "decoded.png"),
+)
 def adaptable_scalable_texture_compression() -> bytes:
     """One pixel, in a block of 4 by 4 pixels that have the same gray."""
     # Signature, size of the blocks, then the size of the image, each one on 3 bytes
@@ -724,7 +752,7 @@ def adaptable_scalable_texture_compression() -> bytes:
     return header + b"\xfc\xfd" + b"\xff" * 6 + pack("<4H", 0x8080, 0x8080, 0x8080, 0xFFFF)
 
 
-@fixture("image/sample.dds", opens=ffmpeg)
+@fixture("image/microsoft_directdraw_surface.dds", opens=ffmpeg)
 def microsoft_directdraw_surface() -> bytes:
     """One gray pixel."""
     # Size of the header, fields that are set, height, width, bytes per line
@@ -735,7 +763,7 @@ def microsoft_directdraw_surface() -> bytes:
     return (header + pack("<I", 0x1000)).ljust(128, b"\0") + b"\x80\x80\x80\xff"
 
 
-@fixture("image/sample.ktx", opens=command("ktx2ktx2", "-o", "converted.ktx2", "{}"))
+@fixture("image/khronos_texture.ktx", opens=command("ktx2ktx2", "-o", "converted.ktx2", "{}"))
 def khronos_texture() -> bytes:
     """One gray pixel."""
     # Byte order, type (bytes), size of the type, formats (red, green, blue, opacity)
@@ -745,7 +773,9 @@ def khronos_texture() -> bytes:
     return b"\xabKTX 11\xbb\r\n\x1a\n" + header + b"\x80\x80\x80\xff"
 
 
-@fixture("image/sample.ktx2", opens=command("ktx", "validate", "--warnings-as-errors", "{}"))
+@fixture(
+    "image/khronos_texture2.ktx2", opens=command("ktx", "validate", "--warnings-as-errors", "{}")
+)
 def khronos_texture2() -> bytes:
     """One gray pixel, in the red channel."""
     # Vendor and type (basic), version, size, then the model (colors), primaries (sRGB), transfer
@@ -778,7 +808,9 @@ bounded = command(
     *("gs", "-q", "-dBATCH", "-dNOPAUSE", "-sDEVICE=bbox", "{}"), output="%%BoundingBox: 0 0 1 1"
 )
 for index, preview in enumerate((False, True), 1):
-    fixture(f"image/sample{index}.eps", opens=bounded)(partial(encapsulated_postscript, preview))
+    fixture(f"image/encapsulated_postscript_{index}.eps", opens=bounded)(
+        partial(encapsulated_postscript, preview)
+    )
 
 
 SVG = (
@@ -787,13 +819,13 @@ SVG = (
 )
 
 
-@fixture("image/sample1.svg", opens=command("rsvg-convert", "{}"))
+@fixture("image/scalable_vector_graphics_1.svg", opens=command("rsvg-convert", "{}"))
 def scalable_vector_graphics() -> bytes:
     """A black square."""
     return f"{SVG}\n".encode()
 
 
-@fixture("image/sample2.svg", opens=xmllint)
+@fixture("image/scalable_vector_graphics_2.svg", opens=xmllint)
 def scalable_vector_graphics_with_declaration() -> bytes:
     """A black square, after an XML declaration."""
     return f"{XML}{SVG}\n".encode()
@@ -818,12 +850,14 @@ def windows_metafile(placeable: bool) -> bytes:
 
 
 for index, placeable in enumerate((True, False), 1):
-    fixture(f"image/sample{index}.wmf", opens=magick)(partial(windows_metafile, placeable))
+    fixture(f"image/windows_metafile_{index}.wmf", opens=magick)(
+        partial(windows_metafile, placeable)
+    )
 
 drawn = libreoffice("Hello", "pdf")
 
 
-@fixture("image/sample.emf", opens=drawn)
+@fixture("image/enhanced_metafile.emf", opens=drawn)
 def enhanced_metafile() -> bytes:
     """A text."""
 
@@ -850,7 +884,7 @@ def wordperfect_header(version: int, size: int) -> bytes:
     return (b"\xffWPC" + pack("<IBBH", size, 1, 22, version)).ljust(size, b"\0")
 
 
-@fixture("image/sample1.wpg", opens=magick)
+@fixture("image/wordperfect_graphics_1.wpg", opens=magick)
 def wordperfect_graphics() -> bytes:
     """A black pixel, for the version 1."""
 
@@ -864,7 +898,7 @@ def wordperfect_graphics() -> bytes:
     return wordperfect_header(1, 16) + start + image + record(16)
 
 
-@fixture("image/sample2.wpg", opens=command("wpg2svg", "{}", output="<rect"))
+@fixture("image/wordperfect_graphics_2.wpg", opens=command("wpg2svg", "{}", output="<rect"))
 def wordperfect9_graphics() -> bytes:
     """A black square, for the version 2, in the compound file of WordPerfect 9."""
 
@@ -896,13 +930,13 @@ def open_document_drawing(suffix: str = "") -> bytes:
     )
 
 
-@fixture("image/sample.odg", opens=drawn)
+@fixture("image/opendocument_graphics.odg", opens=drawn)
 def opendocument_graphics() -> bytes:
     """A page with a text."""
     return open_document_drawing()
 
 
-@fixture("image/sample.otg", opens=drawn)
+@fixture("image/opendocument_graphics_template.otg", opens=drawn)
 def opendocument_graphics_template() -> bytes:
     """A page with a text."""
     return open_document_drawing("-template")
@@ -916,14 +950,14 @@ def open_office_drawing(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.draw{suffix}", "drawing", page)
 
 
-@fixture("image/sample.sxd", opens=drawn)
+@fixture("image/sun_xml_draw.sxd", opens=drawn)
 def sun_xml_draw() -> bytes:
     """A page with a text."""
     return open_office_drawing()
 
 
 @fixture(
-    "image/sample.std",
+    "image/sun_xml_draw_template.std",
     unconfirmed="LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another",
 )
 def sun_xml_draw_template() -> bytes:
@@ -931,7 +965,7 @@ def sun_xml_draw_template() -> bytes:
     return open_office_drawing(".template")
 
 
-@fixture("image/sample.sda", opens=command("sd2svg", "{}", output="Hello", quiet=True))
+@fixture("image/stardraw.sda", opens=command("sd2svg", "{}", output="Hello", quiet=True))
 def stardraw() -> bytes:
     """A page with a text, for StarDraw 5."""
     return star_office(
@@ -946,7 +980,7 @@ def stardraw() -> bytes:
 
 
 @fixture(
-    "image/sample.ora",
+    "image/openraster.ora",
     opens=python(
         "import pyora; print([layer.name for layer in pyora.Project.load(path).children])",
         "pyora",
@@ -996,7 +1030,7 @@ gsave annotatepage grestore showpage
 
 
 @fixture(
-    "image/sample.ai",
+    "image/adobe_illustrator_artwork.ai",
     opens=bun(
         'import { readAiBytes, walk } from "ai-file@0.1.0"; const kinds = [];'
         "const { document } = readAiBytes(new Uint8Array(await Bun.file(path).arrayBuffer()));"
@@ -1026,7 +1060,7 @@ def adobe_illustrator_artwork() -> bytes:
 
 
 @fixture(
-    "image/sample.fig",
+    "image/figma_design.fig",
     opens=bun(
         'import { parseFig } from "openfig-core@0.4.1";'
         "const { nodes, meta } = parseFig(new Uint8Array(await Bun.file(path).arrayBuffer()));"
@@ -1094,7 +1128,7 @@ def figma_design() -> bytes:
 
 
 @fixture(
-    "image/sample1.sketch",
+    "image/sketch.sketch",
     incomplete="most properties of its objects, whose classes are private to Sketch",
 )
 def sketch() -> bytes:
@@ -1163,7 +1197,7 @@ def sketch() -> bytes:
 
 
 @fixture(
-    "image/sample2.sketch",
+    "image/sketch43.sketch",
     opens=bun(
         'import { fromFile } from "@sketch-hq/sketch-file@1.1.5";'
         'import schemas from "@sketch-hq/sketch-file-format@6.5.0"; import Ajv from "ajv@8.21.0";'

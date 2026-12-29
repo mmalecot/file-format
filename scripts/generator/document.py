@@ -46,10 +46,10 @@ def abiword(template: str, head: str) -> bytes:
     return f'{head}<abiword template="{template}" {attributes}>{body}</abiword>\n'.encode()
 
 
-for extension, template in (("abw", "false"), ("awt", "true")):
+for name, extension, template in (("abiword", "abw", "false"), ("abiword_template", "awt", "true")):
     doctype = '"-//ABISOURCE//DTD AWML 1.0 Strict//EN" "http://www.abisource.com/awml.dtd"'
     for index, head in enumerate(("", f"{XML}<!DOCTYPE abiword PUBLIC {doctype}>\n"), 1):
-        path = f"document/sample{index}.{extension}"
+        path = f"document/{name}_{index}.{extension}"
         reader = command("abw2text", "{}", output="Hello")
         fixture(path, opens=reader)(partial(abiword, template, head))
 
@@ -62,11 +62,11 @@ def latex(first: str) -> bytes:
 # LaTeX2e, then LaTeX 2.09
 for index, name in enumerate(("documentclass", "documentstyle"), 1):
     reader = command("tectonic", "--outdir", ".", "{}")
-    fixture(f"document/sample{index}.tex", opens=reader)(partial(latex, name))
+    fixture(f"document/latex_{index}.tex", opens=reader)(partial(latex, name))
 
 
 @fixture(
-    "document/sample.ps",
+    "document/postscript.ps",
     opens=command("gs", "-q", "-sDEVICE=txtwrite", "-o", "-", "{}", output="Hello"),
 )
 def postscript() -> bytes:
@@ -101,19 +101,21 @@ BLANK_PAGE = (
 )
 
 
-@fixture("document/sample.pdf", opens=command("qpdf", "--check", "{}", quiet=True))
+@fixture(
+    "document/portable_document_format.pdf", opens=command("qpdf", "--check", "{}", quiet=True)
+)
 def portable_document_format() -> bytes:
     """A blank page."""
     return pdf(*BLANK_PAGE)
 
 
-@fixture("document/sample.rtf", opens=written)
+@fixture("document/rich_text_format.rtf", opens=written)
 def rich_text_format() -> bytes:
     """A paragraph."""
     return b"{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}}\\f0 Hello\\par}"
 
 
-@fixture("document/sample.uot", opens=written)
+@fixture("document/uniform_office_format_text.uot", opens=written)
 def uniform_office_format_text() -> bytes:
     """A paragraph."""
     text = node("字:句", "t0085", node("字:文本串", "t0109", "Hello", names="标识符"))
@@ -125,7 +127,7 @@ def uniform_office_format_text() -> bytes:
 # Packages
 
 
-@fixture("document/sample.docx", opens=written)
+@fixture("document/office_open_xml_document.docx", opens=written)
 def office_open_xml_document() -> bytes:
     """A paragraph."""
     namespace = f"{OPEN_XML}/wordprocessingml/2006/main"
@@ -147,17 +149,21 @@ def open_document_text(suffix: str) -> bytes:
     )
 
 
-for extension, suffix in (
-    ("odt", ""),
-    ("ott", "-template"),
-    ("odm", "-master"),
-    ("otm", "-master-template"),
+for name, suffix in (
+    ("opendocument_text.odt", ""),
+    ("opendocument_text_template.ott", "-template"),
+    ("opendocument_text_master.odm", "-master"),
+    ("opendocument_text_master_template.otm", "-master-template"),
 ):
-    fixture(f"document/sample.{extension}", opens=written)(partial(open_document_text, suffix))
+    fixture(f"document/{name}", opens=written)(partial(open_document_text, suffix))
 
 
-for extension, suffix in (("sxw", ""), ("stw", ".template"), ("sxg", ".global")):
-    fixture(f"document/sample.{extension}", opens=written)(
+for name, suffix in (
+    ("sun_xml_writer.sxw", ""),
+    ("sun_xml_writer_template.stw", ".template"),
+    ("sun_xml_writer_global.sxg", ".global"),
+):
+    fixture(f"document/{name}", opens=written)(
         partial(
             open_office,
             f"application/vnd.sun.xml.writer{suffix}",
@@ -193,8 +199,8 @@ def xml_paper_specification(schema: str) -> bytes:
 
 # The namespaces of Microsoft and of the standard ECMA-388
 for name, schema in (
-    ("sample1.xps", "http://schemas.microsoft.com/xps/2005/06"),
-    ("sample2.oxps", "http://schemas.openxps.org/oxps/v1.0"),
+    ("openxps_1.xps", "http://schemas.microsoft.com/xps/2005/06"),
+    ("openxps_2.oxps", "http://schemas.openxps.org/oxps/v1.0"),
 ):
     code = "import pymupdf; page = pymupdf.open(path, filetype='xps')[0]"
     reader = python(f"{code}\nassert page.get_pixmap().pixel(3, 3) == (0, 0, 0)", "pymupdf")
@@ -211,7 +217,7 @@ def scribus(path: Path) -> None:
         command("scribus", "-g", "-ns", "-py", str(script), "{}", output="Hello")(path)
 
 
-@fixture("document/sample.idml", opens=scribus)
+@fixture("document/indesign_markup_language.idml", opens=scribus)
 def indesign_markup_language() -> bytes:
     """A frame with a text, on a page."""
     head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -255,7 +261,7 @@ def indesign_markup_language() -> bytes:
 
 
 @fixture(
-    "document/sample.indd",
+    "document/adobe_indesign_document.indd",
     # This command is that of https://github.com/storytold/indd-utils
     opens=command("indd", "convert", "{}", "converted.idml", quiet=True),
 )
@@ -405,7 +411,7 @@ def adobe_indesign_document() -> bytes:
     return header(1) + header(2) + b"".join(pages) + align(metadata, 4096)
 
 
-@fixture("document/sample1.djvu", opens=command("ddjvu", "-format=ppm", "{}", "page.ppm"))
+@fixture("document/djvu_1.djvu", opens=command("ddjvu", "-format=ppm", "{}", "page.ppm"))
 def djvu_page() -> bytes:
     """A blank page."""
     # Width, height, version, then resolution, gamma and orientation
@@ -414,7 +420,7 @@ def djvu_page() -> bytes:
 
 
 @fixture(
-    "document/sample2.djvu",
+    "document/djvu_2.djvu",
     opens=command("ddjvu", "-format=ppm", "-page=2", "{}", "page.ppm"),
     tool="djvm",
 )
@@ -426,7 +432,7 @@ def djvu_document() -> bytes:
         return Path(directory, "document.djvu").read_bytes()
 
 
-@fixture("document/sample.doc", opens=written)
+@fixture("document/microsoft_word_document.doc", opens=written)
 def microsoft_word_document() -> bytes:
     """A paragraph.
 
@@ -485,7 +491,7 @@ def microsoft_word_document() -> bytes:
 
 
 @fixture(
-    "document/sample1.wps",
+    "document/microsoft_works_word_processor_1.wps",
     # The font comes from the last table of the file
     opens=command("wps2raw", "{}", output="font-name: Elite)\n          insertText(text: Hello)"),
 )
@@ -572,7 +578,9 @@ def quill(signature: bytes, version: int, *others: tuple[str, str, bytes]) -> by
     return header.ljust(512, b"\0") + data
 
 
-@fixture("document/sample2.wps", opens=command("wps2text", "{}", output="Hello"))
+@fixture(
+    "document/microsoft_works_word_processor_2.wps", opens=command("wps2text", "{}", output="Hello")
+)
 def microsoft_works8_word_processor() -> bytes:
     """A paragraph, on a page whose left and right margins are given."""
     margins = pack("<HHI", 0, 0x2203, 1143000) + pack("<HI", 0x2205, 1143000)
@@ -581,7 +589,7 @@ def microsoft_works8_word_processor() -> bytes:
     return compound_file({"CONTENTS": quill(b"CHNKWKS ", 8, properties)}, class_id)
 
 
-@fixture("document/sample.wri", opens=command("wps2text", "{}", output="Hello"))
+@fixture("document/microsoft_write.wri", opens=command("wps2text", "{}", output="Hello"))
 def microsoft_write() -> bytes:
     """A paragraph."""
     text = b"Hello"
@@ -601,7 +609,9 @@ def microsoft_write() -> bytes:
     return b"".join(align(part, 128) for part in (header, text, characters, paragraphs, fonts))
 
 
-@fixture("document/sample.pub", opens=command("pub2raw", "{}", output="Hello"))
+@fixture(
+    "document/microsoft_publisher_document.pub", opens=command("pub2raw", "{}", output="Hello")
+)
 def microsoft_publisher_document() -> bytes:
     """A text box, on a page of 3 by 2 inches.
 
@@ -692,7 +702,7 @@ def microsoft_publisher_document() -> bytes:
     )
 
 
-@fixture("document/sample.sdw", opens=command("sd2text", "{}", output="Hello"))
+@fixture("document/starwriter.sdw", opens=command("sd2text", "{}", output="Hello"))
 def starwriter() -> bytes:
     """A paragraph, for StarWriter 5."""
 
@@ -765,13 +775,13 @@ def wordperfect(version: int) -> bytes:
     return header.ljust(512, b"\0") + index + data + text
 
 
-@fixture("document/sample1.wpd", opens=command("wpd2text", "{}", output="Hello"))
+@fixture("document/wordperfect_document_1.wpd", opens=command("wpd2text", "{}", output="Hello"))
 def wordperfect6_document() -> bytes:
     """A paragraph, for WordPerfect 6."""
     return wordperfect(1)
 
 
-@fixture("document/sample2.wpd", opens=command("wpd2text", "{}", output="Hello"))
+@fixture("document/wordperfect_document_2.wpd", opens=command("wpd2text", "{}", output="Hello"))
 def wordperfect8_document() -> bytes:
     """A paragraph, in the compound file that WordPerfect 7 and later can make."""
     return compound_file(

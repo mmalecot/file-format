@@ -1,5 +1,5 @@
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="1" height="1" tilewidth="1" tileheight="1" infinite="0" nextlayerid="2" nextobjectid="1">
- <tileset firstgid="1" source="sample1.tsx"/>
+ <tileset firstgid="1" source="tiled_tileset_xml_1.tsx"/>
  <layer id="1" name="Hello" width="1" height="1">
   <data encoding="csv">1</data>
  </layer>

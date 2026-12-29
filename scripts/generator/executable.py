@@ -23,19 +23,22 @@ def coff(machine: int, code: bytes, alignment: int) -> bytes:
 disassembled = command("llvm-objdump", "--disassemble", "{}", output="ret", quiet=True)
 
 
-@fixture("executable/sample1.coff", opens=disassembled)
+@fixture("executable/common_object_file_format_1.coff", opens=disassembled)
 def coff_x86_64() -> bytes:
     """An object for x86-64 whose function returns."""
     return coff(0x8664, bytes.fromhex("c3"), 0x60500020)
 
 
-@fixture("executable/sample2.coff", opens=disassembled)
+@fixture("executable/common_object_file_format_2.coff", opens=disassembled)
 def coff_arm64() -> bytes:
     """An object for ARM64 whose function returns."""
     return coff(0xAA64, bytes.fromhex("c0035fd6"), 0x60300020)
 
 
-@fixture("executable/sample.elf", opens=command("readelf", "--all", "{}", quiet=True))
+@fixture(
+    "executable/executable_and_linkable_format.elf",
+    opens=command("readelf", "--all", "{}", quiet=True),
+)
 def executable_and_linkable_format() -> bytes:
     """A program for Linux on x86-64 that exits at once."""
     code = bytes.fromhex("31ff b03c 0f05")  # xor edi, edi; mov al, 60; syscall
@@ -49,7 +52,7 @@ def executable_and_linkable_format() -> bytes:
 
 
 @fixture(
-    "executable/sample.class", opens=command("javap", "-verbose", "{}", output="class Fixture")
+    "executable/java_class.class", opens=command("javap", "-verbose", "{}", output="class Fixture")
 )
 def java_class() -> bytes:
     """An empty class for Java 8."""
@@ -63,7 +66,7 @@ def java_class() -> bytes:
     return pack(">IHHH", 0xCAFEBABE, 0, 52, 5) + constants + body
 
 
-@fixture("executable/sample.prg", opens=emulator("vice_x64sc", 2))
+@fixture("executable/commodore64_program.prg", opens=emulator("vice_x64sc", 2))
 def commodore_64_program() -> bytes:
     """A line of BASIC that calls machine code, which writes 42 in memory and returns."""
     # Address of the program, address of the second line, number of the first one
@@ -82,7 +85,7 @@ def dos_program(code: bytes, paragraphs: int) -> bytes:
     return (b"MZ" + fields).ljust(header, b"\0") + code
 
 
-@fixture("executable/sample2.exe", opens=emulator("dosbox_svn", 0x4F0))
+@fixture("executable/ms_dos_executable.exe", opens=emulator("dosbox_svn", 0x4F0))
 def ms_dos_executable() -> bytes:
     """A program for MS-DOS that writes 42 in the memory reserved for programs and exits."""
     # mov ax, 0x40; mov ds, ax; mov byte [0xf0], 42; mov ax, 0x4c00; int 0x21
@@ -147,7 +150,7 @@ def portable(
     return align(with_stub(header + b".text\0\0\0" + section), 512) + align(content, 512)
 
 
-@fixture("executable/sample4.exe", opens=speakeasy("module_entry None 0x0\n"))
+@fixture("executable/portable_executable.exe", opens=speakeasy("module_entry None 0x0\n"))
 def portable_executable() -> bytes:
     """A console program for Windows on x86-64 that returns 0."""
     code = bytes.fromhex("31c0 c3")  # xor eax, eax; ret
@@ -155,7 +158,7 @@ def portable_executable() -> bytes:
 
 
 @fixture(
-    "executable/sample.dll",
+    "executable/dynamic_link_library.dll",
     opens=speakeasy("dll_entry DLL_PROCESS_ATTACH 0x1\nexport DllRegisterServer 0x0\n"),
 )
 def dynamic_link_library() -> bytes:
@@ -166,11 +169,11 @@ def dynamic_link_library() -> bytes:
     # Flags, date, version, name, first number, functions, names, addresses of the three tables
     exports = pack("<IIIIIIIIII", 0, 0, 0, names, 1, 1, 1, names - 10, names - 6, names - 2)
     # Addresses of the function and of its name, number of this name, then both names
-    exports += pack("<IIH", 4096 + 8, names + 12, 0) + b"sample.dll\0\0DllRegisterServer\0"
+    exports += pack("<IIH", 4096 + 8, names + 12, 0) + b"fixture.dll\0DllRegisterServer\0"
     return portable(0x8664, 0x2022, 3, 0x180000000, 4096, code, exports)
 
 
-@fixture("executable/sample3.exe", opens=winedump("0: FIXTURE\n", "Length:      00000005\n"))
+@fixture("executable/new_executable.exe", opens=winedump("0: FIXTURE\n", "Length:      00000005\n"))
 def new_executable() -> bytes:
     """A program for Windows 3.1 that exits at once."""
     code = bytes.fromhex("b8004c cd21")  # mov ax, 0x4c00; int 0x21
@@ -225,7 +228,8 @@ def linear(kind: bytes, page_size: int, page: bytes, code: bytes) -> bytes:
 
 
 @fixture(
-    "executable/sample1.exe", opens=winedump("0: FIXTURE\n", "0001 00010000 00000007 00002005")
+    "executable/linear_executable_1.exe",
+    opens=winedump("0: FIXTURE\n", "0001 00010000 00000007 00002005"),
 )
 def linear_executable_for_dos() -> bytes:
     """A program for the 32-bit extenders of MS-DOS that exits at once."""
@@ -234,7 +238,7 @@ def linear_executable_for_dos() -> bytes:
     return linear(b"LE", len(code), pack(">HBB", 0, 1, 0), code)
 
 
-@fixture("executable/sample5.exe", opens=command("lx_loader", "{}"))
+@fixture("executable/linear_executable_2.exe", opens=command("lx_loader", "{}"))
 def linear_executable_for_os_2() -> bytes:
     """A program for OS/2 that returns 0."""
     code = bytes.fromhex("31c0 c3")  # xor eax, eax; ret
@@ -289,7 +293,7 @@ def androguard(package: str, kind: str) -> Reader:
     )
 
 
-@fixture("executable/sample.dex", opens=androguard("androguard", "dex import DEX"))
+@fixture("executable/dalvik_executable.dex", opens=androguard("androguard", "dex import DEX"))
 def dalvik_executable() -> bytes:
     """A class with a function that returns."""
     return dalvik()
@@ -297,7 +301,7 @@ def dalvik_executable() -> bytes:
 
 # The version 4 of androguard does not open these files any more
 @fixture(
-    "executable/sample.dey",
+    "executable/optimized_dalvik_executable.dey",
     opens=androguard("androguard<4", "bytecodes.dvm import DalvikOdexVMFormat"),
 )
 def optimized_dalvik_executable() -> bytes:
@@ -354,7 +358,7 @@ def block(outer: int, kind: int, width: int, *content: str) -> str:
     return start + bits(len(data) // 32, 32) + data
 
 
-@fixture("executable/sample.bc", opens=command("lli", "{}", quiet=True))
+@fixture("executable/llvm_bitcode.bc", opens=command("lli", "{}", quiet=True))
 def llvm_bitcode() -> bytes:
     """A program that returns 0."""
     # Program that wrote the file, epoch
@@ -376,7 +380,7 @@ def llvm_bitcode() -> bytes:
     return b"BC\xc0\xde" + int(stream[::-1], 2).to_bytes(len(stream) // 8, "little")
 
 
-@fixture("executable/sample.luac", opens=command("lua", "{}", quiet=True))
+@fixture("executable/lua_bytecode.luac", opens=command("lua", "{}", quiet=True))
 def lua_bytecode() -> bytes:
     """A program for Lua 5.5 that returns."""
     # Signature, version, format, then a text that conversions damage
@@ -397,7 +401,7 @@ NODE = (
 )
 
 
-@fixture("executable/sample.wasm", opens=command("node", "-e", NODE, "{}", quiet=True))
+@fixture("executable/webassembly_binary.wasm", opens=command("node", "-e", NODE, "{}", quiet=True))
 def webassembly() -> bytes:
     """A module with a function that returns."""
 
@@ -439,7 +443,7 @@ def mach_section(address: int, size: int, offset: int) -> bytes:
 
 
 @fixture(
-    "executable/sample1.mach",
+    "executable/mach_o_1.mach",
     opens=command("llvm-objdump", "--macho", "--disassemble", "{}", output="syscall", quiet=True),
 )
 def mach_o() -> bytes:
@@ -458,7 +462,7 @@ def mach_o() -> bytes:
 
 
 @fixture(
-    "executable/sample2.mach",
+    "executable/mach_o_2.mach",
     opens=command(
         *("llvm-objdump", "--macho", "--arch=all", "--disassemble", "{}"),
         output="arm64",
@@ -486,7 +490,10 @@ def mach_o_universal() -> bytes:
     return header + contents
 
 
-@fixture("executable/sample.nso", opens=command("nstool", "-t", "nso", "--verify", "{}"))
+@fixture(
+    "executable/nintendo_switch_executable.nso",
+    opens=command("nstool", "-t", "nso", "--verify", "{}"),
+)
 def nintendo_switch_executable() -> bytes:
     """A program for the Nintendo Switch that exits at once."""
     # b 8; offset of what follows the program; svc #7, which ends the program
@@ -507,7 +514,7 @@ def nintendo_switch_executable() -> bytes:
     return header + b"\0" + b"".join(segments)
 
 
-@fixture("executable/sample.xbe", incomplete="the signature of Microsoft")
+@fixture("executable/xbox_executable.xbe", incomplete="the signature of Microsoft")
 def xbox_executable() -> bytes:
     """A program for the Xbox that quits. The section starts after the 4 KB of the headers."""
     base, page = 0x10000, 4096
@@ -542,7 +549,7 @@ def xbox_executable() -> bytes:
     return align(b"XBEH" + zeros(256) + header, page) + code
 
 
-@fixture("executable/sample.xex", incomplete="the signature of Microsoft")
+@fixture("executable/xbox360_executable.xex", incomplete="the signature of Microsoft")
 def xbox_360_executable() -> bytes:
     """A program for the Xbox 360 that returns 0. It starts after the 4 KB of the headers."""
     base, page = 0x82000000, 65536

@@ -23,7 +23,7 @@ LOGO = bytes.fromhex(
 )
 
 
-@fixture("rom/sample.a78", opens=emulator("prosystem", 0x2000))
+@fixture("rom/atari7800_rom.a78", opens=emulator("prosystem", 0x2000))
 def atari_7800() -> bytes:
     """A cartridge of 4 KB, the smallest one, for Europe, where consoles ask for no signature."""
     # Version, signature, title, size, then type of the cartridge, controllers, television (PAL)
@@ -36,7 +36,7 @@ def atari_7800() -> bytes:
     return header + program.ljust(4096 - len(vectors), b"\xff") + vectors
 
 
-@fixture("rom/sample.crt", opens=emulator("vice_x64sc", 2))
+@fixture("rom/commodore64_cartridge.crt", opens=emulator("vice_x64sc", 2))
 def commodore_64() -> bytes:
     """A cartridge of 8 KB, the size of the memory that a generic one replaces."""
     # Size of the header, version, type (generic), state of the lines EXROM and GAME
@@ -69,19 +69,19 @@ pyboy = python(
 )
 
 
-@fixture("rom/sample.gb", opens=pyboy)
+@fixture("rom/game_boy_rom.gb", opens=pyboy)
 def game_boy() -> bytes:
     """A cartridge for every Game Boy."""
     return game_boy_cartridge(0)
 
 
-@fixture("rom/sample.gbc", opens=pyboy)
+@fixture("rom/game_boy_color_rom.gbc", opens=pyboy)
 def game_boy_color() -> bytes:
     """A cartridge for the Game Boy Color only."""
     return game_boy_cartridge(0xC0)
 
 
-@fixture("rom/sample.nes", opens=emulator("fceumm"))
+@fixture("rom/nintendo_entertainment_system_rom.nes", opens=emulator("fceumm"))
 def nintendo_entertainment_system() -> bytes:
     """A cartridge with one bank of program, whose size is 16 KB."""
     program = bytes.fromhex("a92a 8500 4c04c0")  # lda #42; sta 0; jmp $c004
@@ -94,7 +94,7 @@ def nintendo_entertainment_system() -> bytes:
 ARM_PROGRAM = pack("<IIII", 0xE3A00402, 0xE3A0102A, 0xE5C01000, 0xEAFFFFFE)
 
 
-@fixture("rom/sample.gba", opens=emulator("mgba"))
+@fixture("rom/game_boy_advance_rom.gba", opens=emulator("mgba"))
 def game_boy_advance() -> bytes:
     """A cartridge without any data."""
     # Title, game, licensee, constant, unit, device, reserved, version
@@ -113,13 +113,13 @@ def sega_8_bits(region: int) -> bytes:
     return program + header + bytes([region << 4 | 0xC])
 
 
-@fixture("rom/sample.gg", opens=emulator("genesis_plus_gx"))
+@fixture("rom/game_gear_rom.gg", opens=emulator("genesis_plus_gx"))
 def game_gear() -> bytes:
     """A cartridge for all the regions."""
     return sega_8_bits(7)
 
 
-@fixture("rom/sample.sms", opens=emulator("genesis_plus_gx"))
+@fixture("rom/sega_master_system_rom.sms", opens=emulator("genesis_plus_gx"))
 def master_system() -> bytes:
     """A cartridge for all the regions but Japan."""
     return sega_8_bits(4)
@@ -137,13 +137,13 @@ def mega_drive(name: bytes) -> bytes:
     return vectors + header + b" " * 64 + b"JUE".ljust(16) + program
 
 
-@fixture("rom/sample1.md", opens=emulator("genesis_plus_gx"))
+@fixture("rom/mega_drive_rom_1.md", opens=emulator("genesis_plus_gx"))
 def mega_drive_rom() -> bytes:
     """A cartridge with the name that the console has in most of the world."""
     return mega_drive(b"SEGA MEGA DRIVE")
 
 
-@fixture("rom/sample2.md", opens=emulator("genesis_plus_gx"))
+@fixture("rom/mega_drive_rom_2.md", opens=emulator("genesis_plus_gx"))
 def genesis_rom() -> bytes:
     """A cartridge with the name that the console has in North America."""
     return mega_drive(b"SEGA GENESIS")
@@ -158,13 +158,13 @@ def neo_geo_pocket_cartridge(color: int) -> bytes:
     return header + b"FIXTURE".ljust(12) + zeros(16) + program
 
 
-@fixture("rom/sample.ngp", opens=emulator("mednafen_ngp"))
+@fixture("rom/neo_geo_pocket_rom.ngp", opens=emulator("mednafen_ngp"))
 def neo_geo_pocket() -> bytes:
     """A cartridge in shades of gray."""
     return neo_geo_pocket_cartridge(0)
 
 
-@fixture("rom/sample.ngc", opens=emulator("mednafen_ngp"))
+@fixture("rom/neo_geo_pocket_color_rom.ngc", opens=emulator("mednafen_ngp"))
 def neo_geo_pocket_color() -> bytes:
     """A cartridge in color."""
     return neo_geo_pocket_cartridge(0x10)
@@ -187,14 +187,14 @@ def nintendo_64(size: int) -> bytes:
     return b"".join(data[at : at + size][::-1] for at in range(0, len(data), size))
 
 
-for extension, size in {"z64": 1, "v64": 2, "n64": 4}.items():
+for index, (extension, size) in enumerate({"z64": 1, "v64": 2, "n64": 4}.items(), 1):
     fixture(
-        f"rom/sample.{extension}",
+        f"rom/nintendo64_rom_{index}.{extension}",
         incomplete="the boot code of Nintendo, whose checksum the console verifies",
     )(partial(nintendo_64, size))
 
 
-@fixture("rom/sample.nds", opens=emulator("melonds"))
+@fixture("rom/nintendo_ds_rom.nds", opens=emulator("melonds"))
 def nintendo_ds() -> bytes:
     """A cartridge of 1 KB without any file, whose second processor runs an endless loop."""
     # Title, game (homemade), licensee, then unit, capacity (128 KB), region and version
@@ -219,7 +219,7 @@ def nintendo_ds() -> bytes:
 
 
 @fixture(
-    "rom/sample.xci",
+    "rom/nintendo_switch_rom.xci",
     incomplete="the signature, the certificate and the encrypted fields that Nintendo makes",
 )
 def nintendo_switch() -> bytes:

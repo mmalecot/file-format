@@ -55,7 +55,7 @@ def among(files: Callable[[bytes], dict[str, bytes]], reader: Reader) -> Reader:
 
 
 @fixture(
-    "archive/sample.ace",
+    "archive/ace.ace",
     opens=python(
         "import acefile; print(acefile.open(path).read('hello.txt'))", "acefile", output="Hello"
     ),
@@ -82,7 +82,7 @@ def ace() -> bytes:
 tested = command("lsar", "-test", "{}", output="1 passed, 0 failed")
 
 
-@fixture("archive/sample.alz", opens=tested)
+@fixture("archive/alz.alz", opens=tested)
 def alz() -> bytes:
     """A stored file."""
     # Length of the name, attributes, date, sizes in one byte
@@ -92,7 +92,7 @@ def alz() -> bytes:
     return b"ALZ\1" + pack("<I", 10) + entry + TEXT + b"CLZ\1" + zeros(8) + b"CLZ\2"
 
 
-@fixture("archive/sample.arj", opens=seven_zip("hello.txt"))
+@fixture("archive/archived_by_robert_jung.arj", opens=seven_zip("hello.txt"))
 def archived_by_robert_jung() -> bytes:
     """A stored file."""
 
@@ -110,7 +110,7 @@ def archived_by_robert_jung() -> bytes:
     return header(main) + header(entry) + TEXT + b"\x60\xea\0\0"
 
 
-@fixture("archive/sample.cab", opens=seven_zip("hello.txt"))
+@fixture("archive/cabinet.cab", opens=seven_zip("hello.txt"))
 def cabinet() -> bytes:
     """A stored file."""
 
@@ -151,19 +151,19 @@ def cpio_binary(order: str) -> bytes:
     return entry(NAME, 0o100644, TEXT) + entry(b"TRAILER!!!", 0, b"")
 
 
-@fixture("archive/sample1.cpio", opens=extracted)
+@fixture("archive/cpio_1.cpio", opens=extracted)
 def cpio_little_endian() -> bytes:
     """A file in the binary format of a little-endian system."""
     return cpio_binary("<")
 
 
-@fixture("archive/sample2.cpio", opens=extracted)
+@fixture("archive/cpio_2.cpio", opens=extracted)
 def cpio_big_endian() -> bytes:
     """A file in the binary format of a big-endian system."""
     return cpio_binary(">")
 
 
-@fixture("archive/sample3.cpio", opens=extracted)
+@fixture("archive/cpio_3.cpio", opens=extracted)
 def cpio_posix() -> bytes:
     """A file in the format of POSIX, whose numbers are in octal."""
 
@@ -187,14 +187,14 @@ def cpio_hexadecimal(signature: bytes, check: int) -> bytes:
     return entry(NAME, 0o100644, TEXT, check) + entry(b"TRAILER!!!", 0, b"")
 
 
-@fixture("archive/sample4.cpio", opens=extracted)
+@fixture("archive/cpio_4.cpio", opens=extracted)
 def cpio_system_v() -> bytes:
     """A file in the format of Unix System V, which Linux uses."""
     return cpio_hexadecimal(b"070701", 0)
 
 
 # The program reports a wrong sum on its error stream only
-@fixture("archive/sample5.cpio", opens=command(*cpio, output="Hello", quiet=True))
+@fixture("archive/cpio_5.cpio", opens=command(*cpio, output="Hello", quiet=True))
 def cpio_system_v_with_checksum() -> bytes:
     """A file in the format of Unix System V, with the sum of its bytes."""
     return cpio_hexadecimal(b"070702", sum(TEXT))
@@ -203,7 +203,7 @@ def cpio_system_v_with_checksum() -> bytes:
 extracted_by_bsdtar = command("bsdtar", "--extract", "--to-stdout", "--file={}", output="Hello")
 
 
-@fixture("archive/sample.xar", opens=extracted_by_bsdtar)
+@fixture("archive/extensible_archive.xar", opens=extracted_by_bsdtar)
 def extensible_archive() -> bytes:
     """A stored file."""
     checks = "".join(
@@ -231,27 +231,27 @@ def lha_member(method: bytes) -> bytes:
     return pack("<BB", len(header), sum(header) & 0xFF) + header + TEXT + b"\0"
 
 
-@fixture("archive/sample.lzs", opens=extracted_by_bsdtar)
+@fixture("archive/larc.lzs", opens=extracted_by_bsdtar)
 def larc() -> bytes:
     """A stored file."""
     return lha_member(b"-lz4-")
 
 
-@fixture("archive/sample.lzh", opens=extracted_by_bsdtar)
+@fixture("archive/lha.lzh", opens=extracted_by_bsdtar)
 def lha() -> bytes:
     """A stored file."""
     return lha_member(b"-lh0-")
 
 
 # This program is Lhasa, since LHa for UNIX does not know this method
-@fixture("archive/sample.pma", opens=command("lha", "t", "{}", output="Tested"))
+@fixture("archive/pmarc.pma", opens=command("lha", "t", "{}", output="Tested"))
 def pmarc() -> bytes:
     """A stored file."""
     return lha_member(b"-pm0-")
 
 
 @fixture(
-    "archive/sample.mar",
+    "archive/mozilla_archive.mar",
     opens=python(
         "from mardor.reader import MarReader\n"
         "with open(path, 'rb') as file, MarReader(file) as archive:\n"
@@ -281,7 +281,7 @@ def sized(data: bytes) -> bytes:
 
 
 @fixture(
-    "archive/sample1.mla",
+    "archive/multi_layer_archive_1.mla",
     opens=command(
         *("uv", "run", "--quiet", "--no-project", "--python", "3.12"),
         *("--with", "mla-archive==0.1.0", "python", "-c"),
@@ -307,7 +307,7 @@ def multi_layer_archive_1() -> bytes:
 
 
 @fixture(
-    "archive/sample2.mla",
+    "archive/multi_layer_archive_2.mla",
     opens=python(
         "import mla; signature = mla.SignatureConfig.without_signature_verification()\n"
         "archive = mla.MLAReader(path, mla.ReaderConfig.without_encryption(signature))\n"
@@ -342,7 +342,7 @@ def multi_layer_archive_2() -> bytes:
 unpacked = command("unrar", "p", "-inul", "{}", output="Hello")
 
 
-@fixture("archive/sample1.rar", opens=unpacked)
+@fixture("archive/roshal_archive_1.rar", opens=unpacked)
 def roshal_archive_4() -> bytes:
     """A stored file, in the format of RAR 4."""
 
@@ -357,7 +357,7 @@ def roshal_archive_4() -> bytes:
     return b"Rar!\x1a\7\0" + blocks + block(0x7B, 0x4000, b"")
 
 
-@fixture("archive/sample2.rar", opens=unpacked)
+@fixture("archive/roshal_archive_2.rar", opens=unpacked)
 def roshal_archive_5() -> bytes:
     """A stored file, in the format of RAR 5."""
 
@@ -373,7 +373,7 @@ def roshal_archive_5() -> bytes:
     return b"Rar!\x1a\7\1\0" + block(b"\1\0\0") + block(file) + TEXT + block(b"\5\0\0")
 
 
-@fixture("archive/sample.sbx", opens=command("sbxdec.py", "--test", "{}", output="hash match"))
+@fixture("archive/seqbox.sbx", opens=command("sbxdec.py", "--test", "{}", output="hash match"))
 def seqbox() -> bytes:
     """A text, after a block that describes it."""
 
@@ -394,7 +394,7 @@ def seqbox() -> bytes:
     return block(0, metadata) + block(1, TEXT)
 
 
-@fixture("archive/sample.7z", opens=seven_zip("hello.txt"))
+@fixture("archive/seven_zip.7z", opens=seven_zip("hello.txt"))
 def seven_zip_archive() -> bytes:
     """A stored file."""
     size = bytes([SIZE])
@@ -416,7 +416,7 @@ def seven_zip_archive() -> bytes:
 unsquashed = command("unsquashfs", "-cat", "{}", "hello.txt", output="Hello")
 
 
-@fixture("archive/sample1.sqsh", opens=unsquashed)
+@fixture("archive/squashfs_1.sqsh", opens=unsquashed)
 def squashfs() -> bytes:
     """A stored file, in version 4 of the format."""
     none = 2**64 - 1
@@ -451,7 +451,7 @@ def squashfs() -> bytes:
     return header + TEXT + inodes + listings + owners + pack("<Q", third)
 
 
-@fixture("archive/sample2.sqsh", opens=unsquashed)
+@fixture("archive/squashfs_2.sqsh", opens=unsquashed)
 def squashfs_big_endian() -> bytes:
     """A stored file, in version 3 of the format, for a big-endian system."""
 
@@ -486,7 +486,7 @@ def squashfs_big_endian() -> bytes:
     return header + TEXT + inodes + listings + zeros(4)
 
 
-@fixture("archive/sample1.sit", opens=tested)
+@fixture("archive/stuffit_1.sit", opens=tested)
 def stuffit() -> bytes:
     """A stored text for the Macintosh, in the format of StuffIt 1.5."""
     # Files, size, second signature, version
@@ -499,7 +499,7 @@ def stuffit() -> bytes:
     return header + entry + pack(">H", crc16(entry)) + TEXT
 
 
-@fixture("archive/sample2.sit", opens=tested)
+@fixture("archive/stuffit_2.sit", opens=tested)
 def stuffit_5() -> bytes:
     """A stored text for the Macintosh, in the format of StuffIt 5."""
 
@@ -532,19 +532,19 @@ def macbinary(kind: bytes, archive: bytes) -> bytes:
     return header + pack(">H2x", crc(header, 16, 0x1021)) + align(archive, 128)
 
 
-@fixture("archive/sample3.sit", opens=tested)
+@fixture("archive/stuffit_3.sit", opens=tested)
 def stuffit_in_macbinary() -> bytes:
     """The archive of StuffIt 1.5 in MacBinary."""
     return macbinary(b"SIT!", stuffit())
 
 
-@fixture("archive/sample4.sit", opens=tested)
+@fixture("archive/stuffit_4.sit", opens=tested)
 def stuffit_5_in_macbinary() -> bytes:
     """The archive of StuffIt 5 in MacBinary."""
     return macbinary(b"SIT5", stuffit_5())
 
 
-@fixture("archive/sample.sitx", opens=tested)
+@fixture("archive/stuffit_x.sitx", opens=tested)
 def stuffit_x() -> bytes:
     """A stored file."""
 
@@ -591,13 +591,13 @@ def tar(signature: bytes) -> bytes:
 untarred = command("tar", "--extract", "--to-stdout", "--file={}", output="Hello", quiet=True)
 
 
-@fixture("archive/sample1.tar", opens=untarred)
+@fixture("archive/tape_archive_1.tar", opens=untarred)
 def tape_archive_posix() -> bytes:
     """A file in the format of POSIX."""
     return tar(b"ustar\00000")
 
 
-@fixture("archive/sample2.tar", opens=untarred)
+@fixture("archive/tape_archive_2.tar", opens=untarred)
 def tape_archive_gnu() -> bytes:
     """A file in the format of GNU."""
     return tar(b"ustar  \0")
@@ -612,14 +612,14 @@ def ar_header(name: bytes) -> bytes:
 printed = command("ar", "p", "{}", output="Hello")
 
 
-@fixture("archive/sample1.a", opens=printed)
+@fixture("archive/unix_archiver_1.a", opens=printed)
 def unix_archiver() -> bytes:
     """A file, whose name ends with a slash as in the System V variant."""
     return b"!<arch>\n" + ar_header(NAME + b"/") + TEXT
 
 
 @fixture(
-    "archive/sample2.a",
+    "archive/unix_archiver_2.a",
     opens=among(lambda data: {"fixture.a": data, NAME.decode(): TEXT}, printed),
 )
 def unix_archiver_thin() -> bytes:
@@ -629,7 +629,7 @@ def unix_archiver_thin() -> bytes:
     return b"!<thin>\n" + b"%-48s%-10d`\n" % (b"//", len(names)) + names + ar_header(b"/0")
 
 
-@fixture("archive/sample.wim", opens=seven_zip("hello.txt"))
+@fixture("archive/windows_imaging_format.wim", opens=seven_zip("hello.txt"))
 def windows_imaging_format() -> bytes:
     """An image of a stored file."""
 
@@ -667,13 +667,13 @@ def windows_imaging_format() -> bytes:
     return header.ljust(208, b"\0") + body
 
 
-@fixture("archive/sample1.zip", opens=seven_zip("hello.txt"))
+@fixture("archive/zip_1.zip", opens=seven_zip("hello.txt"))
 def zip_archive() -> bytes:
     """A stored file."""
     return zip_file({NAME.decode(): TEXT})
 
 
-@fixture("archive/sample2.zip", opens=command("7z", "t", "{}", output="Type = zip"))
+@fixture("archive/zip_2.zip", opens=command("7z", "t", "{}", output="Type = zip"))
 def zip_empty() -> bytes:
     """No file, which leaves only the end of the directory."""
     return zip_file({})
@@ -692,7 +692,7 @@ def zip_parts() -> tuple[bytes, bytes]:
 
 
 @fixture(
-    "archive/sample3.zip",
+    "archive/zip_3.zip",
     opens=among(
         lambda data: {"fixture.zip": zip_parts()[1], "fixture.z01": data}, seven_zip("hello.txt")
     ),
@@ -722,20 +722,20 @@ def zoo(text: bytes) -> bytes:
     return header + first + data + entry(0, 0, 0, b"", b"")
 
 
-@fixture("archive/sample1.zoo", opens=tested)
+@fixture("archive/zoo_1.zoo", opens=tested)
 def zoo_2() -> bytes:
     """A stored file, after the text that zoo 2.10 writes."""
     return zoo(b"ZOO 2.10 Archive.\x1a")
 
 
-@fixture("archive/sample2.zoo", opens=tested)
+@fixture("archive/zoo_2.zoo", opens=tested)
 def zoo_with_text() -> bytes:
     """A stored file, after another text, which the format leaves free."""
     return zoo(b"Fixture\x1a")
 
 
 @fixture(
-    "archive/sample1.zpaq",
+    "archive/zpaq_1.zpaq",
     opens=python(
         "import zpaq; print(zpaq.decompress(open(path, 'rb').read()))", "zpaq", output="Hello"
     ),
@@ -745,7 +745,7 @@ def zpaq() -> bytes:
     return bytes.fromhex("376b5374a03183d38cb228b0d3") + zpaq_without_tag()
 
 
-@fixture("archive/sample2.zpaq", opens=command("zpaq", "extract", "{}", "-test"))
+@fixture("archive/zpaq_2.zpaq", opens=command("zpaq", "extract", "{}", "-test"))
 def zpaq_without_tag() -> bytes:
     """A stored file."""
     # Version, type, size of the program, sizes of its arrays, no component, end of both lists

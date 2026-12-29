@@ -22,7 +22,7 @@ Determines from a file:
 ```rust
 use file_format::{FileFormat, Kind};
 
-let fmt = FileFormat::from_file("fixtures/document/sample.pdf")?;
+let fmt = FileFormat::from_file("fixtures/document/portable_document_format.pdf")?;
 assert_eq!(fmt, FileFormat::PortableDocumentFormat);
 assert_eq!(fmt.name(), "Portable Document Format");
 assert_eq!(fmt.short_name(), Some("PDF"));
@@ -622,9 +622,12 @@ identification.
 ## Fixtures
 
 The fixtures are complete and minimal files used for testing purposes, located in the `fixtures`
-directory and organized by kind in subdirectories. A [generator](scripts/generator) makes them from
-the specifications of their formats, and programs that are independent of this crate can open almost
-all of them: [this page](fixtures/README.md) lists the exceptions.
+directory and organized by kind in subdirectories. Each one is named after its format, so that a
+single test knows what to expect from all of them.
+
+A [generator](scripts/generator) makes them from the specifications of their formats, and programs
+that are independent of this crate can open almost all of them: [this page](fixtures/README.md)
+lists the exceptions.
 
 ## License
 

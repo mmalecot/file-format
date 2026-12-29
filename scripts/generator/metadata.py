@@ -9,7 +9,7 @@ from registry import fixture
 
 
 @fixture(
-    "metadata/sample.xml",
+    "metadata/android_binary_xml.xml",
     opens=python(
         "from androguard.core.axml import AXMLPrinter;"
         "print(AXMLPrinter(open(path, 'rb').read()).get_xml(pretty=False).decode())",
@@ -44,7 +44,7 @@ def android_binary_xml() -> bytes:
 
 
 @fixture(
-    "metadata/sample.torrent",
+    "metadata/bittorrent.torrent",
     opens=python(
         "import libtorrent; torrent = libtorrent.torrent_info(path);"
         "print(torrent.name(), torrent.total_size(), torrent.hash_for_piece(0).hex())",
@@ -75,7 +75,7 @@ def bittorrent() -> bytes:
 
 
 @fixture(
-    "metadata/sample.cda",
+    "metadata/cd_audio.cda",
     opens=python(
         "from pymediainfo import MediaInfo; track = MediaInfo.parse(path).general_tracks[0];"
         "print(track.format, track.track_name_position, track.duration)",
@@ -113,11 +113,11 @@ def id3v2(version: int) -> bytes:
 for index, version in enumerate((2, 3, 4), 1):
     code = "from mutagen.id3 import ID3; tag = ID3(path); print(tag.version, tag['TIT2'])"
     reader = python(code, "mutagen", output=f"(2, {version}, 0) Hello")
-    fixture(f"metadata/sample{index}.id3", opens=reader)(partial(id3v2, version))
+    fixture(f"metadata/id3v2_{index}.id3", opens=reader)(partial(id3v2, version))
 
 
 @fixture(
-    "metadata/sample.alias",
+    "metadata/macos_alias.alias",
     opens=python(
         "import struct; from mac_alias import Bookmark; data = open(path, 'rb').read();"
         "assert data[:16] == b'book' + bytes(4) + b'mark' + bytes(4);"
@@ -171,17 +171,17 @@ def meta_information_encapsulation(order: int) -> bytes:
 for index, order in enumerate((0x10, 0x18), 1):
     options = ("-validate", "-Title", "-s3")
     reader = command("exiftool", *options, "{}", output="OK\nHello", quiet=True)
-    fixture(f"metadata/sample{index}.mie", opens=reader)(
+    fixture(f"metadata/meta_information_encapsulation_{index}.mie", opens=reader)(
         partial(meta_information_encapsulation, order)
     )
 
 
 @fixture(
-    "metadata/sample.tasty",
-    opens=command("scalac", "-decompile", "-color:never", "{}", output="trait sample"),
+    "metadata/tasty.tasty",
+    opens=command("scalac", "-decompile", "-color:never", "{}", output="trait tasty"),
 )
 def tasty() -> bytes:
-    """The syntax tree of `trait sample`, named after the file as Scala needs."""
+    """The syntax tree of `trait tasty`, named after the file as Scala needs."""
 
     def number(value: int) -> bytes:
         """Returns a number below 128, or the length of what follows, as a last digit."""
@@ -190,7 +190,7 @@ def tasty() -> bytes:
     def sized(data: bytes) -> bytes:
         return number(len(data)) + data
 
-    texts = ["ASTs", "<empty>", "sample", "Object", "java", "lang", "<init>", "Unit", "scala"]
+    texts = ["ASTs", "<empty>", "tasty", "Object", "java", "lang", "<init>", "Unit", "scala"]
     names = b"".join(b"\1" + sized(text.encode()) for text in texts)
     # Qualified name: java.lang
     names += b"\2" + sized(number(4) + number(5))
@@ -215,7 +215,7 @@ def tasty() -> bytes:
 
 
 @fixture(
-    "metadata/sample.lnk",
+    "metadata/windows_shortcut.lnk",
     opens=python(
         "from LnkParse3.lnk_file import LnkFile; link = LnkFile(open(path, 'rb')).get_json();"
         "print(link['link_info']['local_base_path'], link['data']['relative_path'])",

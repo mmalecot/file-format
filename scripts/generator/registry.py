@@ -33,6 +33,9 @@ def fixture(
 ) -> Callable[[Maker], Maker]:
     """Registers the function that makes the fixture at a path relative to `fixtures`.
 
+    The tests read the expected format in this path: its directory is the kind of the format and
+    its name the one of the format in snake case, with a number when there are several fixtures.
+
     Exactly one of these arguments says how far the fixture can be trusted:
 
     - `opens`: the independent program that opens it

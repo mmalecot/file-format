@@ -58,7 +58,7 @@ finally:
 
 
 @fixture(
-    "database/sample.kdbx",
+    "database/keepass_database.kdbx",
     opens=python(
         "from pykeepass import PyKeePass; print(PyKeePass(path, password='test').entries[0].title)",
         "pykeepass",
@@ -130,7 +130,7 @@ def keepass_database() -> bytes:
 
 
 @fixture(
-    "database/sample.sqlite",
+    "database/sqlite3.sqlite",
     opens=command(
         *("sqlite3", "{}", "pragma integrity_check; select * from fixture"), output="ok\nHello"
     ),
@@ -160,7 +160,7 @@ def sqlite3() -> bytes:
 
 
 @fixture(
-    "database/sample.sas7bdat",
+    "database/sas_data_set.sas7bdat",
     opens=python(
         "import pyreadstat; print(pyreadstat.read_sas7bdat(path)[0].to_csv())",
         *("pyreadstat", "pandas"),
@@ -410,19 +410,19 @@ cataloged = command(
 )
 
 
-@fixture("database/sample.mdb", opens=cataloged)
+@fixture("database/microsoft_access_database.mdb", opens=cataloged)
 def microsoft_access_database() -> bytes:
     """An empty database, for Access 2000."""
     return access(b"Standard Jet DB", 1, 8015)
 
 
-@fixture("database/sample.accdb", opens=cataloged)
+@fixture("database/microsoft_access2007_database.accdb", opens=cataloged)
 def microsoft_access2007_database() -> bytes:
     """An empty database, for Access 2007."""
     return access(b"Standard ACE DB", 2, 4518)
 
 
-@fixture("database/sample1.wdb", opens=libreoffice("Hello", "csv"))
+@fixture("database/microsoft_works_database_1.wdb", opens=libreoffice("Hello", "csv"))
 def microsoft_works_database_for_dos() -> bytes:
     """A record with a text."""
     # Format, column, row, text
@@ -430,7 +430,7 @@ def microsoft_works_database_for_dos() -> bytes:
     return works(0x5420, FIELD, text, windows=False)
 
 
-@fixture("database/sample2.wdb", opens=libreoffice("Hello", "csv"))
+@fixture("database/microsoft_works_database_2.wdb", opens=libreoffice("Hello", "csv"))
 def microsoft_works_database_for_windows() -> bytes:
     """A record with a text, for Works 4."""
     # Column, row, style, text
@@ -441,7 +441,7 @@ def microsoft_works_database_for_windows() -> bytes:
 
 
 @fixture(
-    "database/sample.odb",
+    "database/opendocument_database.odb",
     opens=command("python3", "-c", QUERY, "{}", output="SELECT Hello FROM world"),
 )
 def opendocument_database() -> bytes:

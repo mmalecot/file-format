@@ -47,19 +47,19 @@ def workbook(number: float, *properties: bytes) -> bytes:
 calculated = libreoffice("42", "csv")
 
 
-@fixture("spreadsheet/sample1.xls", opens=calculated)
+@fixture("spreadsheet/microsoft_excel_spreadsheet_1.xls", opens=calculated)
 def microsoft_excel_spreadsheet() -> bytes:
     """A number in a cell."""
     return compound_file({"Workbook": workbook(42)}, "00020820-0000-0000-c000-000000000046")
 
 
-@fixture("spreadsheet/sample2.xls", opens=calculated)
+@fixture("spreadsheet/microsoft_excel_spreadsheet_2.xls", opens=calculated)
 def microsoft_excel_spreadsheet_without_class() -> bytes:
     """The same spreadsheet without a class, which the xlwt library of Python does not write."""
     return compound_file({"Workbook": workbook(42)})
 
 
-@fixture("spreadsheet/sample.xlr", opens=calculated)
+@fixture("spreadsheet/microsoft_works6_spreadsheet.xlr", opens=calculated)
 def microsoft_works6_spreadsheet() -> bytes:
     """A number in a cell, for Works 6 to 9: a workbook of Excel 97 with a stream of settings."""
     # Name of the last user, which is the one of the program
@@ -71,21 +71,21 @@ def microsoft_works6_spreadsheet() -> bytes:
     return compound_file({"Workbook": workbook(42, user), "WksSSWorkBook": settings})
 
 
-@fixture("spreadsheet/sample1.wks", opens=calculated)
+@fixture("spreadsheet/microsoft_works_spreadsheet_1.wks", opens=calculated)
 def microsoft_works_spreadsheet_for_dos() -> bytes:
     """A number in a cell."""
     # Format, column, row, value
     return works(0, record(0xD, pack("<BHHh", 0xF1, 0, 0, 42)), windows=False)
 
 
-@fixture("spreadsheet/sample2.wks", opens=calculated)
+@fixture("spreadsheet/microsoft_works_spreadsheet_2.wks", opens=calculated)
 def microsoft_works_spreadsheet_for_windows() -> bytes:
     """A number in a cell."""
     # Column, row, style, value
     return works(0xFF, record(0xE, pack("<HHHd", 0, 0, 0, 42)))
 
 
-@fixture("spreadsheet/sample.xlsx", opens=calculated)
+@fixture("spreadsheet/office_open_xml_spreadsheet.xlsx", opens=calculated)
 def office_open_xml_spreadsheet() -> bytes:
     """A number in a cell."""
     kind = "application/vnd.openxmlformats-officedocument.spreadsheetml"
@@ -118,13 +118,13 @@ def open_document_sheet(suffix: str = "") -> bytes:
     )
 
 
-@fixture("spreadsheet/sample.ods", opens=calculated)
+@fixture("spreadsheet/opendocument_spreadsheet.ods", opens=calculated)
 def opendocument_spreadsheet() -> bytes:
     """A number in a cell."""
     return open_document_sheet()
 
 
-@fixture("spreadsheet/sample.ots", opens=calculated)
+@fixture("spreadsheet/opendocument_spreadsheet_template.ots", opens=calculated)
 def opendocument_spreadsheet_template() -> bytes:
     """A number in a cell."""
     return open_document_sheet("-template")
@@ -138,19 +138,19 @@ def open_office_sheet(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.calc{suffix}", "spreadsheet", table)
 
 
-@fixture("spreadsheet/sample.sxc", opens=calculated)
+@fixture("spreadsheet/sun_xml_calc.sxc", opens=calculated)
 def sun_xml_calc() -> bytes:
     """A number in a cell."""
     return open_office_sheet()
 
 
-@fixture("spreadsheet/sample.stc", opens=calculated)
+@fixture("spreadsheet/sun_xml_calc_template.stc", opens=calculated)
 def sun_xml_calc_template() -> bytes:
     """A number in a cell."""
     return open_office_sheet(".template")
 
 
-@fixture("spreadsheet/sample.uos", opens=calculated)
+@fixture("spreadsheet/uniform_office_format_spreadsheet.uos", opens=calculated)
 def uniform_office_format_spreadsheet() -> bytes:
     """A number in a cell."""
     # Text, value, cell, row, content of the sheet, sheet, body
@@ -167,7 +167,7 @@ def uniform_office_format_spreadsheet() -> bytes:
     return uniform_office("spreadsheet", node("uof:电子表格", "u0049", body))
 
 
-@fixture("spreadsheet/sample.sdc", opens=calculated)
+@fixture("spreadsheet/starcalc.sdc", opens=calculated)
 def starcalc() -> bytes:
     """A number in a cell, for StarCalc 5. Its styles are the standard ones, as it has none."""
     rows, version = 32000, 0x204

@@ -121,7 +121,7 @@ def collaborative_design_activity(start: str) -> bytes:
     ).encode()
 
 
-def extensible3d_graphics(start: str) -> bytes:
+def extensible3d(start: str) -> bytes:
     """An X3D 3.3 scene with one triangle, with or without an XML declaration and a DTD."""
     return (
         f'{start}<X3D profile="Interchange" version="3.3"'
@@ -157,10 +157,10 @@ DOCUMENT_TYPE = (
 for extension, make, reader, start in (
     ("amf", additive_manufacturing_format, assimp(), XML),
     ("dae", collaborative_design_activity, COLLADA, XML),
-    ("x3d", extensible3d_graphics, every(assimp(), VALID_X3D), XML + DOCUMENT_TYPE),
+    ("x3d", extensible3d, every(assimp(), VALID_X3D), XML + DOCUMENT_TYPE),
 ):
-    fixture(f"model/sample1.{extension}", opens=reader)(partial(make, ""))
-    fixture(f"model/sample2.{extension}", opens=reader)(partial(make, start))
+    fixture(f"model/{make.__name__}_1.{extension}", opens=reader)(partial(make, ""))
+    fixture(f"model/{make.__name__}_2.{extension}", opens=reader)(partial(make, start))
 
 
 # Prints the vertices with the program of the author, https://gitlab.com/bztsrc/model3d
@@ -173,7 +173,7 @@ MODEL3D = command(
 )
 
 
-@fixture("model/sample.a3d", opens=MODEL3D)
+@fixture("model/model3d_ascii.a3d", opens=MODEL3D)
 def model3d_ascii() -> bytes:
     """A triangle."""
     points = "".join(f"{x} {y} {z} 1\r\n" for x, y, z in TRIANGLE)
@@ -184,7 +184,7 @@ def model3d_ascii() -> bytes:
 
 # The program of the author, https://github.com/lsalzman/iqm, makes a model that assimp reads
 @fixture(
-    "model/sample.iqe",
+    "model/inter_quake_export.iqe",
     opens=every(
         command("iqm", "out.iqm", "{}"),
         assimp(
@@ -201,7 +201,7 @@ def inter_quake_export() -> bytes:
 
 
 @fixture(
-    "model/sample.stl",
+    "model/stereolithography_ascii.stl",
     opens=python(
         "from stl import mesh; print(mesh.Mesh.from_file(path).vectors.tolist())",
         "numpy-stl",
@@ -217,7 +217,7 @@ def stereolithography_ascii() -> bytes:
     ).encode()
 
 
-@fixture("model/sample.wrl", opens=rodeo("vrml"))
+@fixture("model/virtual_reality_modeling_language.wrl", opens=rodeo("vrml"))
 def virtual_reality_modeling_language() -> bytes:
     """A VRML 97 scene with one triangle."""
     coordinates = f"coord Coordinate {{ point [ {TEXT} ] }} coordIndex [ 0 1 2 -1 ]"
@@ -242,14 +242,14 @@ PLY = python(
 )
 
 
-@fixture("model/sample1.ply", opens=PLY)
+@fixture("model/polygon_ascii.ply", opens=PLY)
 def polygon_ascii() -> bytes:
     """A triangle."""
     points = "".join(f"{x} {y} {z}\n" for x, y, z in TRIANGLE)
     return f"{polygon('ascii')}{points}3 0 1 2\n".encode()
 
 
-@fixture("model/sample2.ply", opens=PLY)
+@fixture("model/polygon_binary.ply", opens=PLY)
 def polygon_binary() -> bytes:
     """A triangle."""
     return polygon("binary_little_endian").encode() + FLOATS + pack("<B3i", 3, 0, 1, 2)
@@ -275,13 +275,13 @@ DXF = python(
 )
 
 
-@fixture("model/sample1.dxf", opens=DXF)
+@fixture("model/drawing_exchange_format_ascii.dxf", opens=DXF)
 def drawing_exchange_format_ascii() -> bytes:
     """A triangle."""
     return "".join(f"{code:3}\r\n{value}\r\n" for code, value in DXF_TAGS).encode()
 
 
-@fixture("model/sample2.dxf", opens=DXF)
+@fixture("model/drawing_exchange_format_binary.dxf", opens=DXF)
 def drawing_exchange_format_binary() -> bytes:
     """A triangle."""
     data = b"AutoCAD Binary DXF\r\n\x1a\0"
@@ -306,7 +306,7 @@ print(round(properties.Mass(), 3))
     return python(code, "cadquery-ocp-novtk", output="3.414")
 
 
-@fixture("model/sample.step", opens=open_cascade("STEP"))
+@fixture("model/standard_for_the_exchange_of_product_model_data.step", opens=open_cascade("STEP"))
 def standard_for_the_exchange_of_product_model_data() -> bytes:
     """A product whose shape, in AP214, is the outline of the triangle."""
     points = "".join(
@@ -342,7 +342,7 @@ END-ISO-10303-21;
 """.encode()
 
 
-@fixture("model/sample.iges", opens=open_cascade("IGES"))
+@fixture("model/initial_graphics_exchange_specification.iges", opens=open_cascade("IGES"))
 def initial_graphics_exchange_specification() -> bytes:
     """An IGES 5.3 file with the outline of the triangle."""
 
@@ -400,7 +400,7 @@ print(len(errors), *UsdGeom.Mesh.Get(stage, "/Fixture").GetPointsAttr().Get())
 )
 
 
-@fixture("model/sample.usda", opens=USD)
+@fixture("model/universal_scene_description_ascii.usda", opens=USD)
 def universal_scene_description_ascii() -> bytes:
     """A stage with one triangle."""
     points = ", ".join(map(str, TRIANGLE))
@@ -420,14 +420,14 @@ def Mesh "Fixture"
 """.encode()
 
 
-@fixture("model/sample.usdz", opens=every(USD, seven_zip("Fixture")))
+@fixture("model/universal_scene_description_zip.usdz", opens=every(USD, seven_zip("Fixture")))
 def universal_scene_description_zip() -> bytes:
     """A stage with one triangle, whose name is long enough to align its data on 64 bytes."""
     name = "Fixture".ljust(29, "_")
     return zip_file({f"{name}.usda": universal_scene_description_ascii()})
 
 
-@fixture("model/sample.usdc", opens=USD)
+@fixture("model/universal_scene_description_binary.usdc", opens=USD)
 def universal_scene_description_binary() -> bytes:
     """A stage with one triangle, in the version 0.8 of the crate format."""
 
@@ -510,7 +510,7 @@ def universal_scene_description_binary() -> bytes:
 
 
 @fixture(
-    "model/sample.3mf",
+    "model/three_dimensional_manufacturing_format.3mf",
     opens=python(
         """
 import lib3mf
@@ -551,7 +551,7 @@ def studio_chunk(kind: int, *content: bytes, parent: bool = False) -> bytes:
     return pack("<HI", kind, len(data) + 6 | parent << 31) + data
 
 
-@fixture("model/sample.3ds", opens=assimp())
+@fixture("model/three_dimensional_studio.3ds", opens=assimp())
 def threed_studio() -> bytes:
     """A triangle."""
     # Number of vertices; number of faces, corners and visible edges of the first one
@@ -564,7 +564,7 @@ def threed_studio() -> bytes:
     )
 
 
-@fixture("model/sample.max", opens=rodeo("max"))
+@fixture("model/three_dimensional_studio_max.max", opens=rodeo("max"))
 def threed_studio_max() -> bytes:
     """A triangle.
 
@@ -611,7 +611,7 @@ def threed_studio_max() -> bytes:
 
 
 @fixture(
-    "model/sample.drc",
+    "model/google_draco.drc",
     opens=python(
         "import DracoPy; mesh = DracoPy.decode(open(path, 'rb').read());"
         " print(mesh.points.tolist(), mesh.faces.tolist())",
@@ -629,7 +629,7 @@ def google_draco() -> bytes:
     return header + connectivity + bytes([1, 1, 0, 9, 3, 0, 0, 0]) + FLOATS
 
 
-@fixture("model/sample.fbx", opens=assimp())
+@fixture("model/filmbox.fbx", opens=assimp())
 def filmbox() -> bytes:
     """An FBX 7.4 scene with one triangle, in its binary form."""
 
@@ -710,7 +710,7 @@ def filmbox() -> bytes:
 
 
 @fixture(
-    "model/sample.glb",
+    "model/gl_transmission_format_binary.glb",
     opens=command(
         *("bun", "-e"),
         'import validator from "gltf-validator@2.0.0-dev.3.10";'
@@ -742,7 +742,7 @@ def gl_transmission_format_binary() -> bytes:
     return b"glTF" + pack("<II", 2, len(chunks) + 12) + chunks
 
 
-@fixture("model/sample.iqm", opens=assimp("0, 2, 1"))
+@fixture("model/inter_quake_model.iqm", opens=assimp("0, 2, 1"))
 def inter_quake_model() -> bytes:
     """A triangle, which is seen from the other side than in most formats."""
     text = align(b"\0Fixture\0", 4)
@@ -759,7 +759,7 @@ def inter_quake_model() -> bytes:
     return header + zeros(60) + text + mesh + array + FLOATS + pack("<3I", 0, 1, 2)
 
 
-@fixture("model/sample.m3d", opens=MODEL3D)
+@fixture("model/model3d_binary.m3d", opens=MODEL3D)
 def model3d_binary() -> bytes:
     """A triangle."""
 
@@ -777,7 +777,7 @@ def model3d_binary() -> bytes:
 
 
 @fixture(
-    "model/sample.u3d",
+    "model/universal3d.u3d",
     opens=command(
         *("uv", "run", "--quiet", "--no-project", "--python", "3.13", "--with", "aspose-3d"),
         *("python", "-c"),
@@ -823,7 +823,7 @@ def universal3d() -> bytes:
 
 
 @fixture(
-    "model/sample.vox",
+    "model/magicavoxel.vox",
     opens=python(
         "from pyvox.parser import VoxParser; print(VoxParser(path).parse().models)",
         "py-vox-io",
@@ -895,7 +895,7 @@ def blender(version: int) -> bytes:
 
 for number, version in enumerate((405, 503), 1):
     fixture(
-        f"model/sample{number}.blend",
+        f"model/blender_{number}.blend",
         opens=command(
             *("blender", "--background", "--factory-startup", "{}", "--python-expr"),
             "import bpy; print(*((item.name, *item.location) for item in bpy.data.objects))",
@@ -905,7 +905,7 @@ for number, version in enumerate((405, 503), 1):
 
 
 @fixture(
-    "model/sample.c4d",
+    "model/cinema4d.c4d",
     opens=rodeo("c4d", '"Fixture","xyz":[0.5,0.5,-0.5,0.5,0.5,0.5,-0.5,0.5,0.5,-0.5,0.5,-0.5,'),
 )
 def cinema4d() -> bytes:
@@ -954,7 +954,7 @@ for name, _, values in scene.nodes["FixtureShape"].set_attrs:
 )
 
 
-@fixture("model/sample.ma", opens=MAYA)
+@fixture("model/maya_ascii.ma", opens=MAYA)
 def maya_ascii() -> bytes:
     """A triangle."""
     return f"""//Maya ASCII 2026 scene
@@ -1003,11 +1003,11 @@ def maya_binary(version: int) -> bytes:
 
 
 for number, version in enumerate((2013, 2026), 1):
-    fixture(f"model/sample{number}.mb", opens=MAYA)(partial(maya_binary, version))
+    fixture(f"model/maya_binary_{number}.mb", opens=MAYA)(partial(maya_binary, version))
 
 
 @fixture(
-    "model/sample.3dm",
+    "model/opennurbs.3dm",
     opens=python(
         "import rhino3dm; file = rhino3dm.File3dm.Read(path);"
         " print(file.ArchiveVersion, *(item.Geometry.Location for item in file.Objects))",
@@ -1060,7 +1060,7 @@ def declared(name: str, version: int = 1) -> bytes:
 
 
 @fixture(
-    "model/sample.skp",
+    "model/sketchup.skp",
     opens=python(
         "import json, skpwright; run = json.loads(skpwright.open(path).mesh_json())['runs'][0];"
         " print(run['vertices_m'], run['faces'][0]['outer'])",
@@ -1192,12 +1192,12 @@ def fusion(asset: str) -> bytes:
     )
 
 
-for extension, asset, options in (
-    ("f3d", "FusionAssetName", ()),
-    ("123dx", "Fusion", ("--input-format", "f3d")),
+for name, asset, options in (
+    ("fusion360.f3d", "FusionAssetName", ()),
+    ("autodesk123d.123dx", "Fusion", ("--input-format", "f3d")),
 ):
     fixture(
-        f"model/sample.{extension}",
+        f"model/{name}",
         opens=every(cadmpeg("points: 1", *options), seven_zip("Manifest.dat")),
     )(partial(fusion, asset))
 
@@ -1239,7 +1239,7 @@ def inventor(segment: str, identifier: str, body: bytes = b"") -> bytes:
     return compound_file({"RSeStorage": streams}, identifier)
 
 
-@fixture("model/sample.ipt", opens=cadmpeg("points: 1"))
+@fixture("model/autodesk_inventor_part.ipt", opens=cadmpeg("points: 1"))
 def autodesk_inventor_part() -> bytes:
     """A part whose body is a point.
 
@@ -1248,13 +1248,13 @@ def autodesk_inventor_part() -> bytes:
     return inventor("PmBrep", "4D29B490-49B2-11D0-93C3-7E0706000000", acis())
 
 
-for extension, segment, identifier, missing in (
-    ("iam", "AmDc", "E60F81E1-49B3-11D0-93C3-7E0706000000", "components"),
-    ("idw", "DlDocDc", "BBF9FDF1-52DC-11D0-8C04-0800090BE8EC", "sheets"),
-    ("ipn", "DxDocDc", "76283A80-50DD-11D3-A7E3-00C04F79D7BC", "views"),
+for name, segment, identifier, missing in (
+    ("assembly.iam", "AmDc", "E60F81E1-49B3-11D0-93C3-7E0706000000", "components"),
+    ("drawing.idw", "DlDocDc", "BBF9FDF1-52DC-11D0-8C04-0800090BE8EC", "sheets"),
+    ("presentation.ipn", "DxDocDc", "76283A80-50DD-11D3-A7E3-00C04F79D7BC", "views"),
 ):
     fixture(
-        f"model/sample.{extension}",
+        f"model/autodesk_inventor_{name}",
         incomplete=f"the {missing}, since Autodesk does not document the segments of its database",
     )(partial(inventor, segment, identifier))
 
@@ -1439,13 +1439,13 @@ for number, version in enumerate((7000, 17000), 1):
         ("slddrw", solidworks_drawing, "1 named sheet", f"drawing {release} Fixture"),
     ):
         fixture(
-            f"model/sample{number}.{extension}",
+            f"model/{make.__name__}_{number}.{extension}",
             opens=every(cadmpeg(decoded), solidseas(content)),
         )(partial(make, version))
 
 
 @fixture(
-    "model/sample.scdoc",
+    "model/spaceclaim_document.scdoc",
     incomplete="the settings and the signature of the design, which Ansys does not document",
 )
 def spaceclaim_document() -> bytes:
@@ -1474,7 +1474,7 @@ def spaceclaim_document() -> bytes:
 
 
 @fixture(
-    "model/sample1.wire",
+    "model/autodesk_alias_1.wire",
     incomplete="the scene, since Autodesk does not document the packets that describe it",
 )
 def autodesk_alias() -> bytes:
@@ -1501,7 +1501,7 @@ def autodesk_alias() -> bytes:
 
 
 @fixture(
-    "model/sample2.wire",
+    "model/autodesk_alias_2.wire",
     incomplete="everything after the header, since Autodesk does not document this format",
 )
 def autodesk_alias_studio() -> bytes:
@@ -1542,7 +1542,8 @@ def ezdwf(figure: str) -> Reader:
 
 
 @fixture(
-    "model/sample.dwf", opens=ezdwf("POLYLINE [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (0.0, 0.0)]")
+    "model/design_web_format.dwf",
+    opens=ezdwf("POLYLINE [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (0.0, 0.0)]"),
 )
 def design_web_format() -> bytes:
     """A DWF 6 package with the outline of the triangle."""
@@ -1554,7 +1555,9 @@ def design_web_format() -> bytes:
     return b"(DWF V06.00)" + zip_file({"manifest.xml": manifest} | parts)
 
 
-@fixture("model/sample.dwfx", opens=ezdwf("PATH [(0.0, 96.0), (1.0, 96.0), (0.0, 95.0)]"))
+@fixture(
+    "model/design_web_format_xps.dwfx", opens=ezdwf("PATH [(0.0, 96.0), (1.0, 96.0), (0.0, 95.0)]")
+)
 def design_web_format_xps() -> bytes:
     """A DWFx package with the triangle, which is an XPS document too.
 
@@ -1650,7 +1653,7 @@ def dwg_bits(fields: str) -> str:
 
 
 @fixture(
-    "model/sample.dwg",
+    "model/autocad_drawing.dwg",
     opens=command(
         *("bun", "-e"),
         'import { LibreDwg } from "@mlightcad/libredwg-web@0.10.4";'

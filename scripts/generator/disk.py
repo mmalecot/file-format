@@ -32,7 +32,7 @@ def tested(kind: str) -> Reader:
     return command("7z", "t", f"-t{kind}", "{}", output="Everything is Ok")
 
 
-@fixture("disk/sample.iso", opens=seven_zip("A.TXT"))
+@fixture("disk/iso9660.iso", opens=seven_zip("A.TXT"))
 def iso9660() -> bytes:
     """A volume with one text file. The format reserves the first 32 KB for the system."""
     sector = 2048
@@ -61,7 +61,9 @@ def iso9660() -> bytes:
     return zeros(16 * sector) + b"".join(align(data, sector) for data in sectors)
 
 
-@fixture("disk/sample.vdi", opens=command("qemu-img", "check", "-f", "vdi", "{}"))
+@fixture(
+    "disk/virtualbox_virtual_disk_image.vdi", opens=command("qemu-img", "check", "-f", "vdi", "{}")
+)
 def virtualbox_virtual_disk_image() -> bytes:
     """A dynamic disk of 1 MB without any allocated block."""
     size = 1 << 20
@@ -75,7 +77,7 @@ def virtualbox_virtual_disk_image() -> bytes:
     return align(header, 512) + align(b"\xff" * 4, 512)
 
 
-@fixture("disk/sample.vhd", opens=tested("vhd"))
+@fixture("disk/microsoft_virtual_hard_disk.vhd", opens=tested("vhd"))
 def microsoft_virtual_hard_disk() -> bytes:
     """A dynamic disk of 2 MB without any allocated block."""
     size = block = 2 << 20
@@ -96,7 +98,8 @@ def microsoft_virtual_hard_disk() -> bytes:
 
 
 @fixture(
-    "disk/sample.vhdx", opens=command("qemu-img", "check", "-f", "vhdx", "{}", output="No errors")
+    "disk/microsoft_virtual_hard_disk2.vhdx",
+    opens=command("qemu-img", "check", "-f", "vhdx", "{}", output="No errors"),
 )
 def microsoft_virtual_hard_disk_2() -> bytes:
     """A dynamic disk of 1 MB without any allocated block.
@@ -149,7 +152,7 @@ def microsoft_virtual_hard_disk_2() -> bytes:
     return start + zeros(megabyte) + align(align(table, 1 << 16) + values, megabyte)
 
 
-@fixture("disk/sample.qcow", opens=command("qemu-img", "check", "-f", "qcow2", "{}"))
+@fixture("disk/qemu_copy_on_write.qcow", opens=command("qemu-img", "check", "-f", "qcow2", "{}"))
 def qemu_copy_on_write() -> bytes:
     """A disk of 1 MB without any allocated cluster, in version 3 of the format."""
     size, cluster = 1 << 20, 512
@@ -190,7 +193,7 @@ ddb.adapterType = "ide"
 checked = command("qemu-img", "check", "-f", "vmdk", "{}")
 
 
-@fixture("disk/sample1.vmdk", opens=checked)
+@fixture("disk/virtual_machine_disk_1.vmdk", opens=checked)
 def virtual_machine_disk() -> bytes:
     """A disk of 1 MB without any allocated grain.
 
@@ -198,7 +201,7 @@ def virtual_machine_disk() -> bytes:
     a power of 2 and must be greater than 8 (4KB)", as the specification of VMware says.
     """
     capacity, grain = 2048, 16
-    descriptor = disk_descriptor("monolithicSparse", 'SPARSE "sample1.vmdk"')
+    descriptor = disk_descriptor("monolithicSparse", 'SPARSE "virtual_machine_disk_1.vmdk"')
     # Version, flags (the ends of lines are checked), numbers of sectors of the disk and of a grain
     header = b"KDMV" + pack("<IIQQ", 1, 1, capacity, grain)
     # Position and size of the descriptor, entries in a table, positions of the copy (none) and of
@@ -216,14 +219,14 @@ def with_sectors(path: Path) -> None:
         every(checked, tested("vmdk"))(Path(copy(path, directory)))
 
 
-@fixture("disk/sample2.vmdk", opens=with_sectors)
+@fixture("disk/virtual_machine_disk_2.vmdk", opens=with_sectors)
 def virtual_machine_disk_descriptor() -> bytes:
     """The description of a disk of 1 MB, whose sectors are alone in another file."""
-    return disk_descriptor("monolithicFlat", 'FLAT "sample2-flat.vmdk" 0')
+    return disk_descriptor("monolithicFlat", 'FLAT "virtual_machine_disk_2-flat.vmdk" 0')
 
 
 @fixture(
-    "disk/sample.adf",
+    "disk/amiga_disk_file.adf",
     opens=command(
         *("uvx", "--from", "amitools", "xdftool", "{}", "type", "hello.txt"), output="Hello"
     ),
@@ -322,13 +325,13 @@ def disk_image(kind: int, compressed: Callable[[bytes], bytes]) -> bytes:
 opened = every(tested("dmg"), seven_zip("HELLO.TXT"))
 
 
-@fixture("disk/sample1.dmg", opens=opened)
+@fixture("disk/apple_disk_image_1.dmg", opens=opened)
 def apple_disk_image() -> bytes:
     """A volume in a zlib stream, which has no signature of its own."""
     return disk_image(0x80000005, zlib_stream)
 
 
-@fixture("disk/sample2.dmg", opens=opened)
+@fixture("disk/apple_disk_image_2.dmg", opens=opened)
 def apple_disk_image_with_xz() -> bytes:
     """The same volume in an XZ stream, so that the file starts like an XZ file."""
     return disk_image(0x80000008, xz_stream)

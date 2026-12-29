@@ -22,7 +22,7 @@ def calibre(path: Path) -> None:
 
 
 @fixture(
-    "ebook/sample.epub",
+    "ebook/electronic_publication.epub",
     opens=python(
         "from epubcheck import EpubCheck; print(EpubCheck(path).messages)", "epubcheck", output="[]"
     ),
@@ -73,16 +73,16 @@ def fictionbook(head: str = XML) -> bytes:
 for index, head in enumerate(("", XML), 1):
     code = "import pypandoc; print(pypandoc.convert_file(path, 'plain', format='fb2'))"
     reader = python(code, "pypandoc_binary", output="Hello")
-    fixture(f"ebook/sample{index}.fb2", opens=reader)(partial(fictionbook, head))
+    fixture(f"ebook/fictionbook_{index}.fb2", opens=reader)(partial(fictionbook, head))
 
 
-@fixture("ebook/sample.fbz", opens=command("ebook2text", "{}", output="Hello"))
+@fixture("ebook/fictionbook_zip.fbz", opens=command("ebook2text", "{}", output="Hello"))
 def fictionbook_zip() -> bytes:
     """A book with a paragraph."""
     return zip_file({"book.fb2": fictionbook()})
 
 
-@fixture("ebook/sample.lrf", opens=command("ebook2text", "{}", output="Hello"))
+@fixture("ebook/broad_band_ebook.lrf", opens=command("ebook2text", "{}", output="Hello"))
 def broad_band_ebook() -> bytes:
     """A page with a paragraph."""
 
@@ -143,7 +143,7 @@ def broad_band_ebook() -> bytes:
     return header + packed + body + index
 
 
-@fixture("ebook/sample.lit", opens=calibre)
+@fixture("ebook/microsoft_reader.lit", opens=calibre)
 def microsoft_reader() -> bytes:
     """A page with a paragraph, neither compressed nor sealed.
 
@@ -270,7 +270,7 @@ def microsoft_reader() -> bytes:
     return header + b"".join(pieces) + content
 
 
-@fixture("ebook/sample.mobi", opens=calibre)
+@fixture("ebook/mobipocket.mobi", opens=calibre)
 def mobipocket() -> bytes:
     """A page with a paragraph."""
     text = b"<html><head><guide></guide></head><body><p>Hello</p></body></html>"

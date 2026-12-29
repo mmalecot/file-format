@@ -63,14 +63,15 @@ def command(*arguments: str, output: str = "", quiet: bool = False) -> Reader:
 def exported(*arguments: str, output: str, text: str) -> Reader:
     """Returns a reader that runs a program and looks for a text in the file that it writes.
 
-    `{}` stands for the path of the fixture and `{directory}` for the directory of the file.
+    `{}` stands for the path of the fixture and `{directory}` for the directory of the file, whose
+    name is `output`, where `{stem}` stands for the name of the fixture without its extension.
     """
 
     def read(path: Path) -> None:
         with tempfile.TemporaryDirectory() as directory:
             values = [value.replace("{directory}", directory) for value in arguments]
             process = run([value.replace("{}", str(path)) for value in values], directory)
-            result = Path(directory, output)
+            result = Path(directory, output.replace("{stem}", path.stem))
             if not result.exists() or text not in result.read_text():
                 raise Refused(process.stderr.strip()[-300:])
 
@@ -94,12 +95,14 @@ def emulator(core: str, address: int = 0) -> Reader:
     """
     return python(
         f"""
-import io, urllib.request, zipfile
+import io, os, shutil, urllib.request, zipfile
 from libretro import Session
 site = "https://buildbot.libretro.com/nightly/linux/x86_64/latest"
 archive = urllib.request.urlopen(f"{{site}}/{core}_libretro.so.zip").read()
 library = zipfile.ZipFile(io.BytesIO(archive)).extract("{core}_libretro.so")
-with Session(library, path) as session:
+# MS-DOS needs a name of at most eight characters
+program = shutil.copy(path, os.path.abspath("fixture" + os.path.splitext(path)[1]))
+with Session(library, program) as session:
     for frame in range(300):
         session.run()
     memory = session.core.get_memory(2)  # That of the console

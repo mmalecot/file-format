@@ -5,7 +5,7 @@ parentCID=ffffffff
 createType="monolithicFlat"
 
 # Extent description
-RW 2048 FLAT "sample2-flat.vmdk" 0
+RW 2048 FLAT "virtual_machine_disk_2-flat.vmdk" 0
 
 # The Disk Data Base
 #DDB

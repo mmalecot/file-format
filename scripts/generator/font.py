@@ -91,13 +91,13 @@ drawn = python(
 )
 
 
-@fixture("font/sample.ttf", opens=drawn)
+@fixture("font/truetype.ttf", opens=drawn)
 def truetype() -> bytes:
     """A triangle for the letter A."""
     return sfnt(tables())
 
 
-@fixture("font/sample.otf", opens=drawn)
+@fixture("font/opentype.otf", opens=drawn)
 def opentype() -> bytes:
     """A triangle for the letter A, in the format of PostScript."""
 
@@ -131,7 +131,7 @@ def opentype() -> bytes:
     return sfnt({b"CFF ": postscript} | content, b"OTTO")
 
 
-@fixture("font/sample.ttc", opens=drawn)
+@fixture("font/truetype_collection.ttc", opens=drawn)
 def truetype_collection() -> bytes:
     """The same font twice, with a triangle for the letter A."""
     size = len(sfnt(tables()))
@@ -146,7 +146,7 @@ def split(font: bytes) -> dict[bytes, tuple[int, bytes]]:
     return {name: (check, font[start : start + size]) for name, check, start, size in entries}
 
 
-@fixture("font/sample.woff", opens=drawn)
+@fixture("font/web_open_font_format.woff", opens=drawn)
 def web_open_font_format() -> bytes:
     """A triangle for the letter A, in tables that are not compressed."""
     font = sfnt(tables())
@@ -163,7 +163,7 @@ def web_open_font_format() -> bytes:
     return header + zeros(20) + directory + body
 
 
-@fixture("font/sample.woff2", opens=drawn)
+@fixture("font/web_open_font_format2.woff2", opens=drawn)
 def web_open_font_format_2() -> bytes:
     """A triangle for the letter A, in a Brotli stream that is not compressed."""
     # The format has a number for each usual table, and wants the positions after the outlines
@@ -191,7 +191,7 @@ def web_open_font_format_2() -> bytes:
 
 
 @fixture(
-    "font/sample.eot",
+    "font/embedded_opentype.eot",
     opens=command(
         *("bun", "-e"),
         "import {Font} from 'fonteditor-core'; import {readFileSync} from 'fs';"
@@ -221,7 +221,7 @@ def embedded_opentype() -> bytes:
 
 
 @fixture(
-    "font/sample.flf",
+    "font/figlet_font.flf",
     opens=python(
         "from pyfiglet import Figlet; print(Figlet(path.removesuffix('.flf')).renderText('Hello'))",
         "pyfiglet",
@@ -241,7 +241,7 @@ def figlet_font() -> bytes:
 
 
 @fixture(
-    "font/sample.glyphs",
+    "font/glyphs.glyphs",
     opens=python(
         "import glyphsLib; font = glyphsLib.to_ufos(glyphsLib.GSFont(path))[0];"
         "print(font.info.familyName, font['A'].getBounds(font))",
@@ -304,7 +304,7 @@ def bmfont(package: str) -> Reader:
     )
 
 
-@fixture("font/sample1.fnt", opens=bmfont("parse-bmfont-ascii"))
+@fixture("font/bmfont_ascii.fnt", opens=bmfont("parse-bmfont-ascii"))
 def bmfont_ascii() -> bytes:
     """A pixel for the letter A, whose image is another file."""
     return b"""\
@@ -318,7 +318,7 @@ char id=65 x=0 y=0 width=1 height=1 xoffset=0 yoffset=0 xadvance=2 page=0 chnl=1
 """
 
 
-@fixture("font/sample2.fnt", opens=bmfont("parse-bmfont-binary"))
+@fixture("font/bmfont_binary.fnt", opens=bmfont("parse-bmfont-binary"))
 def bmfont_binary() -> bytes:
     """A pixel for the letter A, whose image is another file."""
 

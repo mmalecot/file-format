@@ -9,29 +9,29 @@ their formats. Nothing in them is copied from existing files.
 
 These fixtures follow the public documentation of their formats, but no free program confirms it.
 
-- `image/sample.std`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
-- `other/sample.wpm`: its only free reader, Old File Viewer, is a web page, where it did open
-- `presentation/sample.sti`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
-- `presentation/sample1.shw`: its layout is private, and no free program reads this version
-- `presentation/sample2.shw`: its layout is private, and no free program reads this version
+- `image/sun_xml_draw_template.std`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
+- `other/wordperfect_macro.wpm`: its only free reader, Old File Viewer, is a web page, where it did open
+- `presentation/corel_presentations.shw`: its layout is private, and no free program reads this version
+- `presentation/corel_presentations7.shw`: its layout is private, and no free program reads this version
+- `presentation/sun_xml_impress_template.sti`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
 
 ## Incomplete
 
 The formats of these fixtures are closed, or need a protected content. This is what they lack:
 
-- `audio/sample.m4p`: the keys of FairPlay, which only Apple can make
-- `executable/sample.xbe`: the signature of Microsoft
-- `executable/sample.xex`: the signature of Microsoft
-- `image/sample1.sketch`: most properties of its objects, whose classes are private to Sketch
-- `model/sample.iam`: the components, since Autodesk does not document the segments of its database
-- `model/sample.idw`: the sheets, since Autodesk does not document the segments of its database
-- `model/sample.ipn`: the views, since Autodesk does not document the segments of its database
-- `model/sample.scdoc`: the settings and the signature of the design, which Ansys does not document
-- `model/sample1.wire`: the scene, since Autodesk does not document the packets that describe it
-- `model/sample2.wire`: everything after the header, since Autodesk does not document this format
-- `package/sample.nsp`: the archives of the game, which Nintendo encrypts and signs
-- `rom/sample.n64`: the boot code of Nintendo, whose checksum the console verifies
-- `rom/sample.v64`: the boot code of Nintendo, whose checksum the console verifies
-- `rom/sample.xci`: the signature, the certificate and the encrypted fields that Nintendo makes
-- `rom/sample.z64`: the boot code of Nintendo, whose checksum the console verifies
-- `video/sample.f4p`: the key, which an Adobe Access server must give
+- `audio/apple_itunes_protected_audio.m4p`: the keys of FairPlay, which only Apple can make
+- `executable/xbox360_executable.xex`: the signature of Microsoft
+- `executable/xbox_executable.xbe`: the signature of Microsoft
+- `image/sketch.sketch`: most properties of its objects, whose classes are private to Sketch
+- `model/autodesk_alias_1.wire`: the scene, since Autodesk does not document the packets that describe it
+- `model/autodesk_alias_2.wire`: everything after the header, since Autodesk does not document this format
+- `model/autodesk_inventor_assembly.iam`: the components, since Autodesk does not document the segments of its database
+- `model/autodesk_inventor_drawing.idw`: the sheets, since Autodesk does not document the segments of its database
+- `model/autodesk_inventor_presentation.ipn`: the views, since Autodesk does not document the segments of its database
+- `model/spaceclaim_document.scdoc`: the settings and the signature of the design, which Ansys does not document
+- `package/nintendo_switch_package.nsp`: the archives of the game, which Nintendo encrypts and signs
+- `rom/nintendo64_rom_1.z64`: the boot code of Nintendo, whose checksum the console verifies
+- `rom/nintendo64_rom_2.v64`: the boot code of Nintendo, whose checksum the console verifies
+- `rom/nintendo64_rom_3.n64`: the boot code of Nintendo, whose checksum the console verifies
+- `rom/nintendo_switch_rom.xci`: the signature, the certificate and the encrypted fields that Nintendo makes
+- `video/flash_mp4_protected_video.f4p`: the key, which an Adobe Access server must give

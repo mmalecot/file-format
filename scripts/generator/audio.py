@@ -77,7 +77,7 @@ def words(data: bytes) -> bytes:
 # Samples without compression
 
 
-@fixture("audio/sample.au", opens=decoded(1))
+@fixture("audio/au.au", opens=decoded(1))
 def au() -> bytes:
     """One silent sample at 8 kHz, in the mu-law of the first Sun workstations."""
     # Offset and size of the data, encoding, samples per second, channels, empty annotation
@@ -93,13 +93,13 @@ def aiff(form: bytes, version: bytes = b"", compression: bytes = b"") -> bytes:
     return iff(form, version, riff_chunk(b"COMM", common, ">"), riff_chunk(b"SSND", data, ">"))
 
 
-@fixture("audio/sample1.aiff", opens=decoded(1))
+@fixture("audio/audio_interchange_file_format_1.aiff", opens=decoded(1))
 def audio_interchange_file_format() -> bytes:
     """One silent sample."""
     return aiff(b"AIFF")
 
 
-@fixture("audio/sample2.aiff", opens=decoded(1))
+@fixture("audio/audio_interchange_file_format_2.aiff", opens=decoded(1))
 def audio_interchange_file_format_compressed() -> bytes:
     """One silent sample in AIFF-C, which allows compression but does not use it here."""
     # Version of the format, which is the date of its specification
@@ -107,7 +107,7 @@ def audio_interchange_file_format_compressed() -> bytes:
     return aiff(b"AIFC", version, b"NONE\x0enot compressed\0")
 
 
-@fixture("audio/sample.avr", opens=decoded(1))
+@fixture("audio/audio_visual_research.avr", opens=decoded(1))
 def audio_visual_research() -> bytes:
     """One silent sample of 8 bits at 8 kHz."""
     # Mono, bits per sample, signed, no loop, no key, samples per second, size, loop, reserved
@@ -116,7 +116,7 @@ def audio_visual_research() -> bytes:
     return b"2BIT" + NAME.ljust(8, b"\0") + header + zeros(20 + 64) + b"\0"
 
 
-@fixture("audio/sample.voc", opens=decoded(1))
+@fixture("audio/creative_voice.voc", opens=decoded(1))
 def creative_voice() -> bytes:
     """One silent sample of 8 bits at 8 kHz."""
     version = 0x10A
@@ -126,7 +126,7 @@ def creative_voice() -> bytes:
     return header + pack("<IBBBB", 1 | 3 << 8, 256 - 1_000_000 // 8000, 0, 0x80, 0)
 
 
-@fixture("audio/sample.8svx", opens=decoded(2))
+@fixture("audio/eight_bit_sampled_voice.8svx", opens=decoded(2))
 def eight_bit_sampled_voice() -> bytes:
     """Two silent samples of 8 bits at 8 kHz, as the Amiga plays an even number of them."""
     # Samples played once, repeated and by cycle, samples per second, octaves, codec, volume
@@ -141,7 +141,7 @@ def wave_format(order: str = "<", codec: int = 1, size: int = 1) -> bytes:
     return riff_chunk(b"fmt ", data, order)
 
 
-@fixture("audio/sample1.wav", opens=decoded(1))
+@fixture("audio/waveform_audio_1.wav", opens=decoded(1))
 def waveform_audio() -> bytes:
     """One silent sample."""
     return riff(b"WAVE", wave_format(), riff_chunk(b"data", b"\x80"))
@@ -156,26 +156,26 @@ def wave_64(identifier: bytes) -> bytes:
     return identifier + unknown + b"WAVE" + sizes + chunks
 
 
-@fixture("audio/sample2.wav", opens=decoded(1))
+@fixture("audio/waveform_audio_2.wav", opens=decoded(1))
 def waveform_audio_rf64() -> bytes:
     """One silent sample in RF64."""
     return wave_64(b"RF64")
 
 
-@fixture("audio/sample3.wav", opens=decoded(1))
+@fixture("audio/waveform_audio_3.wav", opens=decoded(1))
 def waveform_audio_bw64() -> bytes:
     """One silent sample in BW64, which replaced RF64."""
     return wave_64(b"BW64")
 
 
-@fixture("audio/sample4.wav", opens=decoded(1))
+@fixture("audio/waveform_audio_4.wav", opens=decoded(1))
 def waveform_audio_big_endian() -> bytes:
     """One silent sample in RIFX, whose numbers are in big-endian order."""
     data = riff_chunk(b"data", b"\x80", ">")
     return riff_chunk(b"RIFX", b"WAVE" + wave_format(">") + data, ">")
 
 
-@fixture("audio/sample.dsf", opens=decoded(1, silent=False))
+@fixture("audio/sony_dsd_stream_file.dsf", opens=decoded(1, silent=False))
 def sony_dsd_stream_file() -> bytes:
     """Eight silent samples of one bit. The format stores them by blocks of 4 KB."""
     block = 4096
@@ -206,13 +206,13 @@ def speech(size: int) -> bytes:
     return bits((0, 1), (0, 4), (1, 1), (0, 2), (0, size))
 
 
-@fixture("audio/sample1.amr", opens=decoded(160))
+@fixture("audio/adaptive_multi_rate_1.amr", opens=decoded(160))
 def adaptive_multi_rate_narrowband() -> bytes:
     """A silent frame of 20 ms at 8 kHz and 4.75 kbit/s."""
     return b"#!AMR\n" + speech(95)
 
 
-@fixture("audio/sample2.amr", opens=decoded(320, silent=False))
+@fixture("audio/adaptive_multi_rate_2.amr", opens=decoded(320, silent=False))
 def adaptive_multi_rate_wideband() -> bytes:
     """A frame of 20 ms at 16 kHz and 6.6 kbit/s."""
     return b"#!AMR-WB\n" + speech(132)
@@ -238,13 +238,13 @@ def adts(version: int, protected: bool = False) -> bytes:
     return (header + SILENT_AAC) * 3
 
 
-@fixture("audio/sample1.aac", opens=decoded(3 * 1024))
+@fixture("audio/advanced_audio_coding_1.aac", opens=decoded(3 * 1024))
 def advanced_audio_coding_mpeg4() -> bytes:
     """Three silent frames for MPEG-4."""
     return adts(4)
 
 
-@fixture("audio/sample2.aac", opens=decoded(3 * 1024))
+@fixture("audio/advanced_audio_coding_2.aac", opens=decoded(3 * 1024))
 def advanced_audio_coding_mpeg2() -> bytes:
     """Three silent frames for MPEG-2."""
     return adts(2)
@@ -257,25 +257,25 @@ fdk_aac = command(
 )
 
 
-@fixture("audio/sample3.aac", opens=several(decoded(3 * 1024), fdk_aac))
+@fixture("audio/advanced_audio_coding_3.aac", opens=several(decoded(3 * 1024), fdk_aac))
 def advanced_audio_coding_mpeg4_with_checksum() -> bytes:
     """Three silent frames for MPEG-4, with checksums."""
     return adts(4, protected=True)
 
 
-@fixture("audio/sample4.aac", opens=several(decoded(3 * 1024), fdk_aac))
+@fixture("audio/advanced_audio_coding_4.aac", opens=several(decoded(3 * 1024), fdk_aac))
 def advanced_audio_coding_mpeg2_with_checksum() -> bytes:
     """Three silent frames for MPEG-2, with the checksums that Japanese television requires."""
     return adts(2, protected=True)
 
 
-@fixture("audio/sample5.aac", opens=several(decoded(3 * 1024), titled))
+@fixture("audio/advanced_audio_coding_5.aac", opens=several(decoded(3 * 1024), titled))
 def advanced_audio_coding_with_tag() -> bytes:
     """Three silent frames for MPEG-4, after an ID3v2 tag."""
     return tagged(adts(4))
 
 
-@fixture("audio/sample.ac3", opens=decoded(2 * 1536))
+@fixture("audio/audio_codec3.ac3", opens=decoded(2 * 1536))
 def audio_codec3() -> bytes:
     """Two silent frames at 48 kHz and 32 kbit/s, which allocate no bit to the samples."""
     # Rates, version, service, mono, no low frequencies, loudness, then only absent fields
@@ -304,31 +304,31 @@ def mpeg_audio(version: int, layer: int, size: int) -> bytes:
     return bits(*header, (3, 2), (0, 6)).ljust(size, b"\0") * 2
 
 
-@fixture("audio/sample1.mp2", opens=decoded(2 * 1152))
+@fixture("audio/mpeg12_audio_layer2_1.mp2", opens=decoded(2 * 1152))
 def mpeg1_audio_layer2() -> bytes:
     """Two silent frames for MPEG-1."""
     return mpeg_audio(1, 2, 96)
 
 
-@fixture("audio/sample2.mp2", opens=decoded(2 * 1152))
+@fixture("audio/mpeg12_audio_layer2_2.mp2", opens=decoded(2 * 1152))
 def mpeg2_audio_layer2() -> bytes:
     """Two silent frames for MPEG-2."""
     return mpeg_audio(2, 2, 48)
 
 
-@fixture("audio/sample1.mp3", opens=decoded(2 * 1152))
+@fixture("audio/mpeg12_audio_layer3_1.mp3", opens=decoded(2 * 1152))
 def mpeg1_audio_layer3() -> bytes:
     """Two silent frames for MPEG-1."""
     return mpeg_audio(1, 3, 96)
 
 
-@fixture("audio/sample2.mp3", opens=several(decoded(2 * 1152), titled))
+@fixture("audio/mpeg12_audio_layer3_2.mp3", opens=several(decoded(2 * 1152), titled))
 def mpeg1_audio_layer3_with_tag() -> bytes:
     """Two silent frames for MPEG-1, after an ID3v2 tag."""
     return tagged(mpeg_audio(1, 3, 96))
 
 
-@fixture("audio/sample3.mp3", opens=decoded(2 * 576))
+@fixture("audio/mpeg12_audio_layer3_3.mp3", opens=decoded(2 * 576))
 def mpeg2_audio_layer3() -> bytes:
     """Two silent frames for MPEG-2."""
     return mpeg_audio(2, 3, 24)
@@ -354,13 +354,16 @@ def flac_frame() -> bytes:
     return frame + pack(">H", crc(frame, 16, 0x8005))
 
 
-@fixture("audio/sample1.flac", opens=command("flac", "--test", "--silent", "{}", quiet=True))
+@fixture(
+    "audio/free_lossless_audio_codec_1.flac",
+    opens=command("flac", "--test", "--silent", "{}", quiet=True),
+)
 def free_lossless_audio_codec() -> bytes:
     """Sixteen silent samples."""
     return b"fLaC\x80\0\0\x22" + FLAC_INFORMATION + flac_frame()
 
 
-@fixture("audio/sample2.flac", opens=several(decoded(FLAC_SAMPLES), titled))
+@fixture("audio/free_lossless_audio_codec_2.flac", opens=several(decoded(FLAC_SAMPLES), titled))
 def free_lossless_audio_codec_with_tag() -> bytes:
     """Sixteen silent samples after an ID3v2 tag."""
     return tagged(free_lossless_audio_codec())
@@ -383,13 +386,13 @@ def monkeys_audio(identifier: bytes, flags: int, depth: int, start: bytes, frame
 APE_FRAME = pack("<IIII", 1 << 31 | zlib.crc32(zeros(2)) >> 1, 1, 1 << 16, 0)
 
 
-@fixture("audio/sample1.ape", opens=decoded(1))
+@fixture("audio/monkeys_audio_1.ape", opens=decoded(1))
 def monkeys_audio_16_bits() -> bytes:
     """One silent sample of 16 bits, without the start of its WAV file."""
     return monkeys_audio(b"MAC ", 32, 16, b"", APE_FRAME)
 
 
-@fixture("audio/sample2.ape", opens=decoded(1))
+@fixture("audio/monkeys_audio_2.ape", opens=decoded(1))
 def monkeys_audio_with_old_header() -> bytes:
     """One silent sample at 8 kHz, for version 3.97, the last one without a descriptor."""
     # Version, level, flags (no WAV header), mono, rate, sizes of the WAV header and footer
@@ -399,7 +402,7 @@ def monkeys_audio_with_old_header() -> bytes:
 
 
 @fixture(
-    "audio/sample3.ape",
+    "audio/monkeys_audio_3.ape",
     opens=several(*(command("mac", "{}", mode, output="Success") for mode in ("-v", "-V"))),
 )
 def monkeys_audio_float() -> bytes:
@@ -420,7 +423,7 @@ def monkeys_audio_float() -> bytes:
 MUSEPACK_SAMPLES = 1152 - 481
 
 
-@fixture("audio/sample1.mpc", opens=decoded(2 * 1152))
+@fixture("audio/musepack_1.mpc", opens=decoded(2 * 1152))
 def musepack_7() -> bytes:
     """A silent stereo frame at 44.1 kHz, in version 7 of the stream."""
     # Number of frames, last band, unknown gains and peaks
@@ -431,7 +434,7 @@ def musepack_7() -> bytes:
     return b"MP+\7" + header + words(bits(*fields, (0, 8), (3, 2), (MUSEPACK_SAMPLES, 11)))
 
 
-@fixture("audio/sample2.mpc", opens=decoded(2 * 1152))
+@fixture("audio/musepack_2.mpc", opens=decoded(2 * 1152))
 def musepack_8() -> bytes:
     """A silent stereo frame at 44.1 kHz, in version 8 of the stream."""
 
@@ -446,7 +449,7 @@ def musepack_8() -> bytes:
     return b"MPCK" + header + gain + packet(b"AP", b"\0") + packet(b"SE")
 
 
-@fixture("audio/sample.qoa", opens=decoded(1))
+@fixture("audio/quite_ok_audio.qoa", opens=decoded(1))
 def quite_ok_audio() -> bytes:
     """One silent sample at 8 kHz."""
     # History and weights, which predict -1 to balance the smallest difference, then a slice
@@ -455,7 +458,7 @@ def quite_ok_audio() -> bytes:
     return b"qoaf" + pack(">IIHH", 1, 1 << 24 | 8000, 1, 8 + len(data)) + data
 
 
-@fixture("audio/sample.wv", opens=command("wvunpack", "-v", "-q", "{}", quiet=True))
+@fixture("audio/wavpack.wv", opens=command("wvunpack", "-v", "-q", "{}", quiet=True))
 def wavpack() -> bytes:
     """One silent sample of 16 bits at 8 kHz."""
     # Kinds and sizes in words: decorrelation terms, weights and samples, entropy variables
@@ -481,24 +484,27 @@ def audio_entry(kind: bytes, *boxes: bytes) -> bytes:
     return box(kind, entry, elementary_stream(0x40, 5, setup), *boxes)
 
 
-# Brands of the MPEG-4 files, by extension
+# Brands of the MPEG-4 files
 BRANDS = {
-    "m4a": b"M4A ",
-    "m4b": b"M4B ",
-    "f4a": b"F4A ",
-    "f4b": b"F4B ",
-    "mp4": b"mp42",
+    "apple_itunes_audio.m4a": b"M4A ",
+    "apple_itunes_audiobook.m4b": b"M4B ",
+    "flash_mp4_audio.f4a": b"F4A ",
+    "flash_mp4_audiobook.f4b": b"F4B ",
+    "mpeg4_part14_audio.mp4": b"mp42",
 }
 
-for extension, brand in BRANDS.items():
+for name, brand in BRANDS.items():
 
-    @fixture(f"audio/sample.{extension}", opens=decoded(1000))
+    @fixture(f"audio/{name}", opens=decoded(1000))
     def mpeg4_audio(brand: bytes = brand) -> bytes:
         """A silent frame of AAC at 8 kHz, whose first 1000 samples last 1/8 second."""
         return movie([brand, b"isom"], b"soun", audio_entry(b"mp4a"), SILENT_AAC, rate=8)
 
 
-@fixture("audio/sample.m4p", incomplete="the keys of FairPlay, which only Apple can make")
+@fixture(
+    "audio/apple_itunes_protected_audio.m4p",
+    incomplete="the keys of FairPlay, which only Apple can make",
+)
 def apple_itunes_protected_audio() -> bytes:
     """A silent frame of AAC at 8 kHz, which is too short to be encrypted."""
     # User, key, initialization vector
@@ -509,7 +515,7 @@ def apple_itunes_protected_audio() -> bytes:
     return movie([b"M4P ", b"isom"], b"soun", entry, SILENT_AAC, rate=8)
 
 
-@fixture("audio/sample.mka", opens=decoded(1))
+@fixture("audio/matroska_audio.mka", opens=decoded(1))
 def matroska_audio() -> bytes:
     """One silent sample of 8 bits at 8 kHz."""
     # Samples per second, bits per sample
@@ -522,7 +528,7 @@ def matroska_audio() -> bytes:
 COMMENTS = pack("<I", len(CREATOR)) + CREATOR.encode() + zeros(4)
 
 
-@fixture("audio/sample.oga", opens=command("flac", "--test", "--silent", "--ogg", "{}"))
+@fixture("audio/ogg_flac.oga", opens=command("flac", "--test", "--silent", "--ogg", "{}"))
 def ogg_flac() -> bytes:
     """Sixteen silent samples."""
     # Version of the mapping, number of metadata packets that follow
@@ -532,7 +538,7 @@ def ogg_flac() -> bytes:
     return ogg([head, comments, flac_frame()], position=FLAC_SAMPLES)
 
 
-@fixture("audio/sample.opus", opens=decoded(960))
+@fixture("audio/ogg_opus.opus", opens=decoded(960))
 def ogg_opus() -> bytes:
     """A silent packet of 20 ms."""
     # Version, channels, samples to skip, original rate, gain, mapping
@@ -540,7 +546,7 @@ def ogg_opus() -> bytes:
     return ogg([head, b"OpusTags" + COMMENTS, b"\xf8\xff\xfe"], position=960)
 
 
-@fixture("audio/sample.spx", opens=decoded(160))
+@fixture("audio/ogg_speex.spx", opens=decoded(160))
 def ogg_speex() -> bytes:
     """A frame of 20 ms at 8 kHz without any transmission."""
     # Version, size of the header, rate, mode (narrow band) and its version, channels, bit rate
@@ -552,7 +558,7 @@ def ogg_speex() -> bytes:
     return ogg([head, COMMENTS, bits((0, 1), (0, 4), (3, 3))], position=160)
 
 
-@fixture("audio/sample.ogg", opens=decoded(32))
+@fixture("audio/ogg_vorbis.ogg", opens=decoded(32))
 def ogg_vorbis() -> bytes:
     """Two silent blocks at 8 kHz, which overlap to give 32 samples."""
     # Version, channels, samples per second, bit rates, sizes of the blocks (64), end
@@ -575,7 +581,7 @@ def ogg_vorbis() -> bytes:
     return ogg([*packets, b"\0", b"\0"], position=32)
 
 
-@fixture("audio/sample.qcp", opens=decoded(160, silent=False))
+@fixture("audio/qualcomm_purevoice.qcp", opens=decoded(160, silent=False))
 def qualcomm_purevoice() -> bytes:
     """A frame of 20 ms in QCELP, at the lowest bit rate, which is a faint noise."""
     codec = guid("5e7f6d41-b115-11d0-ba91-00805fb4b97e")
@@ -599,14 +605,14 @@ def realaudio_header(size: int) -> bytes:
     return b".ra\xfd" + pack(">HH", 3, len(header)) + header
 
 
-@fixture("audio/sample1.ra", opens=decoded(8000))
+@fixture("audio/realaudio_1.ra", opens=decoded(8000))
 def realaudio() -> bytes:
     """A silent second in the format of RealAudio 1.0, as FFmpeg reads whole seconds."""
     data = zeros(1000)
     return realaudio_header(len(data)) + data
 
 
-@fixture("audio/sample2.ra", opens=decoded(160))
+@fixture("audio/realaudio_2.ra", opens=decoded(160))
 def realaudio_in_realmedia() -> bytes:
     """A silent frame of 20 ms, in the RealMedia format that replaced the previous one."""
 
@@ -632,7 +638,7 @@ def realaudio_in_realmedia() -> bytes:
     return file + chunk(b"DATA", pack(">II", 1, 0) + packet)
 
 
-@fixture("audio/sample.wma", opens=decoded(512))
+@fixture("audio/windows_media_audio.wma", opens=decoded(512))
 def windows_media_audio() -> bytes:
     """Two blocks at 8 kHz in version 2 of the codec, which overlap to give 512 silent samples."""
 
@@ -683,7 +689,7 @@ def windows_media_audio() -> bytes:
 
 
 @fixture(
-    "audio/sample.mid",
+    "audio/musical_instrument_digital_interface.mid",
     opens=python(
         "import mido; print(mido.MidiFile(path).tracks)",
         "mido",
@@ -715,19 +721,19 @@ def module(channels: int, identifier: bytes) -> bytes:
     return NAME.ljust(20, b"\0") + song + pattern + sound
 
 
-@fixture("audio/sample1.mod", opens=played)
+@fixture("audio/ultimate_soundtracker_module_1.mod", opens=played)
 def ultimate_soundtracker_module() -> bytes:
     """A pattern of four channels, for ProTracker."""
     return module(4, b"M.K.")
 
 
-@fixture("audio/sample2.mod", opens=played)
+@fixture("audio/ultimate_soundtracker_module_2.mod", opens=played)
 def ultimate_soundtracker_module_8_channels() -> bytes:
     """A pattern of eight channels, for FastTracker."""
     return module(8, b"8CHN")
 
 
-@fixture("audio/sample.s3m", opens=played)
+@fixture("audio/scream_tracker3_module.s3m", opens=played)
 def scream_tracker3_module() -> bytes:
     """A pattern of one channel that ends with a note."""
     sound = b"\xc0" * 16
@@ -748,7 +754,7 @@ def scream_tracker3_module() -> bytes:
     return b"".join(align(part, 16) for part in (header, sample, pattern)) + sound
 
 
-@fixture("audio/sample.xm", opens=played)
+@fixture("audio/fasttracker2_extended_module.xm", opens=played)
 def fasttracker2_extended_module() -> bytes:
     """A pattern of two channels that ends with a note."""
     name = NAME.ljust(22, b"\0")
@@ -769,7 +775,7 @@ def fasttracker2_extended_module() -> bytes:
     return header + pattern + instrument + sound
 
 
-@fixture("audio/sample.it", opens=played)
+@fixture("audio/impulse_tracker_module.it", opens=played)
 def impulse_tracker_module() -> bytes:
     """A pattern that ends with a note."""
     name = NAME.ljust(26, b"\0")
@@ -797,7 +803,7 @@ def impulse_tracker_module() -> bytes:
 
 
 @fixture(
-    "audio/sample.sf2",
+    "audio/soundfont2.sf2",
     opens=python(
         "from sf2utils.sf2parse import Sf2File; bank = Sf2File(open(path, 'rb'));"
         "print(bank.presets[0].bags[0].instrument.bags[0].sample)",

@@ -95,20 +95,20 @@ def raw_video(*settings: bytes) -> bytes:
     return matroska(b"matroska", track + element("E0", *settings, size), zeros(4))
 
 
-@fixture("video/sample.mkv", opens=decoded("matroska", "rawvideo|2|2|1"))
+@fixture("video/matroska_video.mkv", opens=decoded("matroska", "rawvideo|2|2|1"))
 def matroska_video() -> bytes:
     """One raw picture of 2 by 2 pixels."""
     return raw_video()
 
 
-@fixture("video/sample.mk3d", opens=decoded("matroska", "rawvideo|2|2|1"))
+@fixture("video/matroska3d_video.mk3d", opens=decoded("matroska", "rawvideo|2|2|1"))
 def matroska3d_video() -> bytes:
     """One raw picture of 2 by 2 pixels, whose halves are for the left eye and the right one."""
     # Layout (side by side)
     return raw_video(element("53B8", b"\1"))
 
 
-@fixture("video/sample.mp4", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/mpeg4_part14_video.mp4", opens=decoded("mov", "png|1|1|1"))
 def mpeg4_part14_video() -> bytes:
     """One picture of one pixel, encoded as PNG."""
     entry = visual_entry(b"mp4v", elementary_stream(0x6D, 4))
@@ -120,7 +120,7 @@ def chunks(kind: bytes, *content: bytes) -> bytes:
     return riff_chunk(b"LIST", kind + b"".join(content))
 
 
-@fixture("video/sample.avi", opens=decoded("avi", "rawvideo|1|1|1"))
+@fixture("video/audio_video_interleave.avi", opens=decoded("avi", "rawvideo|1|1|1"))
 def audio_video_interleave() -> bytes:
     """One raw picture of one pixel."""
     picture = zeros(4)
@@ -142,7 +142,7 @@ def audio_video_interleave() -> bytes:
     )
 
 
-@fixture("video/sample.amv", opens=decoded("avi", "amv|16|16|1", "adpcm_ima_amv|1"))
+@fixture("video/actions_media_video.amv", opens=decoded("avi", "amv|16|16|1", "adpcm_ima_amv|1"))
 def actions_media_video() -> bytes:
     """One gray picture of 16 by 16 pixels, and 1/30 second of silence.
 
@@ -200,19 +200,19 @@ def flic(kind: int, width: int, height: int, speed: int) -> bytes:
     return header.ljust(128, b"\0") + frames
 
 
-@fixture("video/sample.fli", opens=decoded("flic", "flic|320|200|2"))
+@fixture("video/autodesk_animator.fli", opens=decoded("flic", "flic|320|200|2"))
 def autodesk_animator() -> bytes:
     """One black picture of 320 by 200 pixels, the only size that this format allows."""
     return flic(0xAF11, 320, 200, 70)
 
 
-@fixture("video/sample.flc", opens=decoded("flic", "flic|1|1|2"))
+@fixture("video/autodesk_animator_pro.flc", opens=decoded("flic", "flic|1|1|2"))
 def autodesk_animator_pro() -> bytes:
     """One black picture of one pixel."""
     return flic(0xAF12, 1, 1, 1000)
 
 
-@fixture("video/sample.flv", opens=decoded("flv", "flashsv|1|1|1"))
+@fixture("video/flash_video.flv", opens=decoded("flv", "flashsv|1|1|1"))
 def flash_video() -> bytes:
     """One picture of one pixel, encoded as screen video, after the metadata."""
 
@@ -243,7 +243,7 @@ def table(values: dict[bytes, bytes]) -> bytes:
     return pack(">III", 0, len(values), 0) + entries
 
 
-@fixture("video/sample1.sgi", opens=decoded("mv", "rawvideo|1|1|1"))
+@fixture("video/silicon_graphics_movie_1.sgi", opens=decoded("mv", "rawvideo|1|1|1"))
 def silicon_graphics_movie() -> bytes:
     """One raw picture of one pixel, in version 3 of the format."""
     header = b"MOVI" + pack(">II", 3, 0) + table({b"__NUM_I_TRACKS": b"1", b"__NUM_A_TRACKS": b"0"})
@@ -261,7 +261,7 @@ def silicon_graphics_movie() -> bytes:
     return header + pack(">IIII", len(header) + 16, 4, 0, 0) + zeros(4)
 
 
-@fixture("video/sample2.sgi", opens=decoded("mv", "rawvideo|1|1|1"))
+@fixture("video/silicon_graphics_movie_2.sgi", opens=decoded("mv", "rawvideo|1|1|1"))
 def silicon_graphics_movie_2() -> bytes:
     """One raw picture of one pixel, in version 2 of the format."""
     # Version, width, height, pictures per second, no sound
@@ -273,7 +273,7 @@ def silicon_graphics_movie_2() -> bytes:
     return header + pack(">IIIII", len(header) + 20, 0, 4, 0, 0) + zeros(4)
 
 
-@fixture("video/sample.mtv", opens=decoded("mtv", "rawvideo|1|1|1", "mp3|19"))
+@fixture("video/mtv.mtv", opens=decoded("mtv", "rawvideo|1|1|1", "mp3|19"))
 def mtv() -> bytes:
     """One raw picture of one pixel, after half a second of silence.
 
@@ -321,19 +321,19 @@ def program_stream(version: int) -> bytes:
     return b"\0\0\1\xba" + pack_header + stream_packet(0xBB, system) + video + b"\0\0\1\xb9"
 
 
-@fixture("video/sample1.mpg", opens=decoded("mpeg", "mpeg1video|16|16|1"))
+@fixture("video/mpeg12_video_1.mpg", opens=decoded("mpeg", "mpeg1video|16|16|1"))
 def mpeg1_program_stream() -> bytes:
     """One gray picture of 16 by 16 pixels, in an MPEG-1 program stream."""
     return program_stream(1)
 
 
-@fixture("video/sample2.mpg", opens=decoded("mpeg", "mpeg2video|16|16|1"))
+@fixture("video/mpeg12_video_2.mpg", opens=decoded("mpeg", "mpeg2video|16|16|1"))
 def mpeg2_program_stream() -> bytes:
     """One gray picture of 16 by 16 pixels, in an MPEG-2 program stream."""
     return program_stream(2)
 
 
-@fixture("video/sample3.mpg", opens=decoded("mpegvideo", "mpeg1video|16|16|1"))
+@fixture("video/mpeg12_video_3.mpg", opens=decoded("mpegvideo", "mpeg1video|16|16|1"))
 def mpeg1_elementary_stream() -> bytes:
     """One gray picture of 16 by 16 pixels, in an MPEG-1 stream without any container."""
     return mpeg_video(1)
@@ -372,7 +372,7 @@ def transport_packets(count: int) -> list[bytes]:
 broadcast = decoded("mpegts", "1|256", *["mpeg2video|16|16|1"] * 2)
 
 
-@fixture("video/sample.ts", opens=broadcast)
+@fixture("video/mpeg2_transport_stream.ts", opens=broadcast)
 def mpeg2_transport_stream() -> bytes:
     """One gray picture of 16 by 16 pixels.
 
@@ -381,7 +381,7 @@ def mpeg2_transport_stream() -> bytes:
     return b"".join(transport_packets(16))
 
 
-@fixture("video/sample.m2ts", opens=broadcast)
+@fixture("video/bdav_mpeg2_transport_stream.m2ts", opens=broadcast)
 def bdav_mpeg2_transport_stream() -> bytes:
     """One gray picture of 16 by 16 pixels.
 
@@ -393,7 +393,7 @@ def bdav_mpeg2_transport_stream() -> bytes:
     )
 
 
-@fixture("video/sample.webm", opens=decoded("matroska", "vp8|1|1|1"))
+@fixture("video/webm.webm", opens=decoded("matroska", "vp8|1|1|1"))
 def webm() -> bytes:
     """One gray picture of one pixel, encoded with VP8."""
     # Null bytes stand for null values and for the first choice of each decision: all the settings,
@@ -408,7 +408,7 @@ def webm() -> bytes:
     return matroska(b"webm", track, picture)
 
 
-@fixture("video/sample.ogm", opens=decoded("ogg", "mpeg4|16|16|1"))
+@fixture("video/ogg_media.ogm", opens=decoded("ogg", "mpeg4|16|16|1"))
 def ogg_media() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-4 Visual."""
     # Type of packet (header), type of stream, codec, size of the header, duration of a picture
@@ -430,37 +430,40 @@ def visual_movie(*brands: bytes) -> bytes:
 visual = decoded("mov", "mpeg4|16|16|1")
 
 
-@fixture("video/sample.m4v", opens=visual)
+@fixture("video/apple_itunes_video.m4v", opens=visual)
 def apple_itunes_video() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-4 Visual."""
     return visual_movie(b"M4V ", b"mp42", b"isom")
 
 
-@fixture("video/sample.mqv", opens=visual)
+@fixture("video/sony_movie.mqv", opens=visual)
 def sony_movie() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-4 Visual."""
     return visual_movie(b"mqt ", b"qt  ")
 
 
-@fixture("video/sample.3gp", opens=visual)
+@fixture("video/third_generation_partnership_project.3gp", opens=visual)
 def third_generation_partnership_project() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-4 Visual."""
     return visual_movie(b"3gp5", b"3gp4", b"isom")
 
 
-@fixture("video/sample.3g2", opens=visual)
+@fixture("video/third_generation_partnership_project2.3g2", opens=visual)
 def third_generation_partnership_project2() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-4 Visual."""
     return visual_movie(b"3g2a", b"isom")
 
 
-@fixture("video/sample.f4v", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/flash_mp4_video.f4v", opens=decoded("mov", "png|1|1|1"))
 def flash_mp4_video() -> bytes:
     """One picture of one pixel, encoded as PNG."""
     return movie([b"f4v ", b"isom", b"mp42"], b"vide", visual_entry(b"png "), png())
 
 
-@fixture("video/sample.f4p", incomplete="the key, which an Adobe Access server must give")
+@fixture(
+    "video/flash_mp4_protected_video.f4p",
+    incomplete="the key, which an Adobe Access server must give",
+)
 def flash_mp4_protected_video() -> bytes:
     """One picture of one pixel, encoded as PNG and encrypted."""
 
@@ -526,14 +529,14 @@ def quicktime(start: bytes, data_first: bool = False) -> bytes:
     return start + movie_atom(len(start) + len(movie_atom(0)) + 8) + data
 
 
-@fixture("video/sample1.mov", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/apple_quicktime_1.mov", opens=decoded("mov", "png|1|1|1"))
 def apple_quicktime() -> bytes:
     """One picture of one pixel, encoded as PNG."""
     # The version of the format is its year and its month
     return quicktime(box(b"ftyp", b"qt  ", pack(">I", 0x20160900), b"qt  "))
 
 
-@fixture("video/sample2.mov", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/apple_quicktime_2.mov", opens=decoded("mov", "png|1|1|1"))
 def apple_quicktime_with_preview() -> bytes:
     """One picture of one pixel, encoded as PNG, after a black pixel that shows the movie."""
     # Date since 1904, version, first atom that holds a picture
@@ -544,19 +547,19 @@ def apple_quicktime_with_preview() -> bytes:
     return quicktime(preview + box(b"PICT", pack(">H", 10 + len(commands)) + frame + commands))
 
 
-@fixture("video/sample3.mov", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/apple_quicktime_3.mov", opens=decoded("mov", "png|1|1|1"))
 def apple_quicktime_without_brand() -> bytes:
     """One picture of one pixel, encoded as PNG, as before the format had a list of brands."""
     return quicktime(b"")
 
 
-@fixture("video/sample4.mov", opens=decoded("mov", "png|1|1|1"))
+@fixture("video/apple_quicktime_4.mov", opens=decoded("mov", "png|1|1|1"))
 def apple_quicktime_with_data_first() -> bytes:
     """One picture of one pixel, encoded as PNG, before its description, as cameras do."""
     return quicktime(b"", data_first=True)
 
 
-@fixture("video/sample.mj2", opens=decoded("mov", "jpeg2000|1|1|1"))
+@fixture("video/jpeg2000_part3.mj2", opens=decoded("mov", "jpeg2000|1|1|1"))
 def jpeg2000_part3() -> bytes:
     """One gray picture of one pixel, encoded with JPEG 2000."""
 
@@ -589,7 +592,7 @@ def jpeg2000_part3() -> bytes:
     return signature + content[:at] + pack(">I", offset) + content[at + 4 :]
 
 
-@fixture("video/sample.ogv", opens=decoded("ogg", "theora|32|16|1"))
+@fixture("video/ogg_theora.ogv", opens=decoded("ogg", "theora|32|16|1"))
 def ogg_theora() -> bytes:
     """One gray picture of 32 by 16 pixels, with the smallest tables that can describe it."""
     # Version, size in macroblocks and then in pixels, position, pictures per second, square pixels,
@@ -668,7 +671,7 @@ def bitmap_header(codec: bytes, extra: bytes = b"") -> bytes:
     return pack("<IiiHH4sIiiII", 40 + len(extra), 16, 16, 1, 24, codec, 768, 0, 0, 0, 0) + extra
 
 
-@fixture("video/sample.wmv", opens=decoded("asf", "wmv3|16|16|1"))
+@fixture("video/windows_media_video.wmv", opens=decoded("asf", "wmv3|16|16|1"))
 def windows_media_video() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with Windows Media Video 9."""
     # Simple profile without any option, reserved bits
@@ -698,7 +701,9 @@ def mpeg2_video_info() -> bytes:
     return video + bitmap_header(b"MPEG") + pack("<5I", 0, len(sequence), 2, 2, 0) + sequence
 
 
-@fixture("video/sample.dvr-ms", opens=decoded("asf", "mpeg2video|16|16|1"))
+@fixture(
+    "video/microsoft_digital_video_recording.dvr-ms", opens=decoded("asf", "mpeg2video|16|16|1")
+)
 def microsoft_digital_video_recording() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-2.
 
@@ -717,7 +722,7 @@ def microsoft_digital_video_recording() -> bytes:
     return asf(objects, bitmap_header(b"DVR ", mpeg2_video_info()), mpeg_video(2))
 
 
-@fixture("video/sample.wtv", opens=decoded("wtv", "mpeg2video|16|16|1"))
+@fixture("video/windows_recorded_tv_show.wtv", opens=decoded("wtv", "mpeg2video|16|16|1"))
 def windows_recorded_tv_show() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-2.
 
@@ -759,7 +764,7 @@ def windows_recorded_tv_show() -> bytes:
     return b"".join(align(data, sector) for data in (header, entry, timeline))
 
 
-@fixture("video/sample.rv", opens=decoded("rm", "rv10|16|16|1"))
+@fixture("video/realvideo.rv", opens=decoded("rm", "rv10|16|16|1"))
 def realvideo() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with RealVideo 1.0."""
 
@@ -802,7 +807,7 @@ def realvideo() -> bytes:
     return header(len(header(0))) + chunk(b"DATA", pack(">II", 1, 0), packet)
 
 
-@fixture("video/sample.mxf", opens=decoded("mxf", "mpeg2video|16|16|1"))
+@fixture("video/material_exchange_format.mxf", opens=decoded("mxf", "mpeg2video|16|16|1"))
 def material_exchange_format() -> bytes:
     """One gray picture of 16 by 16 pixels, encoded with MPEG-2, in the operational pattern 1a."""
 

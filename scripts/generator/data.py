@@ -37,7 +37,7 @@ from registry import Reader, fixture
 
 # A program that identifies files must find nothing in this one
 @fixture(
-    "other/sample.bin",
+    "other/arbitrary_binary_data.bin",
     opens=command("file", "--mime", "{}", output="application/octet-stream; charset=binary"),
 )
 def arbitrary_binary_data() -> bytes:
@@ -45,14 +45,14 @@ def arbitrary_binary_data() -> bytes:
     return bytes.fromhex("0001020380818283fcfdfeff")
 
 
-@fixture("other/sample.empty", opens=command("cmp", "{}", "/dev/null"))
+@fixture("other/empty.empty", opens=command("cmp", "{}", "/dev/null"))
 def empty() -> bytes:
     """Nothing."""
     return b""
 
 
 @fixture(
-    "other/sample.cfb",
+    "other/compound_file_binary.cfb",
     opens=python(
         "import olefile; file = olefile.OleFileIO(path, raise_defects=olefile.DEFECT_UNSURE);"
         "print(file.openstream('Fixture').read())",
@@ -86,7 +86,7 @@ print(schema.loads(data).dump())
 )
 
 
-@fixture("other/sample.ebml", opens=ebml_text)
+@fixture("other/extensible_binary_meta_language.ebml", opens=ebml_text)
 def extensible_binary_meta_language() -> bytes:
     """A text in a document of a kind of our own."""
     versions = element("4286", b"\1") + element("42F7", b"\1")
@@ -99,7 +99,7 @@ def extensible_binary_meta_language() -> bytes:
 
 
 @fixture(
-    "other/sample.avro",
+    "other/apache_avro.avro",
     opens=python(
         "from avro import datafile, io;"
         "print(list(datafile.DataFileReader(open(path, 'rb'), io.DatumReader())))",
@@ -156,7 +156,7 @@ def flat_table(*fields: bytes | list[bytes] | None) -> bytes:
 
 
 @fixture(
-    "other/sample.arrow",
+    "other/apache_arrow_columnar.arrow",
     opens=python(
         "from pyarrow import feather; table = feather.read_table(path);"
         "table.validate(full=True); print(table.to_pylist())",
@@ -228,7 +228,7 @@ def i64(value: int) -> Thrift:
 
 
 @fixture(
-    "other/sample.parquet",
+    "other/apache_parquet.parquet",
     opens=python(
         "import fastparquet; file = fastparquet.ParquetFile(path, verify=True);"
         "print(file.to_pandas().to_dict('records'))",
@@ -263,7 +263,7 @@ def apache_parquet() -> bytes:
 
 
 @fixture(
-    "other/sample.arsc",
+    "other/android_resource_storage_container.arsc",
     opens=python(
         "from androguard.core.axml import ARSCParser; file = ARSCParser(open(path, 'rb').read());"
         "print(file.get_string_resources('fixture').decode())",
@@ -316,7 +316,7 @@ def dicom(elements: dict[str, str | int | bytes]) -> bytes:
 
 
 @fixture(
-    "other/sample.dcm",
+    "other/digital_imaging_and_communications_in_medicine.dcm",
     opens=python(
         "import pydicom; pydicom.config.settings.reading_validation_mode = pydicom.config.RAISE;"
         "image = pydicom.dcmread(path); print(image.PatientName, image.pixel_array)",
@@ -351,7 +351,7 @@ def digital_imaging_and_communications_in_medicine() -> bytes:
 
 
 @fixture(
-    "other/sample.fits",
+    "other/flexible_image_transport_system.fits",
     opens=python(
         "from astropy.io import fits; file = fits.open(path); file.verify('exception');"
         "print(file[0].header['OBJECT'])",
@@ -372,7 +372,7 @@ def flexible_image_transport_system() -> bytes:
 
 
 @fixture(
-    "other/sample.icc",
+    "other/icc_profile.icc",
     opens=python(
         "from PIL import Image, ImageCms as cms; profile = cms.getOpenProfile(path);"
         "transform = cms.buildTransform(profile, cms.createProfile('sRGB'), 'L', 'RGB');"
@@ -425,7 +425,7 @@ def gettext_machine_object(order: str) -> bytes:
 
 for index, order in enumerate("<>", 1):
     fixture(
-        f"other/sample{index}.mo",
+        f"other/gettext_machine_object_{index}.mo",
         opens=command("msgunfmt", "{}", output='msgstr "Bonjour"', quiet=True),
     )(partial(gettext_machine_object, order))
 
@@ -442,7 +442,7 @@ def probe(output: str) -> Reader:
     return command("ffprobe", "-v", "error", *options, "{}", output=output, quiet=True)
 
 
-@fixture("other/sample.asf", opens=probe("T.E.X.T...H.e.l."))
+@fixture("other/advanced_systems_format.asf", opens=probe("T.E.X.T...H.e.l."))
 def advanced_systems_format() -> bytes:
     """A stream of commands, which gives a text to show."""
 
@@ -480,7 +480,9 @@ def advanced_systems_format() -> bytes:
     return header + packets
 
 
-@fixture("other/sample1.mp4", opens=probe("Hello\n\n[/PACKET]\n[FORMAT]\nTAG:major_brand=isom"))
+@fixture(
+    "other/mpeg4_part14_1.mp4", opens=probe("Hello\n\n[/PACKET]\n[FORMAT]\nTAG:major_brand=isom")
+)
 def mpeg4_part14() -> bytes:
     """A track of metadata, with a text."""
     # Reference of the data, no encoding, media type
@@ -489,7 +491,9 @@ def mpeg4_part14() -> bytes:
     return movie([b"isom"], b"sbtl", entry, b"Hello").replace(b"sbtl", b"meta")
 
 
-@fixture("other/sample2.mp4", opens=probe("Hello\n\n[/PACKET]\n[FORMAT]\nTAG:major_brand=cmfc"))
+@fixture(
+    "other/mpeg4_part14_2.mp4", opens=probe("Hello\n\n[/PACKET]\n[FORMAT]\nTAG:major_brand=cmfc")
+)
 def common_media_application_format() -> bytes:
     """A track of metadata too, made of a header without samples, then of a fragment with one."""
     data = b"Hello"
@@ -525,7 +529,7 @@ def common_media_application_format() -> bytes:
     return file_type + box(b"moov", header) + content
 
 
-@fixture("other/sample.rm", opens=probe("Hello"))
+@fixture("other/realmedia.rm", opens=probe("Hello"))
 def realmedia() -> bytes:
     """A stream of texts."""
 
@@ -553,7 +557,7 @@ def realmedia() -> bytes:
 
 
 @fixture(
-    "other/sample.ogx",
+    "other/ogg_multiplexed_media.ogx",
     opens=command(
         *("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", "{}", "-f", "null", "-"), quiet=True
     ),
@@ -603,7 +607,7 @@ def small_web_format(signature: bytes, version: int) -> bytes:
 # The compressions with zlib and LZMA came with versions 6 and 13
 for index, (signature, version) in enumerate({b"FWS": 5, b"CWS": 6, b"ZWS": 13}.items(), 1):
     fixture(
-        f"other/sample{index}.swf",
+        f"other/small_web_format_{index}.swf",
         opens=command("ffdec", "-swf2xml", "{}", "/dev/stdout", output="ShowFrameTag"),
     )(partial(small_web_format, signature, version))
 
@@ -614,7 +618,7 @@ def fla_convert(output: str, quiet: bool = False) -> Reader:
     return command("fla_convert", "convert", *options, output=output, quiet=quiet)
 
 
-@fixture("other/sample1.fla", opens=fla_convert("OK (CS6", quiet=True))
+@fixture("other/flash_cs5_project.fla", opens=fla_convert("OK (CS6", quiet=True))
 def flash_cs5_project() -> bytes:
     """A blank stage of 20 by 20 pixels, as XML."""
     frame = '<DOMFrame index="0"><elements/></DOMFrame>'
@@ -653,7 +657,7 @@ NOWHERE = pack("<ii", -(1 << 31), -(1 << 31))
 
 
 # The report of the converter would begin with the errors, before the missing color of the layer
-@fixture("other/sample2.fla", opens=fla_convert("backup.\n\nLAYER_COLOR"))
+@fixture("other/flash_project_1.fla", opens=fla_convert("backup.\n\nLAYER_COLOR"))
 def flash_project() -> bytes:
     """A blank stage, for Flash 2."""
 
@@ -769,8 +773,8 @@ programs = {
     "08fcfece-b230-461b-9f84-d72f31db07ae": 11,
     "00000000-0000-0000-0000-000000000000": 10,
 }
-for index, (class_id, program) in enumerate(programs.items(), 3):
-    fixture(f"other/sample{index}.fla", opens=fla_convert("backup.\n\nEXPORT_SCOPE"))(
+for index, (class_id, program) in enumerate(programs.items(), 2):
+    fixture(f"other/flash_project_{index}.fla", opens=fla_convert("backup.\n\nEXPORT_SCOPE"))(
         partial(flash_cs4_project, program, class_id)
     )
 
@@ -832,10 +836,12 @@ received = python(
 )
 
 for index, order in enumerate("<>", 1):
-    fixture(f"other/sample{index}.pcapng", opens=received)(partial(next_generation_capture, order))
+    fixture(f"other/pcap_next_generation_dump_{index}.pcapng", opens=received)(
+        partial(next_generation_capture, order)
+    )
     # Microseconds, then nanoseconds
     for number, magic in enumerate((0xA1B2C3D4, 0xA1B23C4D)):
-        path = f"other/sample{index + 2 * number}.pcap"
+        path = f"other/pcap_dump_{index + 2 * number}.pcap"
         fixture(path, opens=received)(partial(capture, order, magic))
 
 
@@ -875,7 +881,7 @@ decrypted = python(
 )
 
 
-@fixture("other/sample1.age", opens=decrypted)
+@fixture("other/age_encryption_1.age", opens=decrypted)
 def age_encryption() -> bytes:
     """A text encrypted with the passphrase `test`."""
     # A real file draws these values at random
@@ -898,7 +904,7 @@ def age_encryption() -> bytes:
     return header + b" " + signature + b"\n" + nonce + data
 
 
-@fixture("other/sample2.age", opens=decrypted)
+@fixture("other/age_encryption_2.age", opens=decrypted)
 def armored_age_encryption() -> bytes:
     """The same file as text."""
     return armor("AGE ENCRYPTED FILE", *rows(age_encryption()))
@@ -922,16 +928,16 @@ def java_keystore(signature: int) -> bytes:
 # The second kind came with the cryptography extension of Java
 for index, (kind, signature) in enumerate({"JKS": 0xFEEDFEED, "JCEKS": 0xCECECECE}.items(), 1):
     options = ("-list", "-v", "-storetype", kind, "-storepass", "test", "-keystore", "{}")
-    fixture(f"other/sample{index}.jks", opens=command("keytool", *options, output="CN=Fixture"))(
-        partial(java_keystore, signature)
-    )
+    fixture(
+        f"other/java_keystore_{index}.jks", opens=command("keytool", *options, output="CN=Fixture")
+    )(partial(java_keystore, signature))
 
 
 # Documents
 
 
 @fixture(
-    "other/sample.mso",
+    "other/activemime.mso",
     opens=python(
         "import olefile; from oletools import olevba;"
         "file = olefile.OleFileIO(olevba.mso_file_extract(open(path, 'rb').read()));"
@@ -950,7 +956,7 @@ def activemime() -> bytes:
     return header + pack("<IIIII", 4, 4, 0, 2, len(content)) + data
 
 
-@fixture("other/sample.chm", opens=seven_zip("index.htm"))
+@fixture("other/microsoft_compiled_html_help.chm", opens=seven_zip("index.htm"))
 def microsoft_compiled_html_help() -> bytes:
     """A page, without compression."""
 
@@ -1088,7 +1094,7 @@ planned = python(
 )
 
 
-@fixture("other/sample1.mpp", opens=planned)
+@fixture("other/microsoft_project_plan_1.mpp", opens=planned)
 def microsoft_project_plan() -> bytes:
     """A task of one day, for Project 2010. The tables of a project need some forty streams.
 
@@ -1131,7 +1137,7 @@ def microsoft_project_plan() -> bytes:
     )
 
 
-@fixture("other/sample2.mpp", opens=planned)
+@fixture("other/microsoft_project_plan_2.mpp", opens=planned)
 def microsoft_project_98_plan() -> bytes:
     """The same task, for Project 98, whose tables need some twenty streams."""
     start, finish, never = project_moment(8), project_moment(17), b"\xff" * 4
@@ -1186,7 +1192,7 @@ def microsoft_project_98_plan() -> bytes:
 
 
 @fixture(
-    "other/sample.wpm",
+    "other/wordperfect_macro.wpm",
     unconfirmed="its only free reader, Old File Viewer, is a web page, where it did open",
 )
 def wordperfect_macro() -> bytes:
@@ -1214,7 +1220,7 @@ for index, arguments in enumerate(
     (("score.musicxml", "application/vnd.recordare.musicxml"), ("score.xml",)), 1
 ):
     fixture(
-        f"other/sample{index}.mxl",
+        f"other/musicxml_zip_{index}.mxl",
         opens=python(
             "import verovio, zipfile; assert not zipfile.ZipFile(path).testzip();"
             "tool = verovio.toolkit(); tool.loadFile(path); print(tool.getMEI())",
@@ -1285,7 +1291,7 @@ def mail_table(tags: str, rows: dict[int, dict[int, int | bytes]]) -> bytes:
 
 
 @fixture(
-    "other/sample.pst",
+    "other/personal_storage_table.pst",
     opens=python(
         "import pypff; file = pypff.file(); file.open(path); root = file.get_root_folder();"
         "mailbox = root.get_sub_folder(0);"

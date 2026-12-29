@@ -12,7 +12,7 @@ def math_export(program: str, *options: str) -> Reader:
     """Returns a reader that has an office suite convert a formula to MathML."""
     profile = "-env:UserInstallation=file://{directory}"
     conversion = ["--headless", *options, "--convert-to", "mml", "{}"]
-    return exported(program, profile, *conversion, output="sample.mml", text="a over b")
+    return exported(program, profile, *conversion, output="{stem}.mml", text="a over b")
 
 
 def formula(annotation: str = "") -> str:
@@ -23,13 +23,13 @@ def formula(annotation: str = "") -> str:
     return f'<math xmlns="http://www.w3.org/1998/Math/MathML">{content}</math>'
 
 
-@fixture("formula/sample1.mathml", opens=fraction)
+@fixture("formula/mathematical_markup_language_1.mathml", opens=fraction)
 def mathematical_markup_language() -> bytes:
     """A fraction, without XML declaration."""
     return formula().encode()
 
 
-@fixture("formula/sample2.mathml", opens=fraction)
+@fixture("formula/mathematical_markup_language_2.mathml", opens=fraction)
 def mathematical_markup_language2() -> bytes:
     """A fraction, with an XML declaration and the document type of MathML 2."""
     url = "http://www.w3.org/Math/DTD/mathml2/mathml2.dtd"
@@ -66,27 +66,29 @@ def open_document_formula(suffix: str = "") -> bytes:
     )
 
 
-@fixture("formula/sample.odf", opens=fraction)
+@fixture("formula/opendocument_formula.odf", opens=fraction)
 def opendocument_formula() -> bytes:
     """A fraction."""
     return open_document_formula()
 
 
 # LibreOffice does not know this media type, so it must be told which filter to use
-@fixture("formula/sample.otf", opens=math_export("soffice", "--infilter=math8"))
+@fixture(
+    "formula/opendocument_formula_template.otf", opens=math_export("soffice", "--infilter=math8")
+)
 def opendocument_formula_template() -> bytes:
     """A fraction."""
     return open_document_formula("-template")
 
 
-@fixture("formula/sample.sxm", opens=fraction)
+@fixture("formula/sun_xml_math.sxm", opens=fraction)
 def sun_xml_math() -> bytes:
     """A fraction."""
     return formula_package("application/vnd.sun.xml.math", "http://openoffice.org/2001/manifest")
 
 
 # The release 3.6 is the last one that has the import code of StarOffice
-@fixture("formula/sample.smf", opens=math_export("libreoffice3.6"))
+@fixture("formula/starmath.smf", opens=math_export("libreoffice3.6"))
 def starmath() -> bytes:
     """A fraction, for StarOffice 5."""
     text = b"a over b"

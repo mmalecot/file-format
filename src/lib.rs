@@ -17,7 +17,7 @@ Determines from a file:
 ```no_run
 use file_format::{FileFormat, Kind};
 
-let fmt = FileFormat::from_file("fixtures/document/sample.pdf")?;
+let fmt = FileFormat::from_file("fixtures/document/portable_document_format.pdf")?;
 assert_eq!(fmt, FileFormat::PortableDocumentFormat);
 assert_eq!(fmt.name(), "Portable Document Format");
 assert_eq!(fmt.short_name(), Some("PDF"));
@@ -306,7 +306,7 @@ impl FileFormat {
     /// ```no_run
     /// use file_format::FileFormat;
     ///
-    /// let fmt = FileFormat::from_file("fixtures/video/sample.avi")?;
+    /// let fmt = FileFormat::from_file("fixtures/video/audio_video_interleave.avi")?;
     /// assert_eq!(fmt, FileFormat::AudioVideoInterleave);
     /// # Ok::<(), std::io::Error>(())
     ///```

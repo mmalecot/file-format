@@ -180,7 +180,7 @@ def binary_manifest() -> bytes:
 
 
 @fixture(
-    "package/sample.apk",
+    "package/android_package.apk",
     opens=every(
         python(
             "from aapt2 import aapt; print(aapt.get_apk_info(path)['package_name'])",
@@ -217,7 +217,7 @@ def android_package() -> bytes:
 
 
 @fixture(
-    "package/sample.aab",
+    "package/android_app_bundle.aab",
     opens=command("bundletool", "validate", "--bundle={}", output="Feature modules"),
 )
 def android_app_bundle() -> bytes:
@@ -278,7 +278,7 @@ def java_class(parent: str, *texts: str, method: bytes = b"", attribute: bytes =
     return pack(">IHHH", 0xCAFEBABE, 0, 52, len(texts) + 5) + constants + body
 
 
-@fixture("package/sample.jar", opens=command("java", "-jar", "{}", quiet=True))
+@fixture("package/java_archive.jar", opens=command("java", "-jar", "{}", quiet=True))
 def java_archive() -> bytes:
     """A program that does nothing."""
     manifest = "Manifest-Version: 1.0\r\nMain-Class: Fixture\r\n\r\n"
@@ -302,7 +302,7 @@ def jakarta(descriptor: str, schema: str) -> Reader:
     )
 
 
-@fixture("package/sample1.war", opens=jakarta("WEB-INF/web.xml", "web-app_6_0"))
+@fixture("package/web_application_archive_1.war", opens=jakarta("WEB-INF/web.xml", "web-app_6_0"))
 def web_application_archive() -> bytes:
     """A page."""
     descriptor = (
@@ -313,7 +313,7 @@ def web_application_archive() -> bytes:
 
 
 @fixture(
-    "package/sample2.war",
+    "package/web_application_archive_2.war",
     opens=every(
         seven_zip("Fixture.class"),
         command(
@@ -340,7 +340,10 @@ def web_application_archive_without_descriptor() -> bytes:
     )
 
 
-@fixture("package/sample.ear", opens=jakarta("META-INF/application.xml", "application_10"))
+@fixture(
+    "package/enterprise_application_archive.ear",
+    opens=jakarta("META-INF/application.xml", "application_10"),
+)
 def enterprise_application_archive() -> bytes:
     """A web application."""
     web = "<web><web-uri>fixture.war</web-uri><context-root>/</context-root></web>"
@@ -359,7 +362,7 @@ EXTENSION = {"manifest_version": 3, "name": "Fixture", "version": "1.0"}
 
 
 @fixture(
-    "package/sample.crx",
+    "package/google_chrome_extension.crx",
     opens=python(
         "import json, zipfile; from crx3 import verifier; print(verifier.verify(path)[0]);"
         "json.load(zipfile.ZipFile(path).open('manifest.json'))",
@@ -378,7 +381,7 @@ def google_chrome_extension() -> bytes:
 
 
 @fixture(
-    "package/sample1.xpi",
+    "package/xpinstall_1.xpi",
     opens=every(
         command("jarsigner", "-verify", "{}", output="jar verified"),
         command("bunx", "addons-linter", "--output", "json", "{}", output='"errors":0,'),
@@ -404,7 +407,7 @@ def xpinstall() -> bytes:
 
 
 @fixture(
-    "package/sample2.xpi",
+    "package/xpinstall_2.xpi",
     opens=python(
         "from mozprofile.addons import AddonManager; print(AddonManager.addon_details(path)['id'])",
         "mozprofile",
@@ -465,7 +468,7 @@ print("verified", [reference.get("URI") for reference in references])
 
 
 @fixture(
-    "package/sample.air",
+    "package/adobe_integrated_runtime.air",
     opens=python(
         AIR_SIGNATURE,
         *("cryptography", "lxml"),
@@ -536,7 +539,10 @@ def app_package(parts: dict[str, tuple[str, bytes]], package: bytes = b"") -> by
     return open_package(content, {})
 
 
-@fixture("package/sample.appx", opens=command("makemsix", "unpack", "-p", "{}", "-d", ".", "-ss"))
+@fixture(
+    "package/windows_app_package.appx",
+    opens=command("makemsix", "unpack", "-p", "{}", "-d", ".", "-ss"),
+)
 def windows_app_package() -> bytes:
     """A page, before the signature that Windows needs to install it."""
     logos = "".join(f' Square{size}x{size}Logo="a.png"' for size in (150, 44))
@@ -561,7 +567,7 @@ def windows_app_package() -> bytes:
 
 
 @fixture(
-    "package/sample.appxbundle",
+    "package/windows_app_bundle.appxbundle",
     opens=command("makemsix", "unbundle", "-p", "{}", "-d", ".", "-ss", "-extract-all"),
 )
 def windows_app_bundle() -> bytes:
@@ -583,7 +589,7 @@ def windows_app_bundle() -> bytes:
 
 
 @fixture(
-    "package/sample.vsix",
+    "package/microsoft_visual_studio_extension.vsix",
     opens=every(
         seven_zip("extension.vsixmanifest"),
         command(
@@ -645,7 +651,7 @@ INSTALLER_TABLES: dict[str, tuple[dict[str, int], list[tuple[str | int, ...]]]] 
 
 
 @fixture(
-    "package/sample.msi",
+    "package/microsoft_software_installer.msi",
     opens=python(
         "from pathlib import Path; from pymsi import Package; package = Package(Path(path));"
         "print(package.summary.languages(), [row['Value'] for row in package['Property']][-1])",
@@ -799,7 +805,7 @@ def silverlight_library() -> bytes:
 
 
 @fixture(
-    "package/sample.xap",
+    "package/xap.xap",
     opens=python(
         "import dnfile, zipfile; from xml.etree import ElementTree;"
         "archive = zipfile.ZipFile(path); manifest = archive.read('AppManifest.xaml');"
@@ -865,7 +871,7 @@ def squashfs(files: dict[str, tuple[int, bytes]]) -> bytes:
 
 
 @fixture(
-    "package/sample.AppImage",
+    "package/appimage.AppImage",
     opens=every(
         command("readelf", "--all", "{}", quiet=True),
         command("unsquashfs", "-offset", "192", "-cat", "{}", "AppRun", output="echo Hello"),
@@ -896,7 +902,9 @@ def appimage() -> bytes:
     )
 
 
-@fixture("package/sample.deb", opens=command("dpkg-deb", "--raw-extract", "{}", ".", quiet=True))
+@fixture(
+    "package/debian_package.deb", opens=command("dpkg-deb", "--raw-extract", "{}", ".", quiet=True)
+)
 def debian_package() -> bytes:
     """A package without files."""
 
@@ -927,7 +935,7 @@ def debian_package() -> bytes:
 
 
 @fixture(
-    "package/sample.rpm",
+    "package/red_hat_package_manager.rpm",
     opens=command(
         *("rpmkeys", "--checksig", "--nosignature", "--verbose", "{}"),
         output="Payload SHA256 digest: OK",
@@ -984,7 +992,8 @@ def red_hat_package_manager() -> bytes:
 
 
 @fixture(
-    "package/sample.nsp", incomplete="the archives of the game, which Nintendo encrypts and signs"
+    "package/nintendo_switch_package.nsp",
+    incomplete="the archives of the game, which Nintendo encrypts and signs",
 )
 def nintendo_switch_package() -> bytes:
     """The description of a game, which the tools of Nintendo put beside its archives."""
@@ -1021,7 +1030,7 @@ def ios_program() -> bytes:
 
 
 @fixture(
-    "package/sample.ipa",
+    "package/ios_app_store_package.ipa",
     opens=python(
         "import lief, plistlib, zipfile; folder = zipfile.Path(path, 'Payload/Fixture.app/');"
         "about = plistlib.loads((folder / 'Info.plist').read_bytes());"

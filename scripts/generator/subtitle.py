@@ -12,7 +12,7 @@ extracted = command(
 )
 
 
-@fixture("subtitle/sample.mks", opens=extracted)
+@fixture("subtitle/matroska_subtitles.mks", opens=extracted)
 def matroska_subtitles() -> bytes:
     """A text shown for one second."""
     # Type (subtitles), codec (text), duration of each block in nanoseconds
@@ -21,7 +21,7 @@ def matroska_subtitles() -> bytes:
     return matroska(b"matroska", track, b"Hello")
 
 
-@fixture("subtitle/sample.mp4", opens=extracted)
+@fixture("subtitle/mpeg4_part14_subtitles.mp4", opens=extracted)
 def mpeg4_part14_subtitles() -> bytes:
     """A text shown for one second, as 3GPP Timed Text."""
     # Reference of the data, flags, centered at the bottom, black background, box (whole picture)
@@ -34,7 +34,7 @@ def mpeg4_part14_subtitles() -> bytes:
 
 
 @fixture(
-    "subtitle/sample.srt",
+    "subtitle/subrip_text.srt",
     opens=python(
         "import srt; [text] = srt.parse(open(path).read()); print(text.end, text.content)",
         "srt",
@@ -59,13 +59,13 @@ TIMED_TEXT = (
 )
 
 
-@fixture("subtitle/sample1.ttml", opens=timed_text)
+@fixture("subtitle/timed_text_markup_language_1.ttml", opens=timed_text)
 def timed_text_markup_language() -> bytes:
     """A text shown for one second."""
     return TIMED_TEXT.encode()
 
 
-@fixture("subtitle/sample2.ttml", opens=timed_text)
+@fixture("subtitle/timed_text_markup_language_2.ttml", opens=timed_text)
 def timed_text_markup_language_with_declaration() -> bytes:
     """A text shown for one second, after an XML declaration."""
     return (XML + TIMED_TEXT).encode()
@@ -84,20 +84,20 @@ UNIVERSAL_SUBTITLES = (
 )
 
 
-@fixture("subtitle/sample1.usf", opens=universal)
+@fixture("subtitle/universal_subtitle_format_1.usf", opens=universal)
 def universal_subtitle_format() -> bytes:
     """A text shown for one second."""
     return UNIVERSAL_SUBTITLES.encode()
 
 
-@fixture("subtitle/sample2.usf", opens=universal)
+@fixture("subtitle/universal_subtitle_format_2.usf", opens=universal)
 def universal_subtitle_format_with_declaration() -> bytes:
     """A text shown for one second, after an XML declaration."""
     return (XML + UNIVERSAL_SUBTITLES).encode()
 
 
 @fixture(
-    "subtitle/sample.vtt",
+    "subtitle/web_video_text_tracks.vtt",
     opens=python(
         "import webvtt; [text] = webvtt.read(path); print(text.end, text.text)",
         "webvtt-py",

@@ -27,8 +27,9 @@ def document(extension: str, opens: Reader) -> Callable[[Text], Text]:
     """Registers a document without and then with the XML declaration, which is optional."""
 
     def register(make: Text) -> Text:
-        fixture(f"other/sample1.{extension}", opens=opens)(lambda: make().encode())
-        fixture(f"other/sample2.{extension}", opens=opens)(lambda: (XML + make()).encode())
+        name = f"other/{make.__name__}"
+        fixture(f"{name}_1.{extension}", opens=opens)(lambda: make().encode())
+        fixture(f"{name}_2.{extension}", opens=opens)(lambda: (XML + make()).encode())
         return make
 
     return register
@@ -63,7 +64,7 @@ def atom() -> str:
 """
 
 
-@fixture("other/sample.xml", opens=xmllint)
+@fixture("other/extensible_markup_language.xml", opens=xmllint)
 def extensible_markup_language() -> bytes:
     """An element."""
     return f"{XML}<greeting>Hello</greeting>\n".encode()
@@ -81,7 +82,7 @@ def extensible_stylesheet_language_transformations() -> str:
 
 
 @fixture(
-    "other/sample1.html",
+    "other/hypertext_markup_language_1.html",
     opens=python(
         "import html5lib; page = html5lib.HTMLParser(strict=True).parse(open(path, 'rb'));"
         "print(*page.itertext())",
@@ -106,7 +107,7 @@ def hypertext_markup_language() -> bytes:
 
 
 @fixture(
-    "other/sample2.html",
+    "other/hypertext_markup_language_2.html",
     # The validator of the W3C chooses the syntax from the extension
     opens=python(
         "import shutil; from html5validator.validator import Validator;"
@@ -155,13 +156,13 @@ def notes(order: str = "partwise") -> str:
 score = schema("https://raw.githubusercontent.com/w3c/musicxml/v4.0/schema/musicxml.xsd", "Fixture")
 
 
-@fixture("other/sample1.musicxml", opens=score)
+@fixture("other/musicxml_1.musicxml", opens=score)
 def musicxml() -> bytes:
     """A note."""
     return notes().encode()
 
 
-@fixture("other/sample2.musicxml", opens=score)
+@fixture("other/musicxml_2.musicxml", opens=score)
 def musicxml_with_document_type() -> bytes:
     """A note, after the XML declaration and the document type that most programs write."""
     system = "http://www.musicxml.org/dtds/partwise.dtd"
@@ -169,7 +170,7 @@ def musicxml_with_document_type() -> bytes:
     return f'{XML}<!DOCTYPE score-partwise PUBLIC "{public}" "{system}">\n{notes()}'.encode()
 
 
-@fixture("other/sample3.musicxml", opens=score)
+@fixture("other/musicxml_3.musicxml", opens=score)
 def musicxml_by_time() -> bytes:
     """A note, in a score whose bars hold the parts."""
     return (XML + notes("timewise")).encode()
@@ -215,19 +216,22 @@ def envelope(namespace: str, prefix: str = "soap") -> str:
 """
 
 
-@fixture("other/sample1.soap", opens=schema("http://www.w3.org/2003/05/soap-envelope/"))
+@fixture(
+    "other/simple_object_access_protocol_1.soap",
+    opens=schema("http://www.w3.org/2003/05/soap-envelope/"),
+)
 def simple_object_access_protocol_1_2() -> bytes:
     """A message for SOAP 1.2."""
     return envelope("http://www.w3.org/2003/05/soap-envelope").encode()
 
 
-@fixture("other/sample2.soap", opens=schema(SOAP_1_1))
+@fixture("other/simple_object_access_protocol_2.soap", opens=schema(SOAP_1_1))
 def simple_object_access_protocol_1_1() -> bytes:
     """A message for SOAP 1.1, after an XML declaration."""
     return (XML + envelope(SOAP_1_1)).encode()
 
 
-@fixture("other/sample3.soap", opens=schema(SOAP_1_1))
+@fixture("other/simple_object_access_protocol_3.soap", opens=schema(SOAP_1_1))
 def simple_object_access_protocol_1_1_of_java() -> bytes:
     """The same message with the prefix that Java writes."""
     return (XML + envelope(SOAP_1_1, "SOAP-ENV")).encode()
@@ -247,7 +251,7 @@ def tiled_map_xml() -> str:
     return """\
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down"\
  width="1" height="1" tilewidth="1" tileheight="1" infinite="0" nextlayerid="2" nextobjectid="1">
- <tileset firstgid="1" source="sample1.tsx"/>
+ <tileset firstgid="1" source="tiled_tileset_xml_1.tsx"/>
  <layer id="1" name="Hello" width="1" height="1">
   <data encoding="csv">1</data>
  </layer>
@@ -261,7 +265,7 @@ def tiled_map_xml() -> str:
         "import pathlib, pytiled_parser; tiles = pytiled_parser.parse_tileset(pathlib.Path(path));"
         "print(tiles.name, tiles.tile_count, tiles.image)",
         "pytiled-parser",
-        output="Fixture 1 ../image/sample.png",
+        output="Fixture 1 ../image/portable_network_graphics.png",
     ),
 )
 def tiled_tileset_xml() -> str:
@@ -269,7 +273,7 @@ def tiled_tileset_xml() -> str:
     return """\
 <tileset version="1.10" tiledversion="1.12.2" name="Fixture" tilewidth="1" tileheight="1"\
  tilecount="1" columns="1">
- <image source="../image/sample.png" width="1" height="1"/>
+ <image source="../image/portable_network_graphics.png" width="1" height="1"/>
 </tileset>
 """
 
@@ -278,7 +282,7 @@ OASIS = "https://docs.oasis-open.org/xliff"
 
 
 @fixture(
-    "other/sample1.xlf",
+    "other/xml_localization_interchange_file_format_1.xlf",
     opens=schema(f"{OASIS}/xliff-core/v2.0/os/schemas/xliff_core_2.0.xsd"),
 )
 def xml_localization_interchange_file_format_2_0() -> bytes:
@@ -294,7 +298,10 @@ def xml_localization_interchange_file_format_2_0() -> bytes:
 """
 
 
-@fixture("other/sample2.xlf", opens=schema(f"{OASIS}/v1.2/os/xliff-core-1.2-strict.xsd"))
+@fixture(
+    "other/xml_localization_interchange_file_format_2.xlf",
+    opens=schema(f"{OASIS}/v1.2/os/xliff-core-1.2-strict.xsd"),
+)
 def xml_localization_interchange_file_format_1_2() -> bytes:
     """A text to translate, for XLIFF 1.2, after an XML declaration."""
     return f"""\
@@ -334,20 +341,20 @@ def event(version: str, validate: bool) -> Reader:
     )
 
 
-@fixture("other/sample.ics", opens=event("2.0", validate=True))
+@fixture("other/icalendar.ics", opens=event("2.0", validate=True))
 def icalendar() -> bytes:
     """An event."""
     return calendar("2.0", "DTSTAMP:20260101T000000Z", "DTSTART:20260101T000000Z")
 
 
-@fixture("other/sample.vcs", opens=event("1.0", validate=False))
+@fixture("other/vcalendar.vcs", opens=event("1.0", validate=False))
 def vcalendar() -> bytes:
     """An event, for the format before iCalendar."""
     return calendar("1.0", "DTSTART:20260101T000000Z")
 
 
 @fixture(
-    "other/sample.vcf",
+    "other/vcard.vcf",
     opens=python(
         "from vcard.vcard_validator import validate_file; sys.exit(validate_file(path, True) or 0)",
         "vcard",
@@ -374,13 +381,13 @@ followed = python(
 )
 
 
-@fixture("other/sample1.json", opens=followed)
+@fixture("other/json_feed_1.json", opens=followed)
 def json_feed() -> bytes:
     """A feed on several lines."""
     return f"{json.dumps(FEED, indent=2)}\n".encode()
 
 
-@fixture("other/sample2.json", opens=followed)
+@fixture("other/json_feed_2.json", opens=followed)
 def json_feed_on_one_line() -> bytes:
     """A feed on one line, with the spaces that Python writes by default."""
     return f"{json.dumps(FEED)}\n".encode()
@@ -399,20 +406,20 @@ SOLUTION = lines(
 )
 
 
-@fixture("other/sample1.sln", opens=folders)
+@fixture("other/microsoft_visual_studio_solution_1.sln", opens=folders)
 def microsoft_visual_studio_solution() -> bytes:
     """A folder, after the byte order mark and the empty line that Visual Studio writes."""
     return b"\xef\xbb\xbf\r\n" + SOLUTION
 
 
-@fixture("other/sample2.sln", opens=folders)
+@fixture("other/microsoft_visual_studio_solution_2.sln", opens=folders)
 def microsoft_visual_studio_solution_bare() -> bytes:
     """A folder, without a byte order mark."""
     return SOLUTION
 
 
 @fixture(
-    "other/sample.wat",
+    "other/webassembly_text.wat",
     opens=python(
         "from wasmtime import Instance, Module, Store; store = Store();"
         "module = Module.from_file(store.engine, path);"
@@ -430,7 +437,7 @@ def webassembly_text() -> bytes:
 """
 
 
-@fixture("other/sample.txt", opens=command("iconv", "--from-code=UTF-8", "{}", output="Hello"))
+@fixture("other/plain_text.txt", opens=command("iconv", "--from-code=UTF-8", "{}", output="Hello"))
 def plain_text() -> bytes:
     """A word."""
     return b"Hello\n"
@@ -466,13 +473,13 @@ exit $status
 """
 
 
-@fixture("other/sample1.bat", opens=shell("wine", WINE))
+@fixture("other/ms_dos_batch_1.bat", opens=shell("wine", WINE))
 def ms_dos_batch() -> bytes:
     """A script that prints a word."""
     return lines("@echo off", "echo Hello")
 
 
-@fixture("other/sample2.bat", opens=shell("wine", WINE))
+@fixture("other/ms_dos_batch_2.bat", opens=shell("wine", WINE))
 def ms_dos_batch_capitalized() -> bytes:
     """The same script with capital letters, which the commands ignore."""
     return lines("@Echo Off", "Echo Hello")
@@ -480,15 +487,15 @@ def ms_dos_batch_capitalized() -> bytes:
 
 # First line after its mark, which names a program, and code that prints a word
 SCRIPTS = {
-    "sample.clj": ("/usr/bin/env clojure", '(println "Hello")'),
-    "sample.lua": ("/usr/bin/env lua", 'print("Hello")'),
-    "sample.pl": ("/usr/bin/env perl", 'print "Hello\\n";'),
-    "sample.py": ("/usr/bin/env python3", 'print("Hello")'),
-    "sample.rb": ("/usr/bin/env ruby", 'puts "Hello"'),
-    "sample1.sh": ("/usr/bin/env sh", "echo Hello"),
+    "clojure_script.clj": ("/usr/bin/env clojure", '(println "Hello")'),
+    "lua_script.lua": ("/usr/bin/env lua", 'print("Hello")'),
+    "perl_script.pl": ("/usr/bin/env perl", 'print "Hello\\n";'),
+    "python_script.py": ("/usr/bin/env python3", 'print("Hello")'),
+    "ruby_script.rb": ("/usr/bin/env ruby", 'puts "Hello"'),
+    "shell_script_1.sh": ("/usr/bin/env sh", "echo Hello"),
     # Autoconf writes a space before the path
-    "sample2.sh": (" /bin/sh", "echo Hello"),
-    "sample.tcl": ("/usr/bin/env tclsh", "puts Hello"),
+    "shell_script_2.sh": (" /bin/sh", "echo Hello"),
+    "tool_command_language_script.tcl": ("/usr/bin/env tclsh", "puts Hello"),
 }
 
 for name, (first, code) in SCRIPTS.items():
@@ -576,7 +583,7 @@ def signed(*content: bytes) -> bytes:
 verified = command("openssl", "verify", "-x509_strict", "-check_ss_sig", "-trusted", "{}", "{}")
 
 
-@fixture("other/sample.der", opens=verified)
+@fixture("other/der_certificate.der", opens=verified)
 def der_certificate() -> bytes:
     """A certificate that signs itself, without an end."""
 
@@ -594,7 +601,7 @@ def der_certificate() -> bytes:
     )
 
 
-@fixture("other/sample.crt", opens=verified)
+@fixture("other/pem_certificate.crt", opens=verified)
 def pem_certificate() -> bytes:
     """The same certificate as text."""
     return armor("CERTIFICATE", *rows(der_certificate()))
@@ -610,19 +617,21 @@ def request(label: str) -> bytes:
 requested = command("openssl", "req", "-verify", "-noout", "-in", "{}", output="OK")
 
 
-@fixture("other/sample1.csr", opens=requested)
+@fixture("other/pem_certificate_signing_request_1.csr", opens=requested)
 def pem_certificate_signing_request() -> bytes:
     """A request for the key below."""
     return request("CERTIFICATE REQUEST")
 
 
-@fixture("other/sample2.csr", opens=requested)
+@fixture("other/pem_certificate_signing_request_2.csr", opens=requested)
 def pem_certificate_signing_request_of_java() -> bytes:
     """The same request with the label that Java writes."""
     return request("NEW CERTIFICATE REQUEST")
 
 
-@fixture("other/sample1.key", opens=command("openssl", "pkey", "-check", "-noout", "-in", "{}"))
+@fixture(
+    "other/pem_private_key_1.key", opens=command("openssl", "pkey", "-check", "-noout", "-in", "{}")
+)
 def pem_private_key() -> bytes:
     """A private key without a password."""
     # Version, algorithm, key
@@ -638,7 +647,7 @@ SSH_KEY = prefixed(b"ssh-ed25519", PUBLIC_KEY)
 
 
 @fixture(
-    "other/sample2.key",
+    "other/pem_private_key_2.key",
     # The program refuses the private keys that other users can read
     opens=shell(
         "ssh-keygen",
@@ -657,7 +666,7 @@ def pem_private_key_of_openssh() -> bytes:
 
 
 @fixture(
-    "other/sample.pub",
+    "other/pem_public_key.pub",
     opens=command("openssl", "pkey", "-pubin", "-pubcheck", "-noout", "-in", "{}"),
 )
 def pem_public_key() -> bytes:
@@ -719,8 +728,8 @@ def sequoia(expression: str, output: str) -> Reader:
     """
     return python(
         "from pysequoia import *; from pathlib import Path; path = Path(path);"
-        "data = path.read_bytes(); text = path.with_name('sample.txt').read_bytes();"
-        "keys = lambda _: [Cert.from_file(str(path.with_name('sample3.asc')))];"
+        "data = path.read_bytes(); text = path.with_name('plain_text.txt').read_bytes();"
+        "keys = lambda _: [Cert.from_file(str(path.with_name('pgp_public_key_block.asc')))];"
         f"print({expression})",
         "pysequoia",
         output=output,
@@ -728,7 +737,8 @@ def sequoia(expression: str, output: str) -> Reader:
 
 
 @fixture(
-    "other/sample1.asc", opens=sequoia("decrypt(data, passwords=['test']).bytes", output="Hello")
+    "other/pgp_message.asc",
+    opens=sequoia("decrypt(data, passwords=['test']).bytes", output="Hello"),
 )
 def pgp_message() -> bytes:
     """A word encrypted with the password `test`."""
@@ -751,7 +761,7 @@ def pgp_message() -> bytes:
 
 
 @fixture(
-    "other/sample2.asc",
+    "other/pgp_private_key_block.asc",
     opens=sequoia("verify(sign(Tsk.from_bytes(data).signer(), text), keys).bytes", output="Hello"),
 )
 def pgp_private_key_block() -> bytes:
@@ -761,14 +771,17 @@ def pgp_private_key_block() -> bytes:
     return pgp("PRIVATE KEY BLOCK", key + OWNERSHIP)
 
 
-@fixture("other/sample3.asc", opens=sequoia("Cert.from_bytes(data).user_ids", output="Fixture"))
+@fixture(
+    "other/pgp_public_key_block.asc",
+    opens=sequoia("Cert.from_bytes(data).user_ids", output="Fixture"),
+)
 def pgp_public_key_block() -> bytes:
     """The public key of the signatures."""
     return pgp("PUBLIC KEY BLOCK", packet(6, KEY) + OWNERSHIP)
 
 
 @fixture(
-    "other/sample4.asc",
+    "other/pgp_signature.asc",
     opens=sequoia("verify(text, keys, signature=Sig.from_bytes(data)).valid_sigs", output="Valid"),
 )
 def pgp_signature() -> bytes:
@@ -776,7 +789,7 @@ def pgp_signature() -> bytes:
     return pgp("SIGNATURE", signature(0, plain_text()))
 
 
-@fixture("other/sample5.asc", opens=sequoia("verify(data, keys).bytes", output="Hello"))
+@fixture("other/pgp_signed_message.asc", opens=sequoia("verify(data, keys).bytes", output="Hello"))
 def pgp_signed_message() -> bytes:
     """A word followed by its signature."""
     message = b"-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nHello\n"

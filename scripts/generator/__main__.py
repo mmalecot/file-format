@@ -6,7 +6,7 @@ From the root of the repository, with Python 3.12 or later:
     python scripts/generator --check    compares the fixtures with what would be written
     python scripts/generator --open     opens the fixtures with independent programs
 
-Kinds or paths, such as `image` or `image/sample.png`, limit these commands to some fixtures.
+Kinds or paths, such as `image` or `rom/game_boy_rom.gb`, limit these commands to some fixtures.
 """
 
 import argparse

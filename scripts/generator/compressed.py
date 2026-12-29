@@ -27,7 +27,7 @@ def decompressed(program: str, *options: str, text: str = "Hello") -> Reader:
     return command(program, *options, "--decompress", "--stdout", "{}", output=text)
 
 
-@fixture("compressed/sample.bz", opens=command("bzip", "-d", "-c", "{}", output="Hello"))
+@fixture("compressed/bzip.bz", opens=command("bzip", "-d", "-c", "{}", output="Hello"))
 def bzip() -> bytes:
     """A text in the format that preceded bzip2, whose coder is arithmetic."""
     low, size, bits = 0, 1 << 25, 26
@@ -71,20 +71,20 @@ def bzip() -> bytes:
     return b"BZ09" + (low << -bits % 8).to_bytes((bits + 7) // 8)
 
 
-@fixture("compressed/sample1.bz2", opens=decompressed("bzip2"))
+@fixture("compressed/bzip2_1.bz2", opens=decompressed("bzip2"))
 def bzip2() -> bytes:
     """A text."""
     return bz2.compress(TEXT)
 
 
-@fixture("compressed/sample2.bz2", opens=command("bzip2", "--test", "{}"))
+@fixture("compressed/bzip2_2.bz2", opens=command("bzip2", "--test", "{}"))
 def bzip2_empty() -> bytes:
     """An empty file, which has no block."""
     return bz2.compress(b"")
 
 
 @fixture(
-    "compressed/sample.bz3",
+    "compressed/bzip3.bz3",
     opens=python("import bz3; print(bz3.open(path).read())", "bzip3", output="Hello"),
 )
 def bzip3() -> bytes:
@@ -95,7 +95,7 @@ def bzip3() -> bytes:
     return b"BZ3v1" + pack("<III", 65 << 10, len(block), len(TEXT)) + block
 
 
-@fixture("compressed/sample.gz", opens=decompressed("gzip"))
+@fixture("compressed/gzip.gz", opens=decompressed("gzip"))
 def gzip() -> bytes:
     """A text in one stored block."""
     # Method (Deflate), flags, date, level and system (unknown)
@@ -109,13 +109,13 @@ def unlzfse(text: str) -> Reader:
     return python(code, "pyliblzfse", output=text)
 
 
-@fixture("compressed/sample1.lzfse", opens=unlzfse("Hello"))
+@fixture("compressed/lempel_ziv_finite_state_entropy_1.lzfse", opens=unlzfse("Hello"))
 def lzfse_stored() -> bytes:
     """A text in one uncompressed block, followed by the block that ends the stream."""
     return b"bvx-" + pack("<I", len(TEXT)) + TEXT + b"bvx$"
 
 
-@fixture("compressed/sample2.lzfse", opens=unlzfse("Hello"))
+@fixture("compressed/lempel_ziv_finite_state_entropy_2.lzfse", opens=unlzfse("Hello"))
 def lzfse_small() -> bytes:
     """A text in one block for the simpler LZVN, which is used under 4 KB."""
     # Code of up to 15 literals, end of the block
@@ -123,7 +123,7 @@ def lzfse_small() -> bytes:
     return b"bvxn" + pack("<II", len(TEXT), len(block)) + block + b"bvx$"
 
 
-@fixture("compressed/sample3.lzfse", opens=unlzfse("HHHH"))
+@fixture("compressed/lempel_ziv_finite_state_entropy_3.lzfse", opens=unlzfse("HHHH"))
 def lzfse_compressed() -> bytes:
     """Four times the same letter, whose codes take no bit since each table has a single symbol."""
     tables = size = 0
@@ -149,13 +149,13 @@ def lzma1(dictionary: int) -> bytes:
     return lzma.compress(TEXT, lzma.FORMAT_RAW, filters=filters)
 
 
-@fixture("compressed/sample1.lzma", opens=unlzma)
+@fixture("compressed/lempel_ziv_markov_chain_algorithm_1.lzma", opens=unlzma)
 def lzma_streamed() -> bytes:
     """A text whose size is not given, with the default dictionary of 8 MB."""
     return lzma.compress(TEXT, lzma.FORMAT_ALONE)
 
 
-@fixture("compressed/sample2.lzma", opens=unlzma)
+@fixture("compressed/lempel_ziv_markov_chain_algorithm_2.lzma", opens=unlzma)
 def lzma_with_size() -> bytes:
     """A text whose size is given, with a dictionary of 64 MB."""
     dictionary = 1 << 26
@@ -163,7 +163,7 @@ def lzma_with_size() -> bytes:
     return pack("<BIQ", 0x5D, dictionary, len(TEXT)) + lzma1(dictionary)
 
 
-@fixture("compressed/sample.lrz", opens=command("lrzcat", "{}", output="Hello"))
+@fixture("compressed/long_range_zip.lrz", opens=command("lrzcat", "{}", output="Hello"))
 def long_range_zip() -> bytes:
     """A text without any compression, in the format of lrzip 0.6."""
     size = len(TEXT)
@@ -182,7 +182,7 @@ def long_range_zip() -> bytes:
     return header + chunk + block(commands, 0) + block(TEXT, 0) + hashlib.md5(TEXT).digest()
 
 
-@fixture("compressed/sample1.lz4", opens=decompressed("lz4"))
+@fixture("compressed/lz4_1.lz4", opens=decompressed("lz4"))
 def lz4() -> bytes:
     """A text in one uncompressed block."""
     # Version 1 with independent blocks, of 64 KB at most, then the checksum of these two bytes
@@ -190,7 +190,7 @@ def lz4() -> bytes:
     return header + pack("<I", 1 << 31 | len(TEXT)) + TEXT + zeros(4)
 
 
-@fixture("compressed/sample2.lz4", opens=decompressed("lz4"))
+@fixture("compressed/lz4_2.lz4", opens=decompressed("lz4"))
 def lz4_legacy() -> bytes:
     """A text in the first format of LZ4, which Linux still uses for its kernel."""
     # Number of literals that end the block, in its upper bits
@@ -198,7 +198,7 @@ def lz4_legacy() -> bytes:
     return pack("<II", 0x184C2102, len(block)) + block
 
 
-@fixture("compressed/sample.lz", opens=decompressed("xz", "--format=lzip"))
+@fixture("compressed/lzip.lz", opens=decompressed("xz", "--format=lzip"))
 def lzip() -> bytes:
     """A text, with a dictionary of 4 KB."""
     # Version, size of the dictionary as a power of two
@@ -208,7 +208,7 @@ def lzip() -> bytes:
 
 
 @fixture(
-    "compressed/sample.lzo",
+    "compressed/lzop.lzo",
     opens=python(
         "import lzo; print(lzo.lzop_decompress(open(path, 'rb').read()))",
         "python-lzo",
@@ -226,7 +226,7 @@ def lzop() -> bytes:
     return signature + header + pack(">I", zlib.adler32(header)) + block + zeros(4)
 
 
-@fixture("compressed/sample.rz", opens=command("rzip", "-d", "-k", "-o", "hello", "{}"))
+@fixture("compressed/rzip.rz", opens=command("rzip", "-d", "-k", "-o", "hello", "{}"))
 def rzip() -> bytes:
     """A text without any compression."""
 
@@ -243,7 +243,7 @@ def rzip() -> bytes:
 
 
 @fixture(
-    "compressed/sample.sz",
+    "compressed/snappy.sz",
     opens=python(
         "import snappy; print(snappy.StreamDecompressor().decompress(open(path, 'rb').read()))",
         "python-snappy",
@@ -262,7 +262,7 @@ def snappy() -> bytes:
     return chunk(0xFF, b"sNaPpY") + chunk(1, pack("<I", masked) + TEXT)
 
 
-@fixture("compressed/sample1.Z", opens=decompressed("gzip"))
+@fixture("compressed/unix_compress_1.Z", opens=decompressed("gzip"))
 def unix_compress() -> bytes:
     """A text whose bytes are written as they are, in codes of 9 bits."""
     codes = sum(byte << 9 * index for index, byte in enumerate(TEXT))
@@ -270,7 +270,7 @@ def unix_compress() -> bytes:
     return b"\x1f\x9d" + pack("<B", 0x80 | 16) + codes.to_bytes(-(-9 * len(TEXT) // 8), "little")
 
 
-@fixture("compressed/sample2.Z", opens=decompressed("gzip", text="HHHHHH"))
+@fixture("compressed/unix_compress_2.Z", opens=decompressed("gzip", text="HHHHHH"))
 def unix_compress_with_huffman_codes() -> bytes:
     """Six times the same letter, as the option `-H` of SCO UNIX compresses it."""
     # Number of codes in 16 bits, then tables of a single symbol, which takes no bit: 10 bits for
@@ -278,13 +278,13 @@ def unix_compress_with_huffman_codes() -> bytes:
     return b"\x1f\xa0" + (6 << 56 | ord("H") << 28).to_bytes(9)
 
 
-@fixture("compressed/sample.xz", opens=decompressed("xz"))
+@fixture("compressed/xz.xz", opens=decompressed("xz"))
 def xz() -> bytes:
     """A text in one uncompressed chunk."""
     return xz_stream(TEXT)
 
 
-@fixture("compressed/sample.zst", opens=decompressed("zstd"))
+@fixture("compressed/zstandard.zst", opens=decompressed("zstd"))
 def zstandard() -> bytes:
     """A text in one raw block."""
     # Single segment without checksum or dictionary, size of the text in one byte

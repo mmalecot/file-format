@@ -27,7 +27,7 @@ def valid(schema: str, validation: str = "strict") -> Reader:
 
 
 @fixture(
-    "geospatial/sample.fit",
+    "geospatial/flexible_and_interoperable_data_transfer.fit",
     opens=python(
         "from garmin_fit_sdk import Decoder, Stream;"
         "messages, errors = Decoder(Stream.from_file(path)).read();"
@@ -97,7 +97,7 @@ def geography_markup_language(version: str = "") -> str:
 
 
 @fixture(
-    "geospatial/sample1.gml",
+    "geospatial/geography_markup_language_1.gml",
     # The official schema has a type that breaks the rules of the schemas
     opens=valid("http://schemas.opengis.net/gml/3.1.1/base/gml.xsd", "lax"),
 )
@@ -106,7 +106,10 @@ def geography_markup_language_without_declaration() -> bytes:
     return geography_markup_language().encode()
 
 
-@fixture("geospatial/sample2.gml", opens=valid("http://schemas.opengis.net/gml/3.2.1/gml.xsd"))
+@fixture(
+    "geospatial/geography_markup_language_2.gml",
+    opens=valid("http://schemas.opengis.net/gml/3.2.1/gml.xsd"),
+)
 def geography_markup_language_with_declaration() -> bytes:
     """A point in version 3.2, with an XML declaration."""
     return (XML + geography_markup_language("/3.2")).encode()
@@ -121,13 +124,17 @@ def gps_exchange_format(version: str) -> str:
     )
 
 
-@fixture("geospatial/sample1.gpx", opens=valid("http://www.topografix.com/GPX/1/1/gpx.xsd"))
+@fixture(
+    "geospatial/gps_exchange_format_1.gpx", opens=valid("http://www.topografix.com/GPX/1/1/gpx.xsd")
+)
 def gps_exchange_format_without_declaration() -> bytes:
     """A point in version 1.1, without XML declaration."""
     return gps_exchange_format("1.1").encode()
 
 
-@fixture("geospatial/sample2.gpx", opens=valid("http://www.topografix.com/GPX/1/0/gpx.xsd"))
+@fixture(
+    "geospatial/gps_exchange_format_2.gpx", opens=valid("http://www.topografix.com/GPX/1/0/gpx.xsd")
+)
 def gps_exchange_format_with_declaration() -> bytes:
     """A point in version 1.0, with an XML declaration."""
     return (XML + gps_exchange_format("1.0")).encode()
@@ -143,20 +150,21 @@ KML = "http://www.opengis.net/kml/2.2"
 valid_kml = valid("http://schemas.opengis.net/kml/2.2.0/ogckml22.xsd")
 
 
-@fixture("geospatial/sample1.kml", opens=valid_kml)
+@fixture("geospatial/keyhole_markup_language_1.kml", opens=valid_kml)
 def keyhole_markup_language_without_declaration() -> bytes:
     """A point, without XML declaration."""
     return keyhole_markup_language(KML).encode()
 
 
-@fixture("geospatial/sample2.kml", opens=valid_kml)
+@fixture("geospatial/keyhole_markup_language_2.kml", opens=valid_kml)
 def keyhole_markup_language_with_declaration() -> bytes:
     """A point, with an XML declaration."""
     return (XML + keyhole_markup_language(KML)).encode()
 
 
 @fixture(
-    "geospatial/sample3.kml", opens=valid("https://developers.google.com/kml/schema/kml21.xsd")
+    "geospatial/keyhole_markup_language_3.kml",
+    opens=valid("https://developers.google.com/kml/schema/kml21.xsd"),
 )
 def keyhole_markup_language_of_google() -> bytes:
     """A point in version 2.1, which comes before the standard and has another namespace."""
@@ -171,20 +179,20 @@ located = python(
 )
 
 
-@fixture("geospatial/sample1.kmz", opens=located)
+@fixture("geospatial/keyhole_markup_language_zip_1.kmz", opens=located)
 def keyhole_markup_language_zip() -> bytes:
     """A point."""
     return zip_file({"doc.kml": keyhole_markup_language_with_declaration()})
 
 
-@fixture("geospatial/sample2.kmz", opens=located)
+@fixture("geospatial/keyhole_markup_language_zip_2.kmz", opens=located)
 def keyhole_markup_language_zip_with_another_name() -> bytes:
     """The same point, in a document whose name is not the usual one."""
     return zip_file({"fixture.kml": keyhole_markup_language_with_declaration()})
 
 
 @fixture(
-    "geospatial/sample.pmtiles",
+    "geospatial/pmtiles.pmtiles",
     opens=every(
         python(
             "import io; from PIL import Image; from pmtiles.reader import MmapSource, Reader;"
@@ -220,7 +228,7 @@ def pmtiles() -> bytes:
 
 
 @fixture(
-    "geospatial/sample.shp",
+    "geospatial/shapefile.shp",
     opens=python(
         "import shapefile; print(shapefile.Reader(shp=open(path, 'rb')).shapes()[0].points)",
         "pyshp",
@@ -256,13 +264,13 @@ def training_center_xml() -> str:
 valid_tcx = valid("https://www8.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd")
 
 
-@fixture("geospatial/sample1.tcx", opens=valid_tcx)
+@fixture("geospatial/training_center_xml_1.tcx", opens=valid_tcx)
 def training_center_xml_without_declaration() -> bytes:
     """An activity with a single position, without XML declaration."""
     return training_center_xml().encode()
 
 
-@fixture("geospatial/sample2.tcx", opens=valid_tcx)
+@fixture("geospatial/training_center_xml_2.tcx", opens=valid_tcx)
 def training_center_xml_with_declaration() -> bytes:
     """An activity with a single position, with an XML declaration."""
     return (XML + training_center_xml()).encode()

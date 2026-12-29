@@ -32,7 +32,7 @@ def circuit(path: Path) -> None:
         command("circuit-diagram-cli", "circuit", *options, "{}")(path)
 
 
-@fixture("diagram/sample.cddx", opens=circuit)
+@fixture("diagram/circuit_diagram_document.cddx", opens=circuit)
 def circuit_diagram_document() -> bytes:
     """A circuit made of a single wire."""
     size = "<properties><width>40</width><height>20</height></properties>"
@@ -49,13 +49,13 @@ def circuit_diagram_document() -> bytes:
 
 # Its desktop application, which can export from the command line
 draw_io_desktop = exported(
-    *("drawio", "--export", "--format", "svg", "--output", "sample.svg", "{}"),
-    output="sample.svg",
+    *("drawio", "--export", "--format", "svg", "--output", "converted.svg", "{}"),
+    output="converted.svg",
     text=">Hello<",
 )
 
 
-@fixture("diagram/sample1.drawio", opens=draw_io_desktop)
+@fixture("diagram/draw_io_1.drawio", opens=draw_io_desktop)
 def draw_io() -> bytes:
     """A rectangle with a text, without XML declaration."""
     geometry = '<mxGeometry width="80" height="40" as="geometry"/>'
@@ -68,7 +68,7 @@ def draw_io() -> bytes:
     return f'<mxfile host="{CREATOR}">{page}</mxfile>'.encode()
 
 
-@fixture("diagram/sample2.drawio", opens=draw_io_desktop)
+@fixture("diagram/draw_io_2.drawio", opens=draw_io_desktop)
 def draw_io2() -> bytes:
     """A rectangle with a text, with an XML declaration."""
     return XML.encode() + draw_io()
@@ -167,12 +167,12 @@ def microsoft_visio_drawing(version: int, class_id: str) -> bytes:
 
 
 for index, (version, class_id) in enumerate({6: "00021a13", 11: "00021a14"}.items(), 1):
-    fixture(f"diagram/sample{index}.vsd", opens=visio)(
+    fixture(f"diagram/microsoft_visio_drawing_{index}.vsd", opens=visio)(
         partial(microsoft_visio_drawing, version, class_id)
     )
 
 
-@fixture("diagram/sample.vsdx", opens=visio)
+@fixture("diagram/office_open_xml_drawing.vsdx", opens=visio)
 def office_open_xml_drawing() -> bytes:
     """A page with a text."""
 
@@ -235,7 +235,7 @@ End Sub
         raise Refused(f"unexpected title, column and value: {values}")
 
 
-@fixture("diagram/sample.sds", opens=staroffice)
+@fixture("diagram/starchart.sds", opens=staroffice)
 def starchart() -> bytes:
     """A column chart with a title and one value, for StarOffice 5."""
 
