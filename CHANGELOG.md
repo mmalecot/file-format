@@ -75,6 +75,7 @@
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
 - Fix thin archives of `ar` detected as plain text
+- Fix thumbnails of XV detected as Portable Arbitrary Map (PAM)
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
 - Fix VirtualBox Virtual Disk Image (VDI) signature
 - Fix WordPerfect Graphics (WPG) detected as WordPerfect Document (WPD)

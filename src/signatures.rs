@@ -1480,7 +1480,6 @@ signatures! {
     value = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
 
     format = PortableArbitraryMap
-    value = b"P7 "
     value = b"P7\n"
     value = b"P7\r"
     value = b"P7\t"
