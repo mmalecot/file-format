@@ -11,6 +11,7 @@
 
 ## Fixes
 
+- Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
 - Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as GL Transmission Format Binary (GLB)
