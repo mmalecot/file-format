@@ -171,6 +171,16 @@ fn test_silicon_graphics_movie() {
 }
 
 #[test]
+fn test_silicon_graphics_movie_in_text() {
+    for text in ["MOVI", "MOVIE\n", "MOVIE REVIEWS"] {
+        assert_ne!(
+            FileFormat::from_bytes(text),
+            FileFormat::SiliconGraphicsMovie
+        );
+    }
+}
+
+#[test]
 fn test_sony_movie() {
     let fmt = FileFormat::from_file("fixtures/video/sample.mqv").unwrap();
     assert_eq!(fmt, FileFormat::SonyMovie);

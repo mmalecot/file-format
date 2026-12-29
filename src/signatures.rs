@@ -1014,6 +1014,9 @@ signatures! {
     format = RichTextFormat
     value = b"{\\rtf"
 
+    format = SiliconGraphicsMovie
+    value = b"MOVI\x00"
+
     format = Truetype
     value = b"\x00\x01\x00\x00\x00"
     value = b"true\x00"
@@ -1267,9 +1270,6 @@ signatures! {
 
     format = Shapefile
     value = b"\0\0'\n"
-
-    format = SiliconGraphicsMovie
-    value = b"MOVI"
 
     format = SonyDsdStreamFile
     value = b"DSD "
