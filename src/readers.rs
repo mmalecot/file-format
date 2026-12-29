@@ -60,6 +60,11 @@ impl crate::FileFormat {
             return fmt;
         }
 
+        #[cfg(feature = "reader-zip")]
+        if let Ok(fmt) = Self::from_solidworks_reader(&mut reader) {
+            return fmt;
+        }
+
         #[cfg(feature = "reader-txt")]
         {
             Self::from_txt_reader(reader).unwrap_or_default()
@@ -891,6 +896,116 @@ impl crate::FileFormat {
         } else {
             Self::Realmedia
         })
+    }
+
+    /// Determines the file format from a SolidWorks reader.
+    ///
+    /// Since the 2015 version, the files are ZIP archives in disguise: they start with a header,
+    /// their signatures depend on a key, and their filenames are encoded.
+    #[cfg(feature = "reader-zip")]
+    pub(crate) fn from_solidworks_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
+        // Maximum size of the central directory that can be processed by the reader (1 MB).
+        const DIRECTORY_LIMIT: u32 = 1 << 20;
+
+        // Maximum size of the end of the file where the EOCD record is searched, since random data
+        // follow it.
+        const EOCD_SEARCH_LIMIT: u64 = 2048;
+
+        // Size of the end of central directory (EOCD) record.
+        const EOCD_SIZE: usize = 22;
+
+        // Size of a central directory header, without its filename.
+        const HEADER_SIZE: usize = 46;
+
+        // Marker that follows the key.
+        const MARKER: &[u8] = b"\0\0\0\x04";
+
+        // Offset of the ZIP archive.
+        const ZIP_OFFSET: u64 = 8;
+
+        // Checks the marker.
+        reader.seek(SeekFrom::Start(4))?;
+        if reader.read_bytes(MARKER.len())? != MARKER {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid marker"));
+        }
+
+        // Reads the end of the file.
+        let len = reader.seek(SeekFrom::End(0))?;
+        let buf_offset = len.saturating_sub(EOCD_SEARCH_LIMIT);
+        reader.seek(SeekFrom::Start(buf_offset))?;
+        let buf = reader.read_bytes((len - buf_offset) as usize)?;
+
+        // Searches for the EOCD record, the only one whose fields lead to its own offset.
+        let (number_of_entries, directory_size, directory_offset) = buf
+            .windows(EOCD_SIZE)
+            .enumerate()
+            .rev()
+            .find_map(|(index, mut record)| {
+                let _signature = record.read_u32_le().ok()?;
+                let disk_numbers = record.read_u32_le().ok()?;
+                let number_of_disk_entries = record.read_u16_le().ok()?;
+                let number_of_entries = record.read_u16_le().ok()?;
+                let size = record.read_u32_le().ok()?;
+                let offset = ZIP_OFFSET + u64::from(record.read_u32_le().ok()?);
+                (disk_numbers == 0
+                    && number_of_entries != 0
+                    && number_of_entries == number_of_disk_entries
+                    && offset + u64::from(size) == buf_offset + index as u64)
+                    .then_some((number_of_entries, size, offset))
+            })
+            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "cannot find the EOCD"))?;
+
+        // Reads the central directory.
+        reader.seek(SeekFrom::Start(directory_offset))?;
+        let directory = reader.read_bytes(directory_size.min(DIRECTORY_LIMIT) as usize)?;
+
+        // Browses central directory headers.
+        let mut directory = directory.as_slice();
+        let mut definition = false;
+        for _ in 0..number_of_entries {
+            // Reads the lengths of the filename, of the extra field and of the file comment.
+            let Some(mut lengths) = directory.get(28..HEADER_SIZE) else {
+                break;
+            };
+            let filename_len = lengths.read_u16_le()? as usize;
+            let extra_field_len = lengths.read_u16_le()? as usize;
+            let file_comment_len = lengths.read_u16_le()? as usize;
+
+            // Reads the filename, whose bytes have their halves swapped.
+            let Some(filename) = directory.get(HEADER_SIZE..HEADER_SIZE + filename_len) else {
+                break;
+            };
+            let filename: Vec<_> = filename.iter().map(|byte| byte.rotate_left(4)).collect();
+
+            // Checks the filename.
+            match filename.as_slice() {
+                b"Contents/Definition" => definition = true,
+                b"DWG/DWG_HEADER" | b"SheetPreviews/SheetNames" => {
+                    return Ok(Self::SolidworksDrawing);
+                }
+                b"swXmlContents/COMPINSTANCETREE" => return Ok(Self::SolidworksAssembly),
+                filename
+                    if filename.starts_with(b"Contents/Config-")
+                        && filename.ends_with(b"-MatesList") =>
+                {
+                    return Ok(Self::SolidworksAssembly);
+                }
+                _ => {}
+            }
+
+            // Goes to the next central directory header.
+            let next = HEADER_SIZE + filename_len + extra_field_len + file_comment_len;
+            directory = directory.get(next..).unwrap_or_default();
+        }
+
+        // Checks for the definition that every document has, since a part has nothing of its own.
+        if !definition {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "cannot find the definition",
+            ));
+        }
+        Ok(Self::SolidworksPart)
     }
 
     /// Determines the file format from a SQLite 3 reader.

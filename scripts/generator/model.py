@@ -13,6 +13,7 @@ from containers import (
     XML,
     align,
     compound_file,
+    deflate,
     guid,
     open_package,
     pack,
@@ -56,6 +57,31 @@ def rodeo(package: str, output: str = '"xyz":[0,0,0,1,0,0,0,1,0]') -> Reader:
 def cadmpeg(output: str, *options: str) -> Reader:
     """Returns a reader that decodes a model with the crate cadmpeg and looks for its content."""
     return command("cadmpeg", "check", "--verbose", *options, "{}", output=output)
+
+
+def solidseas(output: str) -> Reader:
+    """Returns a reader that decodes a document with SolidSeas, checksums included.
+
+    It looks for the kind, the version, the number of warnings and the content of the document.
+    """
+    archive = "https://github.com/SolidSeasOrg/Solidseas/archive"
+    code = """
+from solidseas import open_document
+with open_document(path) as document:
+    for stream in document.streams():
+        document.read_stream(stream.name)
+    match document.doc_type:
+        case "part":
+            content = [body.body_type for body in document.parasolid() if body.valid]
+        case "assembly":
+            content = [component.name for component in document.components().children]
+        case "drawing":
+            content = [sheet.name for sheet in document.sheets()]
+    kind = document.doc_type, document.doc_type_source, document.saved_version.release
+    print(*kind, len(document.warnings), *content)
+"""
+    package = f"solidseas @ {archive}/7e7b82041bd5924602c8339b9b47f351a79c718b.zip"
+    return python(code, package, output=f"{output}\n")
 
 
 def additive_manufacturing_format(start: str) -> bytes:
@@ -1028,6 +1054,11 @@ def framed(text: str) -> bytes:
     return b"\xff\xfe\xff" + bytes([len(text)]) + text.encode("utf-16-le")
 
 
+def declared(name: str, version: int = 1) -> bytes:
+    """Returns the declaration of a class, the way the same library writes it."""
+    return pack("<3H", 0xFFFF, version, len(name)) + name.encode()
+
+
 @fixture(
     "model/sample.skp",
     opens=python(
@@ -1229,42 +1260,117 @@ for extension, segment, identifier, missing in (
 
 
 def parasolid() -> bytes:
-    """Returns a body made of an isolated point, in the neutral binary form of Parasolid."""
+    """Returns a partition of Parasolid 14 whose only body is a point, framed as SolidWorks does."""
 
     def node(kind: int, index: int, form: str, *fields: object) -> bytes:
-        return pack(f">HH{form}", kind, index, *fields)
+        """Returns the first node of a type, which has the fields that it had in Parasolid 13."""
+        return pack(f">HBH{form}", kind, 0xFF, index, *fields)
 
-    version, schema = b": TRANSMIT FILE (partition)", b"SCH_1300000_13006"
-    header = b"PS\0\0" + pack(">H", len(version)) + version + pack(">I", len(schema)) + schema
+    version = b": TRANSMIT FILE (partition) created by modeller version 1400068"
+    schema = b"SCH_1400068_14000_13006"
+    data = b"PS\0\0" + pack(">H", len(version)) + version + pack(">I", len(schema)) + schema
+    # Number of the types of nodes, size of the fields of the user
+    data += pack(">HI", 102, 0)
     # The index of a node is stored plus one, so that 1 stands for none
-    null, body, region, shell, vertex, point = range(1, 7)
+    null, world, body, region, shell, vertex, point = range(1, 8)
+    # Assembly, attribute, body, transformation, surface, curve, point; changed since its start;
+    # definition of attributes, highest and current marks
+    data += node(101, world, "7H?H2I", *[null] * 2, body, *[null] * 4, True, null, 1, 1)
     # Highest identifier; attributes, chains, surface, curve, point and key; size and precision;
     # instance, next, previous; state, owner, type (wire), state of the geometry; shell, then
     # surfaces, curves and points of the boundary; region, edge, vertex
-    owners = [*[null] * 3, 1, null, 2, 1, *(shell, null, null, point), *(region, null, vertex)]
-    nodes = node(12, body, "I6H2d3HBHBBH3H3H", 5, *[null] * 6, 1000, 1e-8, *owners)
+    owners = [*[null] * 3, 1, world, 2, 1, *(shell, null, null, point), *(region, null, vertex)]
+    data += node(12, body, "I6H2d3HBHBBH3H3H", 5, *[null] * 6, 1000, 1e-8, *owners)
     # Identifier, attributes, body, next, previous, shell, type (void)
-    nodes += node(19, region, "I5Hc", 2, null, body, null, null, shell, b"V")
+    data += node(19, region, "I5Hc", 2, null, body, null, null, shell, b"V")
     # Identifier, attributes, body, next, face, edge, vertex, region, front face
-    nodes += node(13, shell, "I8H", 3, null, body, null, null, null, vertex, region, null)
+    data += node(13, shell, "I8H", 3, null, body, null, null, null, vertex, region, null)
     # Identifier, attributes, fin, previous, next, point, tolerance (none), owner
-    nodes += node(18, vertex, "I5HdH", 4, *[null] * 4, point, -3.14158e13, shell)
+    data += node(18, vertex, "I5HdH", 4, *[null] * 4, point, -3.14158e13, shell)
     # Identifier, attributes, owner, next, previous, position in meters
-    nodes += node(29, point, "I4H3d", 5, null, vertex, null, null, 1, 2, 3)
-    # Size of the fields of the user, nodes, end
-    return header + zeros(4) + nodes + pack(">HH", 1, null)
+    data += node(29, point, "I4H3d", 5, null, vertex, null, null, 1, 2, 3) + pack(">HH", 1, null)
+    stream = zlib_stream(data)
+    # Identifier of the frame, sizes, compressed data, end
+    frame = guid("71D51D23-81DA-A248-A858-98B21B89EF99") + pack("<II", len(data), len(stream))
+    frame += stream + zeros(8)
+    return pack("<I", len(frame)) + frame
 
 
-def solidworks(number: int, streams: dict) -> bytes:
-    """Returns a document of SolidWorks 2014, whose class only differs by a number."""
-    streams |= {
-        "Header2": framed("Fixture"),
-        "_MO_VERSION_7000": {"Biography": b"", "History": b""},
+def solidworks_archive(members: dict[str, bytes]) -> bytes:
+    """Returns the container of SolidWorks since 2015, a ZIP archive with other signatures.
+
+    They come from a key at its start, which its offsets do not count, and the halves of each byte
+    of its names are swapped. Decoys surround the records of most real files: they are missing
+    here, since no reader needs them.
+    """
+    # Low bytes of the numbers that rand gives in Windows; a real file takes any sixteen of them
+    state, numbers = 1, []
+    for _ in range(32):
+        state = (state * 214013 + 2531011) % (1 << 32)
+        numbers.append(state >> 16 & 0xFF)
+    key, *signatures = (bytes(numbers[at : at + 4]) for at in range(16, 32, 4))
+    local, central, end = (signature[::-1] for signature in signatures)
+    body = directory = b""
+    for path, content in sorted(members.items()):
+        name = bytes(byte >> 4 | byte << 4 & 0xF0 for byte in path.encode())
+        data = deflate(content)
+        # Version, flags, method, time, date (2026-01-01), CRC-32, sizes, length of the name
+        header = pack("<HHHHH", 20, 6, 8, 0, 0x5C21)
+        header += pack("<IIIHH", crc32(content), len(data), len(content), len(name), 0)
+        directory += central + zeros(2) + header + pack("<HHHII", 0, 0, 0, 0, len(body)) + name
+        body += local + header + name + data
+    count = len(members)
+    end += pack("<HHHHIIH", 0, 0, count, count, len(directory), len(body), 0)
+    return key + b"\0\0\0\4" + body + directory + end
+
+
+def solidworks(
+    version: int, number: int, members: dict[str, bytes], settings: bytes = b"\0\0\0\1"
+) -> bytes:
+    """Returns a document of SolidWorks 2014 (version 7000) or 2024 (17000).
+
+    Its kind is a number in its class. The older container takes up to 4.6 KB, since it is made of
+    sectors of 512 bytes. The newer one lacks the description of its package and its previews, as
+    some real parts do.
+    """
+    identifier = f"83A33D{number}-27C5-11CE-BFD4-00400513BB57"
+    users = declared("su_CStringArray", 0) + pack("<H", 1) + framed(CREATOR)
+    # Number of versions, unknown values, date, note, version
+    history = declared("moVersionHistory_c") + pack("<I3HI", 1, 0, 0, 0, DATE) + framed("")
+    # Number of builds, the only one (day 1 of 2026), end
+    history += pack("<I", version) + declared("moDateCodeHistory_c")
+    history += pack("<III", 1, 1 << 24 | 2026_001, 0) + b"\xff" * 4 + zeros(14)
+    members |= {
+        # Unknown values, class, start of the settings
+        "Contents/Definition": pack("<5I", 7, 0, 50, 1, 1) + guid(identifier) + settings,
+        "Header2": declared("moHeader_c") + pack("<I", 1) * (version > 10000) + users,
+        # Number of sessions
+        f"_MO_VERSION_{version}/Biography": declared("moBiography_c") + zeros(4),
+        f"_MO_VERSION_{version}/History": history,
     }
-    return compound_file(streams, f"83A33D{number}-27C5-11CE-BFD4-00400513BB57")
+    if version < 8000:
+        storages: dict = {}
+        for path, content in members.items():
+            folder, _, name = path.rpartition("/")
+            (storages.setdefault(folder, {}) if folder else storages)[name] = content
+        return compound_file(storages, identifier)
+    schema = f"{OPEN_XML}/officeDocument/2006"
+    properties = (
+        f'{XML}<Properties xmlns="{schema}/custom-properties" xmlns:vt="{schema}/docPropsVTypes">'
+        '<propertySection xmlns="" name="UserDefinedProperties"'
+        ' fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"/></Properties>'
+    )
+    keywords = f'{XML}<Keywords id="{DATE}" Name="Fixture"/>'
+    members |= {
+        # Date and number of changes
+        "ModelStamps": pack("<III", DATE, 1, 1),
+        "docProps/custom.xml": properties.encode(),
+        "swXmlContents/KeyWords": b"\x86" + keywords.encode(),
+    }
+    return solidworks_archive(members)
 
 
-def solidworks_model(kind: str, extension: str, part: bool = False) -> bytes:
+def solidworks_model(version: int, kind: str, extension: str, part: bool = False) -> bytes:
     """Returns the description of a document, which may have a part as its component."""
     files = f'<swFile id="1" swDocType="{kind}" swPath="Fixture.{extension}"/>'
     models = component = ""
@@ -1277,7 +1383,7 @@ def solidworks_model(kind: str, extension: str, part: bool = False) -> bytes:
         )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\r\n<swSolidWorks'
-        ' xmlns="http://www.solidworks.com/sw2003/schema" swVersion="7000">'
+        f' xmlns="http://www.solidworks.com/sw2003/schema" swVersion="{version}">'
         f'<swHeader>{files}</swHeader><swModelList>{models}<swModel id="3" swName="Fixture"'
         f' swConfigurationName="Default" swFileRef="1">{component}</swModel></swModelList>'
         '<swConfigurationList><swConfiguration id="6" swName="Default"'
@@ -1285,41 +1391,57 @@ def solidworks_model(kind: str, extension: str, part: bool = False) -> bytes:
     ).encode()
 
 
-@fixture("model/sample.sldprt", opens=cadmpeg("points: 1"))
-def solidworks_part() -> bytes:
+def solidworks_part(version: int) -> bytes:
     """A part whose body is a point.
 
     Dassault Systèmes does not document this format, and the history of the part is missing here.
     """
-    features = {"Features": solidworks_model("PART", "SLDPRT")}
-    body = {"Config-0-Partition": parasolid()}
-    return solidworks(30, {"swXmlContents": features, "Contents": body})
+    members = {"swXmlContents/Features": solidworks_model(version, "PART", "SLDPRT")}
+    return solidworks(version, 30, members | {"Contents/Config-0-Partition": parasolid()})
 
 
-@fixture("model/sample.sldasm", opens=cadmpeg("occurrences: 1"))
-def solidworks_assembly() -> bytes:
-    """An assembly of one part, which is another file.
+def solidworks_assembly(version: int) -> bytes:
+    """An assembly of one part, which is another file, without any constraint on its position.
 
-    Dassault Systèmes does not document this format: only the tree of the components is here.
+    Dassault Systèmes does not document this format, and the settings of the assembly are missing
+    here.
     """
-    tree = {"COMPINSTANCETREE": solidworks_model("ASSEMBLY", "SLDASM", part=True)}
-    return solidworks(36, {"swXmlContents": tree})
+    tree = solidworks_model(version, "ASSEMBLY", "SLDASM", part=True)
+    # Index of the next object, number of constraints
+    constraints = pack("<IH", 1, 0)
+    members = {"swXmlContents/COMPINSTANCETREE": tree, "Contents/Config-0-MatesList": constraints}
+    return solidworks(version, 36, members)
 
 
-@fixture("model/sample.slddrw", opens=cadmpeg("1 named sheet"))
-def solidworks_drawing() -> bytes:
-    """A drawing of one sheet.
+def solidworks_drawing(version: int) -> bytes:
+    """A drawing of one empty sheet.
 
     Dassault Systèmes does not document this format: only the name and the size of the sheet are
     here.
     """
-    names = pack("<H", 1) + framed("Fixture") + zeros(4)
-    # New class, its version and its name; width and height, state, format of the sheet
-    sheet = b"\xff\xff\1\0" + pack("<H", 11) + b"moDrawing_c"
-    sheet += pack("<dd", 1, 1) + b"\1" + zeros(7) + framed("*.drt")
-    return solidworks(
-        34, {"SheetPreviews": {"SheetNames": names}, "Contents": {"Definition": sheet}}
-    )
+    members = {
+        # Number of sheets, name, index of the current one
+        "SheetPreviews/SheetNames": pack("<H", 1) + framed("Fixture") + zeros(4),
+        "DWG/DWG_HEADER": b"\0\0\2\0",
+        # Number of views
+        "Contents/VBLists": zeros(8),
+    }
+    # Width and height, state, format of the sheet
+    sheet = declared("moDrawing_c") + pack("<dd", 1, 1) + b"\1" + zeros(7) + framed("*.drt")
+    return solidworks(version, 34, members, sheet)
+
+
+for number, version in enumerate((7000, 17000), 1):
+    release = f"definition SOLIDWORKS {2007 + version // 1000} 0"
+    for extension, make, decoded, content in (
+        ("sldprt", solidworks_part, "points: 1", f"part {release} wire"),
+        ("sldasm", solidworks_assembly, "occurrences: 1", f"assembly {release} Part-1"),
+        ("slddrw", solidworks_drawing, "1 named sheet", f"drawing {release} Fixture"),
+    ):
+        fixture(
+            f"model/sample{number}.{extension}",
+            opens=every(cadmpeg(decoded), solidseas(content)),
+        )(partial(make, version))
 
 
 @fixture(

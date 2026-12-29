@@ -269,22 +269,43 @@ fn test_sketchup() {
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_solidworks_assembly() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.sldasm").unwrap();
+fn test_solidworks_assembly_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.sldasm").unwrap();
+    assert_eq!(fmt, FileFormat::SolidworksAssembly);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_solidworks_assembly_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.sldasm").unwrap();
     assert_eq!(fmt, FileFormat::SolidworksAssembly);
 }
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_solidworks_drawing() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.slddrw").unwrap();
+fn test_solidworks_drawing_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.slddrw").unwrap();
+    assert_eq!(fmt, FileFormat::SolidworksDrawing);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_solidworks_drawing_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.slddrw").unwrap();
     assert_eq!(fmt, FileFormat::SolidworksDrawing);
 }
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_solidworks_part() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.sldprt").unwrap();
+fn test_solidworks_part_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.sldprt").unwrap();
+    assert_eq!(fmt, FileFormat::SolidworksPart);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_solidworks_part_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.sldprt").unwrap();
     assert_eq!(fmt, FileFormat::SolidworksPart);
 }
 

@@ -63,6 +63,8 @@
 - Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
+- Improve SolidWorks Assembly (SLDASM), SolidWorks Drawing (SLDDRW) and SolidWorks Part (SLDPRT)
+  detection for files made since 2015 when using `reader-zip` feature
 - Improve squashfs detection for images in big-endian order
 - Improve Stereolithography ASCII (STL) detection for solids without a name
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
