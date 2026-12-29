@@ -250,6 +250,10 @@ signatures! {
     value = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
     // 19 bytes
+    format = OggTheora
+    value = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 120
+    value = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 136
+    value = b"OggS", b"\x80theora" offset = 28
 
     format = PerlScript
     value = b"#!/usr/bin/env perl"
@@ -456,9 +460,6 @@ signatures! {
 
     format = OggSpeex
     value = b"OggS", b"Speex  " offset = 28
-
-    format = OggTheora
-    value = b"OggS", b"\x80theora" offset = 28
 
     format = OggVorbis
     value = b"OggS", b"\x01vorbis" offset = 28
