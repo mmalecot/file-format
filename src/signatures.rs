@@ -1248,6 +1248,8 @@ signatures! {
     value = b"dey\n"
 
     format = PcapDump
+    value = b"\x4D\x3C\xB2\xA1"
+    value = b"\xA1\xB2\x3C\x4D"
     value = b"\xA1\xB2\xC3\xD4"
     value = b"\xD4\xC3\xB2\xA1"
 
