@@ -1002,6 +1002,7 @@ signatures! {
 
     format = MonkeysAudio
     value = b"MAC ", b"\x00" offset = 11
+    value = b"MACF", b"\x00" offset = 11
 
     format = NintendoSwitchRom
     value = b"HEAD" offset = 256, b"\xE0" offset = 269
