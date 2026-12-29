@@ -218,7 +218,7 @@ impl crate::FileFormat {
         let first_directory_sector_location = reader.read_u32_le()?;
 
         // Seeks to the root entry CLSID.
-        let offset = directory_sector_size * (1 + first_directory_sector_location as u64) + 80;
+        let offset = directory_sector_size * (1 + u64::from(first_directory_sector_location)) + 80;
         reader.seek(SeekFrom::Start(offset))?;
 
         // Reads the CLSID.
@@ -277,36 +277,124 @@ impl crate::FileFormat {
             "519873ff-2dad-0220-1937-0000929679cd" => Self::WordperfectDocument,
             "402efe60-1999-101b-99ae-04021c007002" => Self::WordperfectGraphics,
             _ => {
-                // Reads the second directory entry name.
-                reader.seek(SeekFrom::Current(32))?;
-                let second_name = reader.read_bytes(64)?;
+                // Reads the names of the entries that the root holds.
+                let names = Self::read_cfb_root_names(
+                    reader,
+                    directory_sector_size,
+                    first_directory_sector_location,
+                )?;
+                let holds = |name| names.iter().any(|other| other == name);
 
-                // Checks the second directory entry name.
-                if second_name.starts_with(b"M\0a\0t\0O\0S\0T\0") {
-                    return Ok(Self::MicrosoftWorksWordProcessor);
-                }
-
-                // Reads the third directory entry name.
-                reader.seek(SeekFrom::Current(64))?;
-                let third_name = reader.read_bytes(64)?;
-
-                // Checks the third directory entry name.
-                if third_name.starts_with(b"W\0k\0s\0S\0S\0W\0o\0r\0k\0B\0o\0o\0k\0") {
-                    return Ok(Self::MicrosoftWorks6Spreadsheet);
-                }
-
-                // Checks both names, since Flash does not write a CLSID on Mac.
-                if second_name.starts_with(b"C\0o\0n\0t\0e\0n\0t\0s\0\0\0")
-                    && (third_name.starts_with(b"P\0 \0")
-                        || third_name.starts_with(b"P\0a\0g\0e\0 \0"))
+                // Checks the names, since some programs do not write a CLSID.
+                if holds("MatOST") {
+                    Self::MicrosoftWorksWordProcessor
+                } else if holds("WksSSWorkBook") {
+                    Self::MicrosoftWorks6Spreadsheet
+                } else if holds("WordDocument") {
+                    Self::MicrosoftWordDocument
+                } else if holds("PowerPoint Document") {
+                    Self::MicrosoftPowerpointPresentation
+                } else if holds("Quill") {
+                    Self::MicrosoftPublisherDocument
+                } else if holds("VisioDocument") {
+                    Self::MicrosoftVisioDrawing
+                } else if holds("Workbook") || holds("Book") {
+                    Self::MicrosoftExcelSpreadsheet
+                } else if holds("Contents")
+                    && names
+                        .iter()
+                        .any(|name| name.starts_with("P ") || name.starts_with("Page "))
                 {
-                    return Ok(Self::FlashProject);
+                    Self::FlashProject
+                } else {
+                    Self::CompoundFileBinary
                 }
-
-                // Returns the default value.
-                Self::CompoundFileBinary
             }
         })
+    }
+
+    /// Reads the names of the entries that the root of a CFB reader holds.
+    #[cfg(feature = "reader-cfb")]
+    fn read_cfb_root_names<R: Read + Seek>(
+        mut reader: R,
+        sector_size: u64,
+        first_directory_sector_location: u32,
+    ) -> Result<Vec<String>> {
+        // Maximum number of directory entries that can be processed by the reader.
+        const ENTRY_LIMIT: usize = 4096;
+
+        // Size of a directory entry.
+        const ENTRY_SIZE: usize = 128;
+
+        // Number of locations of the file allocation table (FAT) sectors that the header holds.
+        const FAT_LOCATIONS: u32 = 109;
+
+        // Highest location of a sector, the ones above being markers.
+        const LOCATION_LIMIT: u32 = 0xFFFFFFFA;
+
+        // Calculates the number of locations that a FAT sector holds.
+        let sector_locations = (sector_size / 4) as u32;
+
+        // Browses the chain of directory sectors.
+        let mut directory = Vec::new();
+        let mut location = first_directory_sector_location;
+        while directory.len() < ENTRY_LIMIT * ENTRY_SIZE && location <= LOCATION_LIMIT {
+            // Reads the directory entries of the sector.
+            reader.seek(SeekFrom::Start(sector_size * (1 + u64::from(location))))?;
+            directory.extend(reader.read_bytes(sector_size as usize)?);
+
+            // Reads the location of the FAT sector that tells the next one.
+            let fat_index = location / sector_locations;
+            if fat_index >= FAT_LOCATIONS {
+                break;
+            }
+            reader.seek(SeekFrom::Start(76 + u64::from(fat_index) * 4))?;
+            let fat_location = reader.read_u32_le()?;
+
+            // Reads the location of the next directory sector.
+            let offset = u64::from(location % sector_locations) * 4;
+            reader.seek(SeekFrom::Start(
+                sector_size * (1 + u64::from(fat_location)) + offset,
+            ))?;
+            location = reader.read_u32_le()?;
+        }
+
+        // Retrieves the index of an entry from a field of another one.
+        let index_at = |entry: &[u8], offset: usize| {
+            let bytes = [0, 1, 2, 3].map(|index: usize| entry[offset + index]);
+            u32::from_le_bytes(bytes) as usize
+        };
+
+        // Browses the binary tree of the entries that the root holds.
+        let mut names = Vec::new();
+        let mut indexes = Vec::new();
+        if let Some(root) = directory.chunks_exact(ENTRY_SIZE).next() {
+            indexes.push(index_at(root, 76));
+        }
+        while let Some(index) = indexes.pop() {
+            // Retrieves the entry, which is absent at the end of a branch.
+            let Some(entry) = directory.chunks_exact(ENTRY_SIZE).nth(index) else {
+                continue;
+            };
+
+            // Stops at the limit, since the tree of a malformed file can be endless.
+            if names.len() == ENTRY_LIMIT {
+                break;
+            }
+
+            // Reads the name, which is encoded in UTF-16 and ends with a null character.
+            let units: Vec<_> = entry[..64]
+                .chunks_exact(2)
+                .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+                .take_while(|&unit| unit != 0)
+                .collect();
+            names.push(String::from_utf16_lossy(&units));
+
+            // Adds the entries on both sides.
+            indexes.push(index_at(entry, 68));
+            indexes.push(index_at(entry, 72));
+        }
+        Ok(names)
     }
 
     /// Determines the file format from an EBML reader.

@@ -53,6 +53,25 @@ fn test_asf_overflowing_object_size() {
     );
 }
 
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_cfb_endless_directory() {
+    let mut data = vec![0; 1536];
+    data[..8].copy_from_slice(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1");
+    // Major version and location of the file allocation table, which says that the first directory
+    // sector follows itself
+    data[26] = 3;
+    data[76] = 1;
+    // The root holds an entry that is on both sides of itself
+    data[512 + 76] = 1;
+    data[640 + 68] = 1;
+    data[640 + 72] = 1;
+    assert_eq!(
+        from_bytes_within_limit(&data),
+        FileFormat::CompoundFileBinary
+    );
+}
+
 #[cfg(feature = "reader-id3v2")]
 #[test]
 fn test_id3v2_many_tags() {

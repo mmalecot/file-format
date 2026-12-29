@@ -21,6 +21,8 @@
 - Improve Cineon (CIN) detection for files in little-endian order
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
+- Improve detection of Excel, PowerPoint, Publisher, Visio and Word documents without class
+  identifier when using `reader-cfb` feature
 - Improve detection of Flash, Project, Publisher and Visio documents made by other versions when
   using `reader-cfb` feature
 - Improve detection of XML-based formats without XML declaration
