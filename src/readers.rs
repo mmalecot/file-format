@@ -164,9 +164,13 @@ impl crate::FileFormat {
 
                     // Seeks to the next object.
                     reader.seek(SeekFrom::Start(
-                        offset
-                            + size.checked_sub(26).ok_or_else(|| {
+                        size.checked_sub(26)
+                            .ok_or_else(|| {
                                 Error::new(ErrorKind::InvalidData, "arithmetic underflow")
+                            })?
+                            .checked_add(offset)
+                            .ok_or_else(|| {
+                                Error::new(ErrorKind::InvalidData, "arithmetic overflow")
                             })?,
                     ))?;
                 }
@@ -960,7 +964,9 @@ impl crate::FileFormat {
             let eocd64_offset = reader.read_u64_le()?;
 
             // Reads the number of entries.
-            reader.seek(SeekFrom::Start(eocd64_offset + 32))?;
+            reader.seek(SeekFrom::Start(eocd64_offset.checked_add(32).ok_or_else(
+                || Error::new(ErrorKind::InvalidData, "arithmetic overflow"),
+            )?))?;
             let number_of_entries = reader.read_u64_le()?;
 
             // Reads the start of central directory offset.

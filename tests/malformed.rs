@@ -35,6 +35,24 @@ fn from_bytes_within_limit(data: &[u8]) -> FileFormat {
     fmt
 }
 
+#[test]
+fn test_asf_overflowing_object_size() {
+    let data = [
+        b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C".as_slice(),
+        // Header size, number of header objects and reserved fields
+        b"\0\0\0\0\0\0\0\0\x01\0\0\0\x01\x02",
+        // Extended content description object with its size and its number of descriptors
+        b"\x40\xA4\xD0\xD2\x07\xE3\xD2\x11\x97\xF0\x00\xA0\xC9\x5E\xA8\x50",
+        &[0xFF; 8],
+        &[0; 2],
+    ]
+    .concat();
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::AdvancedSystemsFormat
+    );
+}
+
 #[cfg(all(feature = "reader-exe", feature = "reader-txt"))]
 #[test]
 fn test_short_text_matching_signature() {
@@ -66,6 +84,22 @@ fn test_truncated_files() {
     ] {
         assert_eq!(FileFormat::from_bytes(data), fmt);
     }
+}
+
+#[test]
+fn test_zip64_overflowing_offset() {
+    let data = [
+        b"PK\x03\x04".as_slice(),
+        // Locator with the offset of the ZIP64 end of central directory record
+        b"PK\x06\x07\0\0\0\0",
+        &[0xFF; 8],
+        &[0; 4],
+        // End of central directory record
+        b"PK\x05\x06",
+        &[0; 18],
+    ]
+    .concat();
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::Zip);
 }
 
 #[test]
