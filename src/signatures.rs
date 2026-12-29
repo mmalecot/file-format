@@ -43,6 +43,8 @@ signatures! {
     format = TimedTextMarkupLanguage
     value = b"\xEF\xBB\xBF<tt xmlns=\"http://www.w3.org/ns/ttml\""
     value = b"<tt xmlns=\"http://www.w3.org/ns/ttml\""
+    value = b"<tt:tt xmlns:tt="
+    value = b"<tt xml:lang="
 
     // 39 bytes
     format = PemCertificateSigningRequest
@@ -147,6 +149,8 @@ signatures! {
     value = b"<!DOCTYPE math PUBLIC"
     value = b"\xEF\xBB\xBF<math"
     value = b"<math"
+    value = b"\xEF\xBB\xBF<mml:math"
+    value = b"<mml:math"
 
     // 23 bytes
     format = Extensible3d
@@ -260,6 +264,8 @@ signatures! {
     format = Musicxml
     value = b"\xEF\xBB\xBF<score-partwise"
     value = b"<score-partwise"
+    value = b"\xEF\xBB\xBF<score-timewise"
+    value = b"<score-timewise"
 
     // 17 bytes
     format = AutodeskAlias
@@ -303,6 +309,14 @@ signatures! {
 
     format = MacosAlias
     value = b"book\0\0\0\0mark\0\0\0\0"
+
+    format = ScalableVectorGraphics
+    value = b"\xEF\xBB\xBF<!DOCTYPE svg"
+    value = b"<!DOCTYPE svg"
+    value = b"\xEF\xBB\xBF<SVG"
+    value = b"\xEF\xBB\xBF<svg"
+    value = b"<SVG"
+    value = b"<svg"
 
     format = Sqlite3
     value = b"SQLite format 3\0"
@@ -471,6 +485,8 @@ signatures! {
     format = DrawIo
     value = b"\xEF\xBB\xBF<mxfile"
     value = b"<mxfile"
+    value = b"\xEF\xBB\xBF<mxGraphModel"
+    value = b"<mxGraphModel"
 
     format = InitialGraphicsExchangeSpecification
     value = b"S      1\r\n" offset = 72
@@ -806,8 +822,10 @@ signatures! {
 
     format = AdvancedStreamRedirector
     value = b"\xEF\xBB\xBF<ASX"
+    value = b"\xEF\xBB\xBF<Asx"
     value = b"\xEF\xBB\xBF<asx"
     value = b"<ASX"
+    value = b"<Asx"
     value = b"<asx"
 
     format = AppleItunesAudio
@@ -883,12 +901,6 @@ signatures! {
     format = ReallySimpleSyndication
     value = b"\xEF\xBB\xBF<rss"
     value = b"<rss"
-
-    format = ScalableVectorGraphics
-    value = b"\xEF\xBB\xBF<SVG"
-    value = b"\xEF\xBB\xBF<svg"
-    value = b"<SVG"
-    value = b"<svg"
 
     format = SonyMovie
     value = b"ftypmqt" offset = 4

@@ -12,6 +12,7 @@
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
+- Improve detection of XML-based formats without XML declaration
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
