@@ -1,11 +1,37 @@
 {
-.appVersion = "3179";
+.appVersion = "3343";
 .formatVersion = 3;
-axes = (
+date = "2026-01-01 00:00:00 +0000";
+familyName = Fixture;
+fontMaster = (
 {
-hidden = 1;
-name = Weight;
-tag = wght;
+id = m01;
+name = Regular;
 }
 );
-
+glyphs = (
+{
+glyphname = A;
+layers = (
+{
+layerId = m01;
+shapes = (
+{
+closed = 1;
+nodes = (
+(0,0,l),
+(500,0,l),
+(250,500,l)
+);
+}
+);
+width = 500;
+}
+);
+unicode = 65;
+}
+);
+unitsPerEm = 1000;
+versionMajor = 1;
+versionMinor = 0;
+}

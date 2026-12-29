@@ -1,3 +1,2 @@
-<?xml version="1.0"?>
-<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml">
-</gml:FeatureCollection>
+<?xml version="1.0" encoding="UTF-8"?>
+<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" gml:id="i0"><gml:featureMember><gml:Observation gml:id="i1"><gml:location><gml:Point gml:id="i2" srsName="urn:ogc:def:crs:EPSG::4326"><gml:pos>45.0 22.5</gml:pos></gml:Point></gml:location><gml:validTime><gml:TimeInstant gml:id="i3"><gml:timePosition>2026-01-01T00:00:00Z</gml:timePosition></gml:TimeInstant></gml:validTime><gml:resultOf/></gml:Observation></gml:featureMember></gml:FeatureCollection>

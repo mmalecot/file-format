@@ -1,6 +1,2 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gpx xmlns="http://www.topografix.com/GPX/1/1"
-     xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3"
-     xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"
-     version="1.1">
-</gpx>
+<gpx version="1.0" creator="file-format" xmlns="http://www.topografix.com/GPX/1/0"><wpt lat="45.0" lon="22.5"><name>Fixture</name></wpt></gpx>

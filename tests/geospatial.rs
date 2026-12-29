@@ -45,10 +45,24 @@ fn test_keyhole_markup_language_2() {
     assert_eq!(fmt, FileFormat::KeyholeMarkupLanguage);
 }
 
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_keyhole_markup_language_3() {
+    let fmt = FileFormat::from_file("fixtures/geospatial/sample3.kml").unwrap();
+    assert_eq!(fmt, FileFormat::KeyholeMarkupLanguage);
+}
+
 #[cfg(feature = "reader-zip")]
 #[test]
-fn test_keyhole_markup_language_zip() {
-    let fmt = FileFormat::from_file("fixtures/geospatial/sample.kmz").unwrap();
+fn test_keyhole_markup_language_zip_1() {
+    let fmt = FileFormat::from_file("fixtures/geospatial/sample1.kmz").unwrap();
+    assert_eq!(fmt, FileFormat::KeyholeMarkupLanguageZip);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_keyhole_markup_language_zip_2() {
+    let fmt = FileFormat::from_file("fixtures/geospatial/sample2.kmz").unwrap();
     assert_eq!(fmt, FileFormat::KeyholeMarkupLanguageZip);
 }
 

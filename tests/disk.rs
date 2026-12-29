@@ -37,8 +37,14 @@ fn test_qemu_copy_on_write() {
 }
 
 #[test]
-fn test_virtual_machine_disk() {
-    let fmt = FileFormat::from_file("fixtures/disk/sample.vmdk").unwrap();
+fn test_virtual_machine_disk_1() {
+    let fmt = FileFormat::from_file("fixtures/disk/sample1.vmdk").unwrap();
+    assert_eq!(fmt, FileFormat::VirtualMachineDisk);
+}
+
+#[test]
+fn test_virtual_machine_disk_2() {
+    let fmt = FileFormat::from_file("fixtures/disk/sample2.vmdk").unwrap();
     assert_eq!(fmt, FileFormat::VirtualMachineDisk);
 }
 

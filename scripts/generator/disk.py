@@ -1,8 +1,23 @@
 """Disk images."""
 
-from containers import CREATOR, DATE, align, pack, zeros
-from readers import command, seven_zip
-from registry import fixture
+from base64 import b64encode
+from pathlib import Path
+from shutil import copy
+from struct import unpack
+from tempfile import TemporaryDirectory
+from zlib import crc32
+
+from containers import CREATOR, DATE, XML, align, guid, pack, reflected_crc, zeros, zlib_stream
+from readers import command, every, seven_zip
+from registry import Reader, fixture
+
+# Identifier written where a format asks for a random one
+IDENTIFIER = f"{CREATOR} disk".encode()
+
+
+def tested(kind: str) -> Reader:
+    """Returns a reader that tests an image with 7-Zip as the given kind, checksums included."""
+    return command("7z", "t", f"-t{kind}", "{}", output="Everything is Ok")
 
 
 @fixture("disk/sample.iso", opens=seven_zip("A.TXT"))
@@ -44,11 +59,11 @@ def virtualbox_virtual_disk_image() -> bytes:
     # Offsets of the block map and of the data, unused geometry, sizes of the sectors and the disk
     header += pack("<IIIIIIIQ", 512, 1024, 0, 0, 0, 512, 0, size)
     # Size and extra size of the blocks, their number, those allocated, identifiers
-    header += pack("<IIII", size, 0, 1, 0) + f"{CREATOR} disk".encode().ljust(16, b"\0") * 2
+    header += pack("<IIII", size, 0, 1, 0) + IDENTIFIER * 2
     return align(header, 512) + align(b"\xff" * 4, 512)
 
 
-@fixture("disk/sample.vhd", opens=command("qemu-img", "map", "-f", "vpc", "{}", quiet=True))
+@fixture("disk/sample.vhd", opens=tested("vhd"))
 def microsoft_virtual_hard_disk() -> bytes:
     """A dynamic disk of 2 MB without any allocated block."""
     size = block = 2 << 20
@@ -60,9 +75,234 @@ def microsoft_virtual_hard_disk() -> bytes:
     footer = b"conectix" + pack(">IIQI", 2, 0x10000, 512, DATE - 946_684_800)
     footer += b"file" + pack(">I", 0x10000) + b"Wi2k"
     # Original and current sizes, cylinders, heads, sectors, type (dynamic), checksum, identifier
-    footer += pack(">QQHBBII", size, size, 60, 4, 17, 3, 0) + f"{CREATOR} disk".encode()
+    footer += pack(">QQHBBII", size, size, 60, 4, 17, 3, 0) + IDENTIFIER
     footer = with_checksum(align(footer, 512), 64)
     # Next structure (none), offset of the block table, version, number and size of the blocks
     header = b"cxsparse" + b"\xff" * 8 + pack(">QIIII", 1536, 0x10000, 1, block, 0)
     header = with_checksum(align(header, 1024), 36)
     return footer + header + b"\xff" * 512 + footer
+
+
+@fixture(
+    "disk/sample.vhdx", opens=command("qemu-img", "check", "-f", "vhdx", "{}", output="No errors")
+)
+def microsoft_virtual_hard_disk_2() -> bytes:
+    """A dynamic disk of 1 MB without any allocated block.
+
+    The format reserves 1 MB for its headers, and as much at least for the table of the blocks and
+    for the metadata. Only its log can be empty.
+    """
+    megabyte = 1 << 20
+
+    def with_checksum(data: bytes) -> bytes:
+        """Fills the CRC-32C that follows the signature."""
+        value = reflected_crc(data, 0x82F63B78, 0xFFFFFFFF)
+        return data[:4] + pack("<I", value ^ 0xFFFFFFFF) + data[8:]
+
+    def header(sequence: int) -> bytes:
+        """Returns a header, the current one being that of the highest sequence number."""
+        data = b"head" + pack("<IQ", 0, sequence) + IDENTIFIER * 2
+        # No identifier of the log, which is empty, versions, size and position of the log
+        data += zeros(16) + pack("<HHIQ", 0, 1, 0, megabyte)
+        return with_checksum(align(data, 4096))
+
+    regions = b"regi" + pack("<III", 0, 2, 0)
+    # Table of the blocks and metadata: identifier, position, size, required
+    regions += guid("2dc27766-f623-4200-9d64-115e9bfd4a08")
+    regions += pack("<QII", megabyte, megabyte, 1)
+    regions += guid("8b7ca206-4790-4b9a-b8fe-575f050f886e")
+    regions += pack("<QII", 2 * megabyte, megabyte, 1)
+    regions = with_checksum(align(regions, 1 << 16))
+
+    items = {
+        # Size of the blocks, no flag
+        "caa16737-fa36-4d43-b3b6-33f0aa44e76b": (pack("<II", megabyte, 0), 4),
+        # Size of the disk
+        "2fa54224-cd1b-4876-b211-5dbed83bf4b8": (pack("<Q", megabyte), 6),
+        # Identifier
+        "beca12ab-b2e6-4523-93ef-c309e000c746": (IDENTIFIER, 6),
+        # Logical and physical sizes of the sectors
+        "8141bf1d-a96f-4709-ba47-f233a8faab5f": (pack("<I", 512), 6),
+        "cda348c7-445d-4471-9cc9-e9885251c556": (pack("<I", 512), 6),
+    }
+    table, values = b"metadata" + pack("<HH", 0, len(items)) + zeros(20), b""
+    for identifier, (value, flags) in items.items():
+        # Position, size, flags (about the disk, required)
+        table += guid(identifier) + pack("<IIII", (1 << 16) + len(values), len(value), flags, 0)
+        values += value
+
+    headers = [b"vhdxfile" + CREATOR.encode("utf-16-le"), header(1), header(2), regions, regions]
+    start = align(b"".join(align(data, 1 << 16) for data in headers), megabyte)
+    # The table of the blocks is empty
+    return start + zeros(megabyte) + align(align(table, 1 << 16) + values, megabyte)
+
+
+@fixture("disk/sample.qcow", opens=command("qemu-img", "check", "-f", "qcow2", "{}"))
+def qemu_copy_on_write() -> bytes:
+    """A disk of 1 MB without any allocated cluster, in version 3 of the format."""
+    size, cluster = 1 << 20, 512
+    # Version, no parent, logarithm of the size of the clusters, size, no encryption
+    header = b"QFI\xfb" + pack(">IQIIQI", 3, 0, 0, 9, size, 0)
+    # Size and position of the table of the clusters, that of the uses and its size, no snapshot
+    header += pack(">IQQIIQ", size // cluster // 64, 3 * cluster, cluster, 1, 0, 0)
+    # No feature, logarithm of the size of the numbers of uses, size of the header, no extension
+    header += pack(">QQQIIQ", 0, 0, 0, 4, 104, 0)
+    # Each of the four clusters is used once
+    clusters = [header, pack(">Q", 2 * cluster), pack(">HHHH", 1, 1, 1, 1), zeros(cluster)]
+    return b"".join(align(data, cluster) for data in clusters)
+
+
+def disk_descriptor(kind: str, extent: str) -> bytes:
+    """Returns the text that describes a disk of 1 MB, whose sectors are in a single extent."""
+    return f"""\
+# Disk DescriptorFile
+version=1
+CID=fffffffe
+parentCID=ffffffff
+createType="{kind}"
+
+# Extent description
+RW 2048 {extent}
+
+# The Disk Data Base
+#DDB
+
+ddb.virtualHWVersion = "4"
+ddb.geometry.cylinders = "2"
+ddb.geometry.heads = "16"
+ddb.geometry.sectors = "63"
+ddb.adapterType = "ide"
+""".encode()
+
+
+checked = command("qemu-img", "check", "-f", "vmdk", "{}")
+
+
+@fixture("disk/sample1.vmdk", opens=checked)
+def virtual_machine_disk() -> bytes:
+    """A disk of 1 MB without any allocated grain.
+
+    Its metadata ends with a "padding to grain align", and the number of sectors of a grain "must be
+    a power of 2 and must be greater than 8 (4KB)", as the specification of VMware says.
+    """
+    capacity, grain = 2048, 16
+    descriptor = disk_descriptor("monolithicSparse", 'SPARSE "sample1.vmdk"')
+    # Version, flags (the ends of lines are checked), numbers of sectors of the disk and of a grain
+    header = b"KDMV" + pack("<IIQQ", 1, 1, capacity, grain)
+    # Position and size of the descriptor, entries in a table, positions of the copy (none) and of
+    # the directory of the tables, sectors before the data, clean, ends of lines, no compression
+    header += pack("<QQIQQQ", 1, 1, 512, 0, 2, grain) + b"\0\n \r\n" + pack("<H", 0)
+    sectors = b"".join(align(data, 512) for data in (header, descriptor))
+    # The directory gives the position of the only table, which is empty
+    return align(sectors + pack("<I", 3), 512 * grain)
+
+
+def with_sectors(path: Path) -> None:
+    """Opens the description of a disk next to the file of its sectors, which is made on purpose."""
+    with TemporaryDirectory() as directory:
+        Path(directory, f"{path.stem}-flat.vmdk").write_bytes(zeros(1 << 20))
+        every(checked, tested("vmdk"))(Path(copy(path, directory)))
+
+
+@fixture("disk/sample2.vmdk", opens=with_sectors)
+def virtual_machine_disk_descriptor() -> bytes:
+    """The description of a disk of 1 MB, whose sectors are alone in another file."""
+    return disk_descriptor("monolithicFlat", 'FLAT "sample2-flat.vmdk" 0')
+
+
+@fixture(
+    "disk/sample.adf",
+    opens=command(
+        *("uvx", "--from", "amitools", "xdftool", "{}", "type", "hello.txt"), output="Hello"
+    ),
+)
+def amiga_disk_file() -> bytes:
+    """A floppy disk that can not start an Amiga, with a text file.
+
+    The format is a copy of all the sectors: "The length of .ADF files for a DD disk is therefore
+    512*11*2*80 = 901120 bytes", as its description by Laurent Clévy says.
+    """
+    count, root = 1760, 880
+    days = DATE // 86400 - 2922  # Since 1978-01-01
+
+    def block(fields: dict[int, int | bytes], check: int = 20) -> bytes:
+        """Returns a block made of fields at given positions, whose sum is null."""
+        data = bytearray(512)
+        for position, value in fields.items():
+            content = pack(">i", value) if isinstance(value, int) else value
+            data[position : position + len(content)] = content
+        total = sum(unpack(">128I", data))
+        data[check : check + 4] = pack(">I", -total & 0xFFFFFFFF)
+        return bytes(data)
+
+    name = b"hello.txt"
+    # The place of a file in the directory comes from its name
+    place = len(name)
+    for letter in name.upper():
+        place = (place * 13 + letter) % 2048
+    # Kind, size of the directory, file, state and position of the map, date, name of the disk,
+    # dates of the disk, kind of header (root)
+    directory = {0: 2, 12: 72, 24 + 4 * (place % 72): root + 2, 312: -1, 316: root + 1, 420: days}
+    directory |= {432: b"\7Fixture", 472: days, 484: days, 508: 1}
+    # Kind, position, number and position of the blocks, size, date, name, directory, kind (file)
+    file = {0: 2, 4: root + 2, 8: 1, 16: root + 3, 308: root + 3, 324: 6, 420: days}
+    file |= {432: bytes([len(name)]) + name, 500: root, 508: -3}
+    # Kind, position of the file, rank, size
+    content = {0: 8, 4: root + 2, 8: 1, 12: 6, 24: b"Hello\n"}
+    # A bit is set for each free block after the first two
+    free = (1 << count - 2) - 1 ^ 0b1111 << root - 2
+    bits = pack(">55I", *unpack("<55I", free.to_bytes(220, "little")))
+
+    blocks = block(directory), block({4: bits}, 0), block(file), block(content)
+    # File system, no sum since nothing starts, position of the directory
+    disk = align(b"DOS\0" + pack(">II", 0, root), 512 * root) + b"".join(blocks)
+    return disk.ljust(512 * count, b"\0")
+
+
+@fixture("disk/sample.dmg", opens=every(tested("dmg"), seven_zip("HELLO.TXT")))
+def apple_disk_image() -> bytes:
+    """A volume for MS-DOS with a text file, in a zlib stream."""
+    # Jump, program, size of the sectors and clusters, sectors before the tables, tables
+    volume = b"\xeb\x3c\x90" + CREATOR.encode()[:8] + pack("<HBHB", 512, 1, 1, 1)
+    # Entries in the directory, sectors, support, sectors by table, geometry, hidden sectors
+    volume += pack("<HHBHHHII", 16, 4, 0xF8, 1, 1, 1, 0, 0)
+    # Drive, signature of the following fields, identifier, name, file system
+    volume += pack("<BBBI", 0x80, 0, 0x29, 1) + b"FIXTURE    FAT12   "
+    volume = align(volume, 510) + b"\x55\xaa"
+    # The first two entries of the table are reserved, the third one ends the only file
+    volume += align(b"\xf8\xff\xff\xff\x0f", 512)
+    # Names, attributes, time, date (2026-01-01), first cluster and size of the volume and the file
+    volume += b"FIXTURE    \x08" + zeros(10) + pack("<HHHI", 0, 0x5C21, 0, 0)
+    volume += align(b"HELLO   TXT\x20" + zeros(10) + pack("<HHHI", 0, 0x5C21, 2, 6), 480)
+    volume += align(b"Hello\n", 512)
+
+    def checksum(data: bytes) -> bytes:
+        """Returns a CRC-32 with its kind and its size."""
+        return pack(">III", 2, 32, crc32(data)) + zeros(124)
+
+    count, stream = len(volume) // 512, zlib_stream(volume)
+    # Version, first sector, number of sectors, position, buffers, rank, reserved fields
+    blocks = b"mish" + pack(">IQQQII", 1, 0, count, 0, 520, 0) + zeros(24) + checksum(volume)
+    # Kinds (zlib and end), comments, sectors, positions and sizes of the runs of blocks
+    blocks += pack(">IIIQQQQ", 2, 0x80000005, 0, 0, count, 0, len(stream))
+    blocks += pack(">IIQQQQ", 0xFFFFFFFF, 0, count, 0, len(stream), 0)
+    entry = "".join(
+        f"<key>{key}</key><{kind}>{value}</{kind}>"
+        for key, kind, value in (
+            ("Attributes", "string", "0x0050"),
+            ("Data", "data", b64encode(blocks).decode()),
+            ("ID", "string", "0"),
+            ("Name", "string", "whole disk (unknown partition : 0)"),
+        )
+    )
+    resources = (
+        f'{XML}<plist version="1.0"><dict><key>resource-fork</key><dict><key>blkx</key>'
+        f"<array><dict>{entry}</dict></array></dict></dict></plist>"
+    ).encode()
+    # Version, size, flags, position and size of the data, no resource, segments, identifier
+    footer = b"koly" + pack(">IIIQQQQQII", 4, 512, 1, 0, 0, len(stream), 0, 0, 1, 1)
+    footer += IDENTIFIER + checksum(stream)
+    footer += pack(">QQ", len(stream), len(resources)) + zeros(120)
+    # Sum of the sums of the blocks, kind (device), number of sectors
+    footer += checksum(pack(">I", crc32(volume))) + pack(">IQ", 1, count) + zeros(12)
+    return stream + resources + footer

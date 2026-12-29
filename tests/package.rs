@@ -88,8 +88,15 @@ fn test_red_hat_package_manager() {
 
 #[cfg(feature = "reader-zip")]
 #[test]
-fn test_web_application_archive() {
-    let fmt = FileFormat::from_file("fixtures/package/sample.war").unwrap();
+fn test_web_application_archive_1() {
+    let fmt = FileFormat::from_file("fixtures/package/sample1.war").unwrap();
+    assert_eq!(fmt, FileFormat::WebApplicationArchive);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_web_application_archive_2() {
+    let fmt = FileFormat::from_file("fixtures/package/sample2.war").unwrap();
     assert_eq!(fmt, FileFormat::WebApplicationArchive);
 }
 
@@ -116,7 +123,14 @@ fn test_xap() {
 
 #[cfg(feature = "reader-zip")]
 #[test]
-fn test_xpinstall() {
-    let fmt = FileFormat::from_file("fixtures/package/sample.xpi").unwrap();
+fn test_xpinstall_1() {
+    let fmt = FileFormat::from_file("fixtures/package/sample1.xpi").unwrap();
+    assert_eq!(fmt, FileFormat::Xpinstall);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_xpinstall_2() {
+    let fmt = FileFormat::from_file("fixtures/package/sample2.xpi").unwrap();
     assert_eq!(fmt, FileFormat::Xpinstall);
 }
