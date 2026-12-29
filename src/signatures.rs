@@ -1186,6 +1186,7 @@ signatures! {
     value = b"\xCA\xFE\xBA\xBE"
 
     format = JavaKeystore
+    value = b"\xCE\xCE\xCE\xCE"
     value = b"\xFE\xED\xFE\xED"
 
     format = Jpeg2000Codestream
