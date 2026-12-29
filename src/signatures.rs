@@ -867,6 +867,7 @@ signatures! {
 
     format = UnixArchiver
     value = b"!<arch>"
+    value = b"!<thin>"
 
     format = WebassemblyText
     value = b"(module"

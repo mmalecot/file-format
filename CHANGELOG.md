@@ -34,6 +34,7 @@
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
+- Fix thin archives of `ar` detected as plain text
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
 - Fix VirtualBox Virtual Disk Image (VDI) signature
 
