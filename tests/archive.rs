@@ -25,9 +25,40 @@ fn test_cabinet() {
 }
 
 #[test]
-fn test_cpio() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.cpio").unwrap();
+fn test_cpio_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.cpio").unwrap();
     assert_eq!(fmt, FileFormat::Cpio);
+}
+
+#[test]
+fn test_cpio_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.cpio").unwrap();
+    assert_eq!(fmt, FileFormat::Cpio);
+}
+
+#[test]
+fn test_cpio_3() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample3.cpio").unwrap();
+    assert_eq!(fmt, FileFormat::Cpio);
+}
+
+#[test]
+fn test_cpio_4() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample4.cpio").unwrap();
+    assert_eq!(fmt, FileFormat::Cpio);
+}
+
+#[test]
+fn test_cpio_5() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample5.cpio").unwrap();
+    assert_eq!(fmt, FileFormat::Cpio);
+}
+
+#[test]
+fn test_cpio_in_text() {
+    for text in ["0707123456", "07071999,Alice"] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::Cpio);
+    }
 }
 
 #[test]
@@ -55,8 +86,14 @@ fn test_mozilla_archive() {
 }
 
 #[test]
-fn test_multi_layer_archive() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.mla").unwrap();
+fn test_multi_layer_archive_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.mla").unwrap();
+    assert_eq!(fmt, FileFormat::MultiLayerArchive);
+}
+
+#[test]
+fn test_multi_layer_archive_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.mla").unwrap();
     assert_eq!(fmt, FileFormat::MultiLayerArchive);
 }
 
@@ -67,8 +104,14 @@ fn test_pmarc() {
 }
 
 #[test]
-fn test_roshal_archive() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.rar").unwrap();
+fn test_roshal_archive_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.rar").unwrap();
+    assert_eq!(fmt, FileFormat::RoshalArchive);
+}
+
+#[test]
+fn test_roshal_archive_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.rar").unwrap();
     assert_eq!(fmt, FileFormat::RoshalArchive);
 }
 
@@ -85,14 +128,38 @@ fn test_seven_zip() {
 }
 
 #[test]
-fn test_squashfs() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.sqsh").unwrap();
+fn test_squashfs_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.sqsh").unwrap();
     assert_eq!(fmt, FileFormat::Squashfs);
 }
 
 #[test]
-fn test_stuffit() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.sit").unwrap();
+fn test_squashfs_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.sqsh").unwrap();
+    assert_eq!(fmt, FileFormat::Squashfs);
+}
+
+#[test]
+fn test_stuffit_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.sit").unwrap();
+    assert_eq!(fmt, FileFormat::Stuffit);
+}
+
+#[test]
+fn test_stuffit_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.sit").unwrap();
+    assert_eq!(fmt, FileFormat::Stuffit);
+}
+
+#[test]
+fn test_stuffit_3() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample3.sit").unwrap();
+    assert_eq!(fmt, FileFormat::Stuffit);
+}
+
+#[test]
+fn test_stuffit_4() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample4.sit").unwrap();
     assert_eq!(fmt, FileFormat::Stuffit);
 }
 
@@ -103,14 +170,26 @@ fn test_stuffit_x() {
 }
 
 #[test]
-fn test_tape_archive() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.tar").unwrap();
+fn test_tape_archive_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.tar").unwrap();
     assert_eq!(fmt, FileFormat::TapeArchive);
 }
 
 #[test]
-fn test_unix_archiver() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.a").unwrap();
+fn test_tape_archive_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.tar").unwrap();
+    assert_eq!(fmt, FileFormat::TapeArchive);
+}
+
+#[test]
+fn test_unix_archiver_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.a").unwrap();
+    assert_eq!(fmt, FileFormat::UnixArchiver);
+}
+
+#[test]
+fn test_unix_archiver_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.a").unwrap();
     assert_eq!(fmt, FileFormat::UnixArchiver);
 }
 
@@ -121,14 +200,32 @@ fn test_windows_imaging_format() {
 }
 
 #[test]
-fn test_zip() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.zip").unwrap();
+fn test_zip_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.zip").unwrap();
     assert_eq!(fmt, FileFormat::Zip);
 }
 
 #[test]
-fn test_zoo() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.zoo").unwrap();
+fn test_zip_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.zip").unwrap();
+    assert_eq!(fmt, FileFormat::Zip);
+}
+
+#[test]
+fn test_zip_3() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample3.zip").unwrap();
+    assert_eq!(fmt, FileFormat::Zip);
+}
+
+#[test]
+fn test_zoo_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.zoo").unwrap();
+    assert_eq!(fmt, FileFormat::Zoo);
+}
+
+#[test]
+fn test_zoo_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.zoo").unwrap();
     assert_eq!(fmt, FileFormat::Zoo);
 }
 
@@ -140,7 +237,13 @@ fn test_zoo_in_text() {
 }
 
 #[test]
-fn test_zpaq() {
-    let fmt = FileFormat::from_file("fixtures/archive/sample.zpaq").unwrap();
+fn test_zpaq_1() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample1.zpaq").unwrap();
+    assert_eq!(fmt, FileFormat::Zpaq);
+}
+
+#[test]
+fn test_zpaq_2() {
+    let fmt = FileFormat::from_file("fixtures/archive/sample2.zpaq").unwrap();
     assert_eq!(fmt, FileFormat::Zpaq);
 }

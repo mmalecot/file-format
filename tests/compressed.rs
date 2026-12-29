@@ -39,8 +39,20 @@ fn test_gzip() {
 }
 
 #[test]
-fn test_lempel_ziv_finite_state_entropy() {
-    let fmt = FileFormat::from_file("fixtures/compressed/sample.lzfse").unwrap();
+fn test_lempel_ziv_finite_state_entropy_1() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample1.lzfse").unwrap();
+    assert_eq!(fmt, FileFormat::LempelZivFiniteStateEntropy);
+}
+
+#[test]
+fn test_lempel_ziv_finite_state_entropy_2() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample2.lzfse").unwrap();
+    assert_eq!(fmt, FileFormat::LempelZivFiniteStateEntropy);
+}
+
+#[test]
+fn test_lempel_ziv_finite_state_entropy_3() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample3.lzfse").unwrap();
     assert_eq!(fmt, FileFormat::LempelZivFiniteStateEntropy);
 }
 
@@ -63,8 +75,14 @@ fn test_long_range_zip() {
 }
 
 #[test]
-fn test_lz4() {
-    let fmt = FileFormat::from_file("fixtures/compressed/sample.lz4").unwrap();
+fn test_lz4_1() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample1.lz4").unwrap();
+    assert_eq!(fmt, FileFormat::Lz4);
+}
+
+#[test]
+fn test_lz4_2() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample2.lz4").unwrap();
     assert_eq!(fmt, FileFormat::Lz4);
 }
 
@@ -93,8 +111,14 @@ fn test_snappy() {
 }
 
 #[test]
-fn test_unix_compress() {
-    let fmt = FileFormat::from_file("fixtures/compressed/sample.Z").unwrap();
+fn test_unix_compress_1() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample1.Z").unwrap();
+    assert_eq!(fmt, FileFormat::UnixCompress);
+}
+
+#[test]
+fn test_unix_compress_2() {
+    let fmt = FileFormat::from_file("fixtures/compressed/sample2.Z").unwrap();
     assert_eq!(fmt, FileFormat::UnixCompress);
 }
 
