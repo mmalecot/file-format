@@ -1165,7 +1165,7 @@ impl crate::FileFormat {
                         return Ok(Self::DesignWebFormatXps);
                     } else if filename.ends_with(".fb2") && !filename.contains('/') {
                         return Ok(Self::FictionbookZip);
-                    } else if filename.starts_with("FusionAssetName[Active]/") {
+                    } else if filename.starts_with("FusionAssetName") {
                         return Ok(Self::Fusion360);
                     } else if filename.starts_with("Payload/") && filename.contains(".app/") {
                         return Ok(Self::IosAppStorePackage);
