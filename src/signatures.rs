@@ -463,6 +463,11 @@ signatures! {
     format = BmfontAscii
     value = b"info face="
 
+    format = DerCertificate
+    value = b"\x30\x82", b"\x30\x82" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 8
+    value = b"\x30\x82", b"\x30\x81" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 7
+    value = b"\x30\x81", b"\x30\x81" offset = 3, b"\xA0\x03\x02\x01\x02\x02" offset = 6
+
     format = DrawIo
     value = b"\xEF\xBB\xBF<mxfile"
     value = b"<mxfile"
@@ -1491,9 +1496,6 @@ signatures! {
     value = b"\x4C\x01"
     value = b"\x64\x86"
     value = b"\x64\xAA"
-
-    format = DerCertificate
-    value = b"\x30\x82"
 
     format = Gzip
     value = b"\x1F\x8B"

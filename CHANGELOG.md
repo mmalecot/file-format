@@ -36,6 +36,7 @@
 - Fix detection of audio files with an ID3v2 extended header when using `reader-id3v2` feature
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
+- Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
