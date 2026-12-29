@@ -567,9 +567,15 @@ signatures! {
     value = b"TMR SEGA" offset = 32752, b"\x4F" offset = 32767
 
     format = SubripText
+    value = b"\xEF\xBB\xBF0\r\n00:"
     value = b"\xEF\xBB\xBF1\r\n00:"
+    value = b"\xEF\xBB\xBF0\n00:"
     value = b"\xEF\xBB\xBF1\n00:"
+    value = b"\r\n1\r\n00:"
+    value = b"0\r\n00:"
     value = b"1\r\n00:"
+    value = b"\n1\n00:"
+    value = b"0\n00:"
     value = b"1\n00:"
 
     format = UniversalSceneDescriptionAscii

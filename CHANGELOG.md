@@ -34,6 +34,8 @@
 - Improve Shell Script detection for other interpreters
 - Improve squashfs detection for images in big-endian order
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
+- Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
+  line
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
 - Improve ZIP detection for the first part of split archives
