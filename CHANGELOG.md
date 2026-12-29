@@ -25,6 +25,7 @@
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
 - Improve Monkey's Audio (APE) detection for floating-point samples
+- Improve MP3 URL (M3U) and SHOUTcast Playlist (PLS) detection for other beginnings
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton

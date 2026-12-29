@@ -440,8 +440,14 @@ signatures! {
     value = b"\x49\x49\x55\x00\x18\x00\x00\x00\x88\xE7\x74\xD8"
 
     format = ShoutcastPlaylist
+    value = b"[PLAYLIST]\r\n"
+    value = b"[Playlist]\r\n"
     value = b"[playlist]\r\n"
+    value = b"[PLAYLIST]\n"
+    value = b"[Playlist]\n"
     value = b"[playlist]\n"
+    value = b"[PLAYLIST]\r"
+    value = b"[Playlist]\r"
     value = b"[playlist]\r"
 
     format = XmlShareablePlaylistFormat
@@ -900,6 +906,7 @@ signatures! {
     value = b"3dmodel"
 
     format = Mp3Url
+    value = b"\xEF\xBB\xBF#EXTM3U"
     value = b"#EXTM3U"
 
     format = MpegDashMpd
