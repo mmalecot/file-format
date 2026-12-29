@@ -143,6 +143,22 @@ fn test_gl_transmission_format_binary() {
 }
 
 #[test]
+fn test_gl_transmission_format_binary_version1() {
+    let fmt = FileFormat::from_bytes(b"glTF\x01\x00\x00\x00");
+    assert_eq!(fmt, FileFormat::GlTransmissionFormatBinary);
+}
+
+#[test]
+fn test_gl_transmission_format_binary_in_text() {
+    for text in ["glTF", "glTF 2.0", "glTF is a 3D format"] {
+        assert_ne!(
+            FileFormat::from_bytes(text),
+            FileFormat::GlTransmissionFormatBinary
+        );
+    }
+}
+
+#[test]
 fn test_google_draco() {
     let fmt = FileFormat::from_file("fixtures/model/sample.drc").unwrap();
     assert_eq!(fmt, FileFormat::GoogleDraco);

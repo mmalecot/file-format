@@ -939,6 +939,9 @@ signatures! {
     format = FigletFont
     value = b"flf2a"
 
+    format = GlTransmissionFormatBinary
+    value = b"glTF", b"\x00" offset = 5
+
     format = Iso9660
     value = b"CD001" offset = 32769
     value = b"CD001" offset = 34817
@@ -1133,9 +1136,6 @@ signatures! {
     format = GettextMachineObject
     value = b"\x95\x04\x12\xDE"
     value = b"\xDE\x12\x04\x95"
-
-    format = GlTransmissionFormatBinary
-    value = b"glTF"
 
     format = GoogleChromeExtension
     value = b"Cr24"
