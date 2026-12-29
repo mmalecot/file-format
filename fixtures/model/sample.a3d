@@ -1,1 +1,15 @@
-3dmodel 1.0
+3dmodel 1
+Fixture
+MIT
+file-format
+file-format
+
+Vertex
+0 0 0 1
+1 0 0 1
+0 1 0 1
+
+Mesh
+0 1 2
+
+End

@@ -27,8 +27,14 @@ fn test_autodesk123d() {
 }
 
 #[test]
-fn test_autodesk_alias() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.wire").unwrap();
+fn test_autodesk_alias_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.wire").unwrap();
+    assert_eq!(fmt, FileFormat::AutodeskAlias);
+}
+
+#[test]
+fn test_autodesk_alias_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.wire").unwrap();
     assert_eq!(fmt, FileFormat::AutodeskAlias);
 }
 
@@ -61,8 +67,14 @@ fn test_autodesk_inventor_presentation() {
 }
 
 #[test]
-fn test_blender() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.blend").unwrap();
+fn test_blender_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.blend").unwrap();
+    assert_eq!(fmt, FileFormat::Blender);
+}
+
+#[test]
+fn test_blender_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.blend").unwrap();
     assert_eq!(fmt, FileFormat::Blender);
 }
 
@@ -208,8 +220,14 @@ fn test_maya_ascii() {
 }
 
 #[test]
-fn test_maya_binary() {
-    let fmt = FileFormat::from_file("fixtures/model/sample.mb").unwrap();
+fn test_maya_binary_1() {
+    let fmt = FileFormat::from_file("fixtures/model/sample1.mb").unwrap();
+    assert_eq!(fmt, FileFormat::MayaBinary);
+}
+
+#[test]
+fn test_maya_binary_2() {
+    let fmt = FileFormat::from_file("fixtures/model/sample2.mb").unwrap();
     assert_eq!(fmt, FileFormat::MayaBinary);
 }
 

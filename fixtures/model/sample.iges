@@ -1,1 +1,8 @@
-START RECORD GO HERE.                                                   S      1
+Fixture                                                                 S      1
+1H,,1H;,7HFixture,7HFixture,11Hfile-format,11Hfile-format,32,38,6,308,  G      1
+15,7HFixture,1.,2,2HMM,1,0.01,15H20260101.000000,1.E-6,1.,,,11,0,       G      2
+15H20260101.000000;                                                     G      3
+     106       1       0       1       0       0       0       000000000D      1
+     106       1       0       1      63                               0D      2
+106,1,4,0.,0.,0.,1.,0.,0.,1.,0.,0.;                                    1P      1
+S      1G      3D      2P      1                                        T      1

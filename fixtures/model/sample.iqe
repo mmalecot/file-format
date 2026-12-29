@@ -1,1 +1,8 @@
 # Inter-Quake Export
+
+mesh Fixture
+material Fixture
+vp 0 0 0
+vp 1 0 0
+vp 0 1 0
+fm 0 1 2
