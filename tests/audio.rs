@@ -117,6 +117,19 @@ fn test_monkeys_audio() {
 }
 
 #[test]
+fn test_monkeys_audio_old_header() {
+    let fmt = FileFormat::from_bytes(b"MAC \xD8\x0E\xD0\x07\x06\x00\x02\x00");
+    assert_eq!(fmt, FileFormat::MonkeysAudio);
+}
+
+#[test]
+fn test_monkeys_audio_in_text() {
+    for text in ["MAC ", "MAC 1\r\nMAC 2\r\n", "MAC address: 00:1A:2B"] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::MonkeysAudio);
+    }
+}
+
+#[test]
 fn test_mpeg12_audio_layer2() {
     let fmt = FileFormat::from_file("fixtures/audio/sample.mp2").unwrap();
     assert_eq!(fmt, FileFormat::Mpeg12AudioLayer2);

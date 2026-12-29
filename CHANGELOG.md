@@ -14,6 +14,7 @@
 - Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as Google Draco (Draco)
+- Fix plain text detected as Monkey's Audio (APE)
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo

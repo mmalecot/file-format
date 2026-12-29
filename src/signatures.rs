@@ -993,6 +993,9 @@ signatures! {
     value = b"\xFE\xED\xFA\xCE"
     value = b"\xFE\xED\xFA\xCF"
 
+    format = MonkeysAudio
+    value = b"MAC ", b"\x00" offset = 11
+
     format = NintendoSwitchRom
     value = b"HEAD" offset = 256, b"\xE0" offset = 269
     value = b"HEAD" offset = 256, b"\xE1" offset = 269
@@ -1195,9 +1198,6 @@ signatures! {
 
     format = Model3dBinary
     value = b"3DMO"
-
-    format = MonkeysAudio
-    value = b"MAC "
 
     format = MozillaArchive
     value = b"MAR1"
