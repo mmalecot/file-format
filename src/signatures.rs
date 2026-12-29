@@ -734,7 +734,10 @@ signatures! {
     value = b"PXR-USDC"
 
     format = WaveformAudio
+    value = b"BW64", b"WAVE" offset = 8
+    value = b"RF64", b"WAVE" offset = 8
     value = b"RIFF", b"WAVE" offset = 8
+    value = b"RIFX", b"WAVE" offset = 8
 
     format = Webp
     value = b"RIFF", b"WEBP" offset = 8

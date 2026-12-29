@@ -12,6 +12,7 @@
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
+- Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
 
 ## Fixes
 
