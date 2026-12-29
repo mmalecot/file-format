@@ -556,7 +556,9 @@ signatures! {
     value = b"OggS", b"\x7FFLAC" offset = 28
 
     format = OlympusRawFormat
-    value = b"\x49\x49\x52\x4F\x08\x00\x00\x00\x18"
+    value = b"\x49\x49\x52\x4F"
+    value = b"\x49\x49\x52\x53"
+    value = b"\x4D\x4D\x4F\x52"
 
     format = SegaMasterSystemRom
     value = b"TMR SEGA" offset = 32752, b"\x30" offset = 32767
