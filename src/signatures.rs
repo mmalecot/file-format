@@ -360,6 +360,7 @@ signatures! {
 
     format = AnimatedPortableNetworkGraphics
     value = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 37
+    value = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 58
 
     format = Appimage
     value = b"\x7FELF", b"AI\x02\x00\x00\x00\x00\x00" offset = 8

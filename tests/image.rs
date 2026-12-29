@@ -20,8 +20,14 @@ fn test_adobe_photoshop_document() {
 }
 
 #[test]
-fn test_animated_portable_network_graphics() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.apng").unwrap();
+fn test_animated_portable_network_graphics_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.apng").unwrap();
+    assert_eq!(fmt, FileFormat::AnimatedPortableNetworkGraphics);
+}
+
+#[test]
+fn test_animated_portable_network_graphics_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.apng").unwrap();
     assert_eq!(fmt, FileFormat::AnimatedPortableNetworkGraphics);
 }
 
