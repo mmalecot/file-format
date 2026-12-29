@@ -114,15 +114,15 @@ identification.
 - PMarc (PMA)
 - Roshal Archive (RAR)
 - SeqBox (SBX)
-- Squashfs
 - StuffIt (SIT)
 - StuffIt X (SITX)
 - Tape Archive (TAR)
-- UNIX archiver (archiver)
+- UNIX archiver (ar)
 - Windows Imaging Format (WIM)
 - ZIP
 - ZPAQ
 - cpio
+- squashfs
 - zoo
 
 ### Audio
@@ -173,7 +173,7 @@ identification.
 - Lempel-Ziv-Markov chain algorithm (LZMA)
 - Long Range ZIP (LRZIP)
 - Snappy
-- UNIX compress (compress)
+- UNIX compress
 - XZ
 - Zstandard (zstd)
 - bzip (BZ)
@@ -494,7 +494,7 @@ identification.
 - Small Web Format (SWF)
 - Tiled Map XML (TMX)
 - Tiled Tileset XML (TSX)
-- Tool Command Language Script (Tcl Script)
+- Tool Command Language Script (Tcl)
 - WebAssembly Text (WAT)
 - WordPerfect Macro (WPM)
 - XML Localization Interchange File Format (XLIFF)

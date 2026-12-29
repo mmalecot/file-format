@@ -296,8 +296,8 @@ impl FileFormat {
 
     /// Determines the file format from a file.
     ///
-    /// This method opens the file at the given path and reads its entire contents into memory
-    /// for detection.
+    /// This method opens the file at the given path, and reads its beginning and the other parts
+    /// that the [readers](crate#reader-features) need.
     ///
     /// # Examples
     ///
