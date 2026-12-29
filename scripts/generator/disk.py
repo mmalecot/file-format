@@ -1,13 +1,25 @@
 """Disk images."""
 
 from base64 import b64encode
+from collections.abc import Callable
 from pathlib import Path
 from shutil import copy
 from struct import unpack
 from tempfile import TemporaryDirectory
 from zlib import crc32
 
-from containers import CREATOR, DATE, XML, align, guid, pack, reflected_crc, zeros, zlib_stream
+from containers import (
+    CREATOR,
+    DATE,
+    XML,
+    align,
+    guid,
+    pack,
+    reflected_crc,
+    xz_stream,
+    zeros,
+    zlib_stream,
+)
 from readers import command, every, seven_zip
 from registry import Reader, fixture
 
@@ -259,9 +271,8 @@ def amiga_disk_file() -> bytes:
     return disk.ljust(512 * count, b"\0")
 
 
-@fixture("disk/sample.dmg", opens=every(tested("dmg"), seven_zip("HELLO.TXT")))
-def apple_disk_image() -> bytes:
-    """A volume for MS-DOS with a text file, in a zlib stream."""
+def disk_image(kind: int, compressed: Callable[[bytes], bytes]) -> bytes:
+    """Returns a volume for MS-DOS with a text file, compressed in a stream of the given kind."""
     # Jump, program, size of the sectors and clusters, sectors before the tables, tables
     volume = b"\xeb\x3c\x90" + CREATOR.encode()[:8] + pack("<HBHB", 512, 1, 1, 1)
     # Entries in the directory, sectors, support, sectors by table, geometry, hidden sectors
@@ -280,11 +291,11 @@ def apple_disk_image() -> bytes:
         """Returns a CRC-32 with its kind and its size."""
         return pack(">III", 2, 32, crc32(data)) + zeros(124)
 
-    count, stream = len(volume) // 512, zlib_stream(volume)
+    count, stream = len(volume) // 512, compressed(volume)
     # Version, first sector, number of sectors, position, buffers, rank, reserved fields
     blocks = b"mish" + pack(">IQQQII", 1, 0, count, 0, 520, 0) + zeros(24) + checksum(volume)
-    # Kinds (zlib and end), comments, sectors, positions and sizes of the runs of blocks
-    blocks += pack(">IIIQQQQ", 2, 0x80000005, 0, 0, count, 0, len(stream))
+    # Kinds (compressed and end), comments, sectors, positions and sizes of the runs of blocks
+    blocks += pack(">IIIQQQQ", 2, kind, 0, 0, count, 0, len(stream))
     blocks += pack(">IIQQQQ", 0xFFFFFFFF, 0, count, 0, len(stream), 0)
     entry = "".join(
         f"<key>{key}</key><{kind}>{value}</{kind}>"
@@ -306,3 +317,18 @@ def apple_disk_image() -> bytes:
     # Sum of the sums of the blocks, kind (device), number of sectors
     footer += checksum(pack(">I", crc32(volume))) + pack(">IQ", 1, count) + zeros(12)
     return stream + resources + footer
+
+
+opened = every(tested("dmg"), seven_zip("HELLO.TXT"))
+
+
+@fixture("disk/sample1.dmg", opens=opened)
+def apple_disk_image() -> bytes:
+    """A volume in a zlib stream, which has no signature of its own."""
+    return disk_image(0x80000005, zlib_stream)
+
+
+@fixture("disk/sample2.dmg", opens=opened)
+def apple_disk_image_with_xz() -> bytes:
+    """The same volume in an XZ stream, so that the file starts like an XZ file."""
+    return disk_image(0x80000008, xz_stream)

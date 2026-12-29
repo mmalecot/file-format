@@ -2,6 +2,8 @@
 
 ## API
 
+- Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
+  end
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
 ## Improvements
@@ -84,6 +86,7 @@
   `reader-zip` feature
 - Fix Atari 7800 ROM (A78) signature for the later versions of its header
 - Fix brands of High Efficiency Image Coding (HEIC) and High Efficiency Image File Format (HEIF)
+- Fix data compressed by zlib, such as Git objects, detected as Apple Disk Image (DMG)
 - Fix detection of audio files with an ID3v2 extended header when using `reader-id3v2` feature
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
 - Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature

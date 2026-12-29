@@ -23,6 +23,7 @@ from containers import (
     guid,
     movie,
     pack,
+    varint,
     zeros,
     zip_file,
     zlib_stream,
@@ -95,15 +96,6 @@ def extensible_binary_meta_language() -> bytes:
 
 
 # Tables
-
-
-def varint(value: int) -> bytes:
-    """Returns a number by groups of 7 bits, from the least to the most significant ones."""
-    data = b""
-    while value > 0x7F:
-        data += bytes([value & 0x7F | 0x80])
-        value >>= 7
-    return data + bytes([value])
 
 
 @fixture(

@@ -28,6 +28,7 @@ serde = ["dep:serde"]
 reader = [
     "reader-asf",
     "reader-cfb",
+    "reader-dmg",
     "reader-ebml",
     "reader-exe",
     "reader-id3v2",
@@ -41,6 +42,7 @@ reader = [
 ]
 reader-asf = []
 reader-cfb = []
+reader-dmg = []
 reader-ebml = []
 reader-exe = []
 reader-id3v2 = []

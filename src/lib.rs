@@ -107,6 +107,8 @@ identification.
   * [StarWriter (SDW)](`FileFormat::Starwriter`)
   * [WordPerfect Document (WPD)](`FileFormat::WordperfectDocument`)
   * [WordPerfect Graphics (WPG)](`FileFormat::WordperfectGraphics`)
+- `reader-dmg` - Enables [Apple Disk Image (DMG)](`FileFormat::AppleDiskImage`) detection. Please
+  note that this feature needs the end of the file, which holds the only signature of the format.
 - `reader-ebml` - Enables [Extensible Binary Meta Language (EBML)](`FileFormat::ExtensibleBinaryMetaLanguage`)
   based file formats detection.
   * [Matroska 3D Video (MK3D)](`FileFormat::Matroska3dVideo`)

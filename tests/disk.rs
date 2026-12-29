@@ -6,10 +6,29 @@ fn test_amiga_disk_file() {
     assert_eq!(fmt, FileFormat::AmigaDiskFile);
 }
 
+#[cfg(feature = "reader-dmg")]
 #[test]
-fn test_apple_disk_image() {
-    let fmt = FileFormat::from_file("fixtures/disk/sample.dmg").unwrap();
+fn test_apple_disk_image_1() {
+    let fmt = FileFormat::from_file("fixtures/disk/sample1.dmg").unwrap();
     assert_eq!(fmt, FileFormat::AppleDiskImage);
+}
+
+#[cfg(feature = "reader-dmg")]
+#[test]
+fn test_apple_disk_image_2() {
+    let fmt = FileFormat::from_file("fixtures/disk/sample2.dmg").unwrap();
+    assert_eq!(fmt, FileFormat::AppleDiskImage);
+}
+
+#[test]
+fn test_apple_disk_image_other_zlib_data() {
+    // A Git object, which starts like many disk images
+    let data =
+        b"\x78\x01\x4B\xCA\xC9\x4F\x52\x30\x63\xF0\x48\xCD\xC9\xC9\xE7\x02\x00\x1D\x05\x03\xF4";
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
 }
 
 #[test]

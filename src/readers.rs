@@ -18,6 +18,10 @@ impl crate::FileFormat {
             Self::AdvancedSystemsFormat => Self::from_asf_reader(reader)?,
             #[cfg(feature = "reader-cfb")]
             Self::CompoundFileBinary => Self::from_cfb_reader(reader)?,
+            #[cfg(feature = "reader-dmg")]
+            Self::Bzip2 | Self::Iso9660 | Self::LempelZivFiniteStateEntropy | Self::Xz => {
+                Self::from_dmg_reader(reader).unwrap_or(fmt)
+            }
             #[cfg(feature = "reader-ebml")]
             Self::ExtensibleBinaryMetaLanguage => Self::from_ebml_reader(reader)?,
             #[cfg(feature = "reader-exe")]
@@ -49,8 +53,13 @@ impl crate::FileFormat {
     /// the format-specific reader failed.
     #[inline]
     pub(crate) fn from_generic_reader<R: Read + Seek>(
-        #[allow(unused_variables)] reader: R,
+        #[allow(unused_mut, unused_variables)] mut reader: R,
     ) -> Self {
+        #[cfg(feature = "reader-dmg")]
+        if let Ok(fmt) = Self::from_dmg_reader(&mut reader) {
+            return fmt;
+        }
+
         #[cfg(feature = "reader-txt")]
         {
             Self::from_txt_reader(reader).unwrap_or_default()
@@ -395,6 +404,29 @@ impl crate::FileFormat {
             indexes.push(index_at(entry, 72));
         }
         Ok(names)
+    }
+
+    /// Determines the file format from a DMG reader.
+    #[cfg(feature = "reader-dmg")]
+    pub(crate) fn from_dmg_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
+        // Signature of the trailer, followed by its version and its size.
+        const TRAILER_SIGNATURE: &[u8] = b"koly\0\0\0\x04\0\0\x02\0";
+
+        // Size of the trailer.
+        const TRAILER_SIZE: i64 = 512;
+
+        // Seeks to the trailer, since the beginning of the file is the one of its content, which
+        // can be compressed in several ways.
+        reader.seek(SeekFrom::End(-TRAILER_SIZE))?;
+
+        // Checks the signature.
+        if reader.read_bytes(TRAILER_SIGNATURE.len())? != TRAILER_SIGNATURE {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "cannot find the trailer",
+            ));
+        }
+        Ok(Self::AppleDiskImage)
     }
 
     /// Determines the file format from an EBML reader.

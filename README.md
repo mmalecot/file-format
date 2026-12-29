@@ -85,6 +85,7 @@ identification.
 - `reader` - Enables all reader features.
 - `reader-asf` - Enables Advanced Systems Format (ASF) based file formats detection.
 - `reader-cfb` - Enables Compound File Binary (CFB) based file formats detection.
+- `reader-dmg` - Enables Apple Disk Image (DMG) file format detection.
 - `reader-ebml` - Enables Extensible Binary Meta Language (EBML) based file formats detection.
 - `reader-exe` - Enables MS-DOS Executable (EXE) based file formats detection.
 - `reader-id3v2` - Enables ID3v2 (ID3) based file formats detection.

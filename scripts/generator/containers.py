@@ -44,6 +44,15 @@ def reflected_crc(data: bytes, polynomial: int, value: int = 0) -> int:
     return value
 
 
+def varint(value: int) -> bytes:
+    """Returns a number by groups of 7 bits, from the least to the most significant ones."""
+    data = b""
+    while value > 0x7F:
+        data += bytes([value & 0x7F | 0x80])
+        value >>= 7
+    return data + bytes([value])
+
+
 def bits(*fields: tuple[int, int], order: str = "big", filler: int = 0) -> bytes:
     """Returns values on the given numbers of bits, with a filler up to the next byte.
 
@@ -68,6 +77,26 @@ def deflate(data: bytes) -> bytes:
 def zlib_stream(data: bytes) -> bytes:
     """Returns a zlib stream of one stored block."""
     return b"\x78\x01" + deflate(data) + pack(">I", zlib.adler32(data))
+
+
+def xz_stream(data: bytes) -> bytes:
+    """Returns an XZ stream of one uncompressed chunk."""
+
+    def checked(data: bytes) -> bytes:
+        return data + pack("<I", zlib.crc32(data))
+
+    # Checksum of the blocks (CRC-32)
+    flags = b"\0\1"
+    # Size of the header, one filter, LZMA2, size of its options, dictionary of 4 KB
+    block = checked(pack("<BBBBB3x", 2, 0, 0x21, 1, 0))
+    # Uncompressed chunk that resets the dictionary, end of the chunks
+    block += pack(">BH", 1, len(data) - 1) + data + b"\0"
+    # One block, its size without its padding, that of the data
+    index = checked(align(b"\0\1" + varint(len(block) + 4) + varint(len(data)), 4))
+    end = pack("<I", len(index) // 4 - 1) + flags
+    footer = pack("<I", zlib.crc32(end)) + end + b"YZ"
+    header = b"\xfd7zXZ\0" + checked(flags)
+    return header + align(block, 4) + pack("<I", zlib.crc32(data)) + index + footer
 
 
 def png_chunk(kind: bytes, data: bytes = b"") -> bytes:

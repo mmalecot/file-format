@@ -5,7 +5,7 @@ import hashlib
 import lzma
 import zlib
 
-from containers import DATE, align, crc, deflate, pack, reflected_crc, zeros
+from containers import DATE, crc, deflate, pack, reflected_crc, xz_stream, zeros
 from readers import command, python
 from registry import Reader, fixture
 
@@ -281,22 +281,7 @@ def unix_compress_with_huffman_codes() -> bytes:
 @fixture("compressed/sample.xz", opens=decompressed("xz"))
 def xz() -> bytes:
     """A text in one uncompressed chunk."""
-
-    def checked(data: bytes) -> bytes:
-        return data + pack("<I", zlib.crc32(data))
-
-    # Checksum of the blocks (CRC-32)
-    flags = b"\0\1"
-    # Size of the header, one filter, LZMA2, size of its options, dictionary of 4 KB
-    block = checked(pack("<BBBBB3x", 2, 0, 0x21, 1, 0))
-    # Uncompressed chunk that resets the dictionary, end of the chunks
-    block += pack(">BH", 1, len(TEXT) - 1) + TEXT + b"\0"
-    # One block, its size without its padding, that of the text
-    index = checked(align(bytes([0, 1, len(block) + 4, len(TEXT)]), 4))
-    end = pack("<I", len(index) // 4 - 1) + flags
-    footer = pack("<I", zlib.crc32(end)) + end + b"YZ"
-    header = b"\xfd7zXZ\0" + checked(flags)
-    return header + align(block, 4) + pack("<I", zlib.crc32(TEXT)) + index + footer
+    return xz_stream(TEXT)
 
 
 @fixture("compressed/sample.zst", opens=decompressed("zstd"))

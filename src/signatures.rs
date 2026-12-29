@@ -1585,9 +1585,6 @@ signatures! {
     value = b"\xFF\xF8"
     value = b"\xFF\xF9"
 
-    format = AppleDiskImage
-    value = b"\x78\x01"
-
     format = AudioCodec3
     value = b"\x0B\x77"
 
