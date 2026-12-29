@@ -936,7 +936,7 @@ impl crate::FileFormat {
     #[cfg(feature = "reader-zip")]
     pub(crate) fn from_zip_reader<R: Read + Seek>(reader: R) -> Result<Self> {
         // Maximum number of entries that can be processed by the reader.
-        const ENTRY_LIMIT: usize = 1024;
+        const ENTRY_LIMIT: usize = 16384;
 
         // Maximum size of a mimetype that can be processed by the reader.
         const MIMETYPE_LIMIT: usize = 128;
