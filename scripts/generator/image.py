@@ -1,8 +1,55 @@
 """Images."""
 
-from containers import pack, png, png_chunk, zeros, zlib_stream
-from readers import magick, python
-from registry import fixture
+import json
+import plistlib
+import re
+import struct
+from functools import partial, reduce
+from operator import xor
+
+from containers import (
+    MEDIA_HEADERS,
+    XML,
+    align,
+    box,
+    compound_file,
+    deflate,
+    full_box,
+    movie,
+    open_document,
+    pack,
+    png,
+    png_chunk,
+    riff,
+    riff_chunk,
+    visual_entry,
+    zeros,
+    zip_file,
+    zlib_stream,
+)
+from document import pdf
+from office import open_office, star_drawing, star_office
+from readers import command, ffmpeg, libreoffice, magick, python, xmllint
+from registry import Reader, fixture
+
+
+def bits(digits: str, reverse: bool = False) -> bytes:
+    """Returns the bytes of binary digits, in the order in which a decoder reads them.
+
+    It reads each byte from its highest bit, or from its lowest one when `reverse` is set.
+    """
+    digits = digits.replace(" ", "")
+    data = int(align(digits.encode(), 8, b"0"), 2).to_bytes(-(-len(digits) // 8))
+    return bytes(int(f"{byte:08b}"[::-1], 2) for byte in data) if reverse else data
+
+
+def bun(code: str, output: str) -> Reader:
+    """Returns a reader that runs JavaScript, `path` being the fixture, and fetches its packages."""
+    code = f"const path = process.argv.at(-1);\n{code}"
+    return command("bun", "-e", code, "{}", output=output, quiet=True)
+
+
+# Portable Network Graphics and its derivatives
 
 
 def animation(*before: bytes) -> bytes:
@@ -37,12 +84,39 @@ def animated_png_with_resolution() -> bytes:
     return animation(png_chunk(b"pHYs", pack(">IIB", 2835, 2835, 1)))
 
 
+@fixture("image/sample.png", opens=magick)
+def portable_network_graphics() -> bytes:
+    """One gray pixel."""
+    return png()
+
+
+@fixture("image/sample.jng", opens=magick)
+def jpeg_network_graphics() -> bytes:
+    """One gray pixel, encoded as JPEG."""
+    # Size, color (gray), depth, compression (JPEG), no interlacing, no opacity
+    header = png_chunk(b"JHDR", pack(">II8B", 1, 1, 8, 8, 8, 0, 0, 0, 0, 0))
+    return b"\x8bJNG\r\n\x1a\n" + header + png_chunk(b"JDAT", jpeg()) + png_chunk(b"IEND")
+
+
+@fixture("image/sample.mng", opens=magick)
+def multiple_image_network_graphics() -> bytes:
+    """One frame, which is a PNG image of one gray pixel."""
+    # Size, ticks per second, layers with the background, frames, duration, profile (simplest)
+    header = png_chunk(b"MHDR", pack(">7I", 1, 1, 0, 2, 1, 0, 1))
+    return b"\x8aMNG\r\n\x1a\n" + header + png()[8:] + png_chunk(b"MEND")
+
+
+# Formats of the Joint Photographic Experts Group
+
+
+def segment(marker: int, data: bytes) -> bytes:
+    """Returns a segment of a JPEG, JPEG-LS or JPEG 2000 stream."""
+    return bytes([0xFF, marker]) + pack(">H", len(data) + 2) + data
+
+
 @fixture("image/sample.jpg", opens=magick)
 def jpeg() -> bytes:
     """One gray pixel, with the smallest tables that can describe it."""
-
-    def segment(marker: int, data: bytes) -> bytes:
-        return bytes([0xFF, marker]) + pack(">H", len(data) + 2) + data
 
     def codes(table: int) -> bytes:
         """Returns a Huffman table with one code of one bit, for the value 0."""
@@ -56,7 +130,1113 @@ def jpeg() -> bytes:
     return b"\xff\xd8" + quantization + frame + codes(0) + codes(1) + scan + data + b"\xff\xd9"
 
 
-@fixture("image/sample.png", opens=magick)
-def portable_network_graphics() -> bytes:
+@fixture(
+    "image/sample.jls",
+    opens=python(
+        "import imagecodecs; print(imagecodecs.jpegls_decode(open(path, 'rb').read()))",
+        "imagecodecs",
+        output="[[0]]",
+    ),
+)
+def jpeg_ls() -> bytes:
+    """One black pixel."""
+    # Depth, height, width, number of components, then the identifier and sampling of the only one
+    frame = segment(0xF7, pack(">BHHB", 8, 1, 1, 1) + b"\1\x11\0")
+    # One component, its identifier and table, no loss, no interleaving, no transformation
+    scan = segment(0xDA, bytes([1, 1, 0, 0, 0, 0]))
+    # One bit for a run of black pixels up to the end of the line
+    return b"\xff\xd8" + frame + scan + b"\x80\xff\xd9"
+
+
+@fixture("image/sample.j2c", opens=command("opj_decompress", "-i", "{}", "-o", "decoded.pgm"))
+def jpeg2000_codestream() -> bytes:
+    """One gray pixel, which is what an empty packet decodes to."""
+    # Profile 0, sizes and origins of the image and of its tiles, one component of 8 bits
+    size = segment(0x51, pack(">H8IH", 1, 1, 1, 0, 0, 1, 1, 0, 0, 1) + b"\7\1\1")
+    # Options, order, layers, no color transform, no level, blocks of 64 by 64, reversible wavelet
+    coding = segment(0x52, pack(">BBHB", 0, 0, 1, 0) + b"\0\4\4\0\1")
+    # No quantization and 2 guard bits, exponent
+    quantization = segment(0x5C, b"\x40\x40")
+    # Index and size of the tile, index and number of its parts, then its empty packet
+    tile = segment(0x90, pack(">HIBB", 0, 15, 0, 1)) + b"\xff\x93\0"
+    return b"\xff\x4f" + size + coding + quantization + tile + b"\xff\xd9"
+
+
+# Size, components, depth, compression, known colors, no rights, then the gray color space
+JP2_HEADER = box(
+    b"jp2h",
+    box(b"ihdr", pack(">IIHBBBB", 1, 1, 1, 7, 7, 0, 0)),
+    box(b"colr", b"\1\0\0" + pack(">I", 17)),
+)
+
+
+def jpeg2000(brands: bytes, *boxes: bytes) -> bytes:
+    """Returns a JPEG 2000 file, the first of its `brands` being the major one."""
+    signature = box(b"jP  ", b"\r\n\x87\n")
+    return signature + box(b"ftyp", brands[:4], zeros(4), brands) + b"".join(boxes)
+
+
+@fixture(
+    "image/sample.jp2",
+    opens=python(
+        "from jpylyzer import jpylyzer; print(jpylyzer.checkOneFile(path).findtext('isValid'))",
+        "jpylyzer",
+        output="True",
+    ),
+)
+def jpeg2000_part1() -> bytes:
     """One gray pixel."""
-    return png()
+    return jpeg2000(b"jp2 ", JP2_HEADER, box(b"jp2c", jpeg2000_codestream()))
+
+
+@fixture(
+    "image/sample.jpx",
+    opens=command(
+        *("jasper", "--input", "{}", "--output", "decoded.pnm", "--output-format", "pnm"),
+        quiet=True,
+    ),
+)
+def jpeg2000_part2() -> bytes:
+    """One gray pixel, in a file that needs no extension."""
+    # Size of the masks, two masks, no standard feature, no vendor feature
+    requirements = box(b"rreq", pack(">BBBHH", 1, 0, 0, 0, 0))
+    codestream = box(b"jp2c", jpeg2000_codestream())
+    return jpeg2000(b"jpx jp2 ", requirements, JP2_HEADER, codestream)
+
+
+@fixture("image/sample.jpm", opens=magick)
+def jpeg2000_part6() -> bytes:
+    """A page with one gray pixel, which is also the thumbnail that any JPEG 2000 decoder shows."""
+    data = jpeg2000_codestream()
+    start = jpeg2000(b"jpm jp2 ", JP2_HEADER, box(b"jp2c"))
+    # Objects, height, width, orientation, background (white)
+    page = box(b"phdr", pack(">HIIHH", 1, 1, 1, 1, 1))
+    # Identifier, height, width, position, style (image without a mask)
+    layout = box(b"lhdr", pack(">HIIIIB", 1, 1, 1, 0, 0, 2))
+    # Type (image), with a codestream, position, then the location of the codestream in this file
+    image = box(b"ohdr", pack(">BBIIQIH", 1, 0, 0, 0, len(start), len(data), 0))
+    page = box(b"page", page, box(b"lobj", layout, box(b"objc", image, JP2_HEADER)))
+
+    def pages(offset: int, size: int) -> tuple[bytes, bytes]:
+        """Returns the header of the document and its collection of pages, which it locates."""
+        # Number of pages, location and size of the only one, in this file, flags
+        table = box(b"pcol", box(b"pagt", pack(">IQIHB", 1, offset + size, len(page), 0, 1)))
+        # Pages, profile, no external data, collection, codecs of the masks and images, no rights
+        header = pack(">IBBQIBBB", 1, 0, 1, offset, size, 16, 16, 0)
+        return box(b"mhdr", header), table
+
+    start = jpeg2000(b"jpm jp2 ", JP2_HEADER, box(b"jp2c", data))
+    header, table = pages(0, 0)
+    return start + b"".join(pages(len(start + header), len(table))) + page
+
+
+@fixture(
+    "image/sample.jxr",
+    opens=python(
+        "import imagecodecs; print(imagecodecs.jpegxr_decode(open(path, 'rb').read()))",
+        "imagecodecs",
+        output="[[128]]",
+    ),
+)
+def jpeg_extended_range() -> bytes:
+    """One gray pixel, in a block that has no other coefficient than its average."""
+    # Versions, no tile, spatial order, no rotation, index or overlap, short sizes, long words
+    data = b"WMPHOTO\0" + bits("0001 0 001 0 0 000 0 00 1 1 000000")
+    # Color (gray) and depth (8 bits), width and height minus 1
+    data += bits("0000 0001") + pack(">HH", 0, 0)
+    # Internal color (gray), no scale, only averages, whose quantization is 1 everywhere
+    data += bits("000 0 0011 1 00000001")
+    # No profile, start of the tile, then the average: no high part, low part on 8 bits
+    data += zeros(2) + b"\0\0\1\0" + bits("0 00000000")
+    # Tags: format of the pixels, width, height, offset and size of the data
+    tags = pack("<HHII", 0xBC01, 1, 16, 74)
+    values = {0xBC80: 1, 0xBC81: 1, 0xBCC0: 90, 0xBCC1: len(data)}
+    tags += b"".join(pack("<HHII", tag, 4, 1, value) for tag, value in values.items())
+    # Signature, version, offset of the tags, their number
+    header = b"II\xbc\1" + pack("<IH", 8, 5) + tags + zeros(4)
+    # The identifier of the format of the pixels, gray on 8 bits
+    return header + bytes.fromhex("24c3dd6f034efe4bb1853d77768dc908") + data
+
+
+decoded = command("djxl", "{}", "decoded.png")
+
+
+@fixture("image/sample1.jxl", opens=decoded)
+def jpeg_xl_codestream() -> bytes:
+    """One black pixel."""
+    # Not a multiple of 8, height minus 1 on 9 bits, square, default metadata and colors
+    size = bits("0 00 000000000 100 1 1", reverse=True)
+    # Not by default, regular, modular, no flag, scale of 1, smallest groups, one pass, full size
+    frame = "0 00 1 00 00 00 00 0"
+    # Replaces the previous one, last, no name, default filters, no extension, sections in order
+    frame += "00 1 00 1 00 0"
+    # Codes: no repetition, prefixes, plain numbers, a single symbol, which thus takes no bit
+    codes = "0 {} 1 0000 0"
+    # Default quantization, no global tree, own tree, default predictor, no transformation
+    section = "1 0 0 1 00"
+    # Codes of the tree, which is a leaf, shared by its 6 contexts, then those of the pixels
+    section += codes.format("1 00") + codes.format("")
+    # Size of the section, on 10 bits
+    index = "00 1100000000"
+    parts = [bits(part, reverse=True) for part in (frame, index, section)]
+    return b"\xff\x0a" + size + b"".join(parts)
+
+
+@fixture("image/sample2.jxl", opens=decoded)
+def jpeg_xl() -> bytes:
+    """One black pixel, in the container that the metadata need."""
+    signature = box(b"JXL ", b"\r\n\x87\n") + box(b"ftyp", b"jxl ", zeros(4), b"jxl ")
+    return signature + box(b"jxlc", jpeg_xl_codestream())
+
+
+# High Efficiency Image File Format and the other formats based on a video codec
+
+
+def unit(kind: int, data: bytes) -> bytes:
+    """Returns a unit of an HEVC stream, in which no data can look like the start of a unit."""
+    return bytes([kind << 1, 1]) + re.sub(rb"\0\0(?=[\0-\3])", b"\0\0\3", data)
+
+
+# Profile (main) and compatible ones, progressive frames, level 1
+PROFILE = b"\1" + pack(">I", 0x60000000) + b"\x90" + zeros(5) + b"\x1e"
+
+# HEVC stream of a gray picture of 8 by 8 pixels, which is the smallest possible one
+HEVC_PARAMETERS = [
+    # Video: one layer, profile, one picture to keep, no timing, end
+    unit(32, b"\x0c\1\xff\xff" + PROFILE + bits("1 1 1 1 000000 1 0 0 1")),
+    # Sequence: profile, halved chroma, width, height, no crop, 8 bits, one picture to keep,
+    # blocks of 8 to 16 pixels, transforms of 4 to 8, no tool, no reference, end
+    unit(
+        33,
+        b"\1"
+        + PROFILE
+        + bits("1 010 0001001 0001001 0 1 1 1 1111 1 010 1 010 1 1 0000 1 00 0 0 0 1"),
+    ),
+    # Picture: no tool, default quantization, no offset, no tile, no filter, end
+    unit(34, bits("1 1 0 0 000 0 0 1 1 1 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 1 0 0 1")),
+]
+# First slice of the picture, intra, default quantization, then a block of 8 pixels whose
+# prediction, from no neighbor, is the middle gray, without any residue
+HEVC_SLICE = unit(20, bits("1 0 1 011 1 1") + b"\6\x77")
+
+# Its description: profile, no parallelism, halved chroma, 8 bits, one layer, sizes on 4 bytes,
+# then the type and number of each kind of parameters, with their size
+HEVC = box(
+    b"hvcC",
+    b"\1" + PROFILE + b"\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\3",
+    *(bytes([0x80 | data[0] >> 1]) + pack(">HH", 1, len(data)) + data for data in HEVC_PARAMETERS),
+)
+
+# AV1 stream of a gray picture of one pixel. Sequence: profile, one still picture, level, sizes on
+# one bit, no tool, 8 bits, no chroma, full range, no grain, end
+AV1_SEQUENCE = b"\x0a\4" + bits("000 1 1 00000 0000 0000 0 0 0 0 0 0 0 0 0 1 0 1 0 1")
+# Frame: fixed probabilities, no tool, same size, one tile, no quantization, no segment, then a
+# block whose prediction, from no neighbor, is the middle gray, without any residue
+AV1_PICTURE = AV1_SEQUENCE + b"\x32\3" + bits("1 0 0 1 00000000 0 0 0 0") + b"\x91"
+# Its description: version, profile, level, no chroma
+AV1 = box(b"av1C", b"\x81\0\x1c\0", AV1_SEQUENCE)
+
+# Codec, its description, data, size of the picture and number of channels
+HEVC_IMAGE = b"hvc1", HEVC, pack(">I", len(HEVC_SLICE)) + HEVC_SLICE, 8, 3
+AV1_IMAGE = b"av01", AV1, AV1_PICTURE, 1, 1
+
+# The tracks of images have the same header as those of videos
+MEDIA_HEADERS[b"pict"] = MEDIA_HEADERS[b"vide"]
+
+
+def still(
+    brands: list[bytes], codec: bytes, description: bytes, data: bytes, size: int, channels: int
+) -> bytes:
+    """Returns a file with one image, the first of its `brands` being the major one."""
+    file_type = box(b"ftyp", brands[0], zeros(4), *brands)
+
+    def metadata(offset: int) -> bytes:
+        # Version, identifier, no protection, codec, no name
+        item = box(b"infe", b"\2\0\0\0" + pack(">HH", 1, 0), codec, b"\0")
+        # Sizes of the fields, then one item: identifier, file, extents, offset and size
+        location = pack(">HHHHHII", 0x4400, 1, 1, 0, 1, offset, len(data))
+        properties = box(
+            b"ipco",
+            description,
+            full_box(b"ispe", 0, pack(">II", size, size)),
+            full_box(b"pixi", 0, bytes([channels]) + b"\x08" * channels),
+        )
+        # One item: identifier, number of properties, their indexes, the first being essential
+        links = full_box(b"ipma", 0, pack(">IHB", 1, 1, 3) + b"\x81\2\3")
+        return full_box(
+            b"meta",
+            0,
+            full_box(b"hdlr", 0, zeros(4), b"pict", zeros(13)),
+            full_box(b"pitm", 0, pack(">H", 1)),
+            full_box(b"iloc", 0, location),
+            full_box(b"iinf", 0, pack(">H", 1), item),
+            box(b"iprp", properties, links),
+        )
+
+    offset = len(file_type + metadata(0)) + 8
+    return file_type + metadata(offset) + box(b"mdat", data)
+
+
+def sequence(
+    brands: list[bytes], codec: bytes, description: bytes, data: bytes, size: int, _channels: int
+) -> bytes:
+    """Returns a file with a sequence of one image, which is a track of a movie."""
+    # Only intra prediction, no reference
+    constraints = full_box(b"ccst", 0, pack(">I", 3 << 30))
+    return movie(brands, b"pict", visual_entry(codec, description, constraints, size=size), data)
+
+
+for name, make, brands, image, options in (
+    ("avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
+    ("avifs", sequence, [b"avis", b"msf1", b"miaf"], AV1_IMAGE, ["avifdec"]),
+    ("heic", still, [b"heic", b"mif1"], HEVC_IMAGE, ["heif-dec"]),
+    ("heics", sequence, [b"hevc", b"msf1"], HEVC_IMAGE, ["heif-dec", "--sequence"]),
+    ("heif", still, [b"mif1", b"heic"], HEVC_IMAGE, ["heif-dec"]),
+    ("heifs", sequence, [b"msf1", b"hevc"], HEVC_IMAGE, ["heif-dec", "--sequence"]),
+):
+    opened = command(*options, "{}", "decoded.png")
+    fixture(f"image/sample.{name}", opens=opened)(partial(make, brands, *image))
+
+
+@fixture("image/sample.bpg", opens=command("bpgdec", "-o", "decoded.ppm", "{}"))
+def better_portable_graphics() -> bytes:
+    """One gray pixel."""
+    # Blocks of 8 to 16 pixels, transforms of 4 to 8, no tool, end
+    header = bits("1 010 1 010 1 0 0 0 0 1")
+    data = bytes([len(header)]) + header + HEVC_PARAMETERS[2] + b"\0\0\1" + HEVC_SLICE
+    # Halved chroma and 8 bits, color space, width, height, size of the data
+    return b"BPG\xfb\x20\0\1\1" + bytes([len(data)]) + data
+
+
+@fixture("image/sample.webp", opens=magick)
+def webp() -> bytes:
+    """One gray pixel, without loss."""
+    # Width and height minus 1, no opacity, version, no transformation, cache or group of codes
+    data = f"{0:028b} 0 000 0 0 0"
+    # Codes of the green, red, blue, opacity and distances: one symbol of 8 bits, that takes no bit
+    data += "".join("1 0 1" + f"{value:08b}"[::-1] for value in (128, 128, 128, 255, 0))
+    return riff(b"WEBP", riff_chunk(b"VP8L", b"\x2f" + bits(data, reverse=True)))
+
+
+@fixture(
+    "image/sample.flif",
+    opens=command("flif", "-d", "-v", "-v", "{}", "decoded.pgm", output="Checksum verified"),
+)
+def free_lossless_image_format() -> bytes:
+    """One black pixel."""
+    # Not interlaced gray, 8 bits, width and height minus 1, no metadata, then the entropy coder:
+    # default settings, no transformation, a tree of one leaf, an expected pixel, the checksum
+    return b"FLIF11\0\0\0" + bytes.fromhex("3f5279990a0000")
+
+
+# Bitmaps
+
+
+# Reads a portable map completely, unlike the other programs
+netpbm = command("pamtopnm", "{}", quiet=True)
+
+
+def portable_map(kind: int, maximum: bytes, pixel: bytes) -> bytes:
+    """Returns a portable map of one pixel, `kind` being the digit of its signature."""
+    return b"P%d\n1 1\n%s%s" % (kind, maximum, pixel)
+
+
+# The signatures P1 to P3 announce texts, and P4 to P6 the same images as bytes
+for kind, (name, maximum, text, data) in enumerate(
+    (
+        ("pbm", b"", b"1\n", b"\x80"),
+        ("pgm", b"255\n", b"128\n", b"\x80"),
+        ("ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
+    ),
+    1,
+):
+    fixture(f"image/sample1.{name}", opens=netpbm)(partial(portable_map, kind, maximum, text))
+    fixture(f"image/sample2.{name}", opens=netpbm)(partial(portable_map, kind + 3, maximum, data))
+
+
+@fixture("image/sample.pam", opens=netpbm)
+def portable_arbitrary_map() -> bytes:
+    """One gray pixel."""
+    header = b"P7\nWIDTH 1\nHEIGHT 1\nDEPTH 1\nMAXVAL 255\nTUPLTYPE GRAYSCALE\nENDHDR\n"
+    return header + b"\x80"
+
+
+def portable_floatmap(signature: bytes, channels: int) -> bytes:
+    """Returns one gray pixel. The sign of the scale tells that it is in little-endian order."""
+    return signature + b"\n1 1\n-1.0\n" + pack("<f", 0.5) * channels
+
+
+for index, (signature, channels) in enumerate(((b"PF", 3), (b"Pf", 1)), 1):
+    make = partial(portable_floatmap, signature, channels)
+    fixture(f"image/sample{index}.pfm", opens=command("pfmtopam", "{}"))(make)
+
+
+@fixture("image/sample.bmp", opens=magick)
+def windows_bitmap() -> bytes:
+    """One gray pixel."""
+    # Size of the file, reserved field, offset of the pixels
+    header = b"BM" + pack("<III", 58, 0, 54)
+    # Size of the header, width, height, planes, depth, no compression, size, resolution, no palette
+    header += pack("<IiiHHIIiiII", 40, 1, 1, 1, 24, 0, 4, 0, 0, 0, 0)
+    return header + b"\x80\x80\x80\0"
+
+
+def graphics_interchange_format(version: bytes, extension: bytes) -> bytes:
+    """Returns one gray pixel."""
+    # Size, palette of two colors, background, aspect ratio, then the palette
+    header = b"GIF" + version + pack("<HHBBB", 1, 1, 0x80, 0, 0) + b"\x80\x80\x80\xff\xff\xff"
+    # Position, size, no palette
+    image = b"," + pack("<HHHHB", 0, 0, 1, 1, 0)
+    # Size of the codes, then the codes on 3 bits: beginning, first color, end
+    return header + extension + image + b"\2\2" + bits("001 000 101", reverse=True) + b"\0;"
+
+
+# The version 89a adds the extensions, such as the delay and the transparency (none here)
+for index, options in enumerate(((b"87a", b""), (b"89a", b"!\xf9\4\0\0\0\0\0")), 1):
+    make = partial(graphics_interchange_format, *options)
+    fixture(f"image/sample{index}.gif", opens=command("giftopnm", "{}"))(make)
+
+
+@fixture("image/sample.pcx", opens=magick)
+def picture_exchange() -> bytes:
+    """One gray pixel, whose colors are in three planes."""
+    # Version, compression, depth, limits, resolution, palette
+    header = pack("<BBBB4HHH", 10, 5, 1, 8, 0, 0, 0, 0, 72, 72) + zeros(48)
+    # Reserved field, planes, bytes per line, kind of palette (color), size of the screen
+    header += pack("<BBHHHH", 0, 3, 2, 1, 0, 0)
+    return header.ljust(128, b"\0") + b"\x80\0" * 3
+
+
+@fixture("image/sample.qoi", opens=magick)
+def quite_ok_image() -> bytes:
+    """One black pixel."""
+    # Width, height, channels, color space, then the previous pixel repeated once, and the end
+    return b"qoif" + pack(">IIBB", 1, 1, 3, 0) + b"\xc0" + zeros(7) + b"\1"
+
+
+@fixture("image/sample.ff", opens=magick)
+def farbfeld() -> bytes:
+    """One gray pixel."""
+    # Width, height, red, green, blue and opacity
+    return b"farbfeld" + pack(">II4H", 1, 1, 0x8080, 0x8080, 0x8080, 0xFFFF)
+
+
+@fixture("image/sample.sgi", opens=magick)
+def silicon_graphics_image() -> bytes:
+    """One gray pixel."""
+    # Signature, no compression, bytes per channel, dimensions, width, height, channels, limits
+    header = pack(">HBBHHHHII", 474, 0, 1, 2, 1, 1, 1, 0, 255)
+    # Reserved field, name, no palette
+    return (header + zeros(4) + b"Fixture".ljust(80, b"\0") + zeros(4)).ljust(512, b"\0") + b"\x80"
+
+
+@fixture("image/sample.hdr", opens=magick)
+def radiance_hdr() -> bytes:
+    """One gray pixel, as three mantissas and an exponent."""
+    return b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\x80\x80\x80\x80"
+
+
+@fixture("image/sample.miff", opens=magick)
+def magick_image_file_format() -> bytes:
+    """One gray pixel."""
+    header = "id=ImageMagick  version=1.0\nclass=DirectClass\ncolumns=1  rows=1  depth=8\n\f\n:\x1a"
+    return header.encode() + b"\x80\x80\x80"
+
+
+@fixture("image/sample.xpm", opens=command("cxpm", "{}"))
+def x_pixmap() -> bytes:
+    """One gray pixel, as the source code of a table in C."""
+    # Width, height, colors, characters per pixel, then the color of the space, and the pixel
+    lines = ["1 1 1 1", "  c #808080", " "]
+    table = ",\n".join(f'"{line}"' for line in lines)
+    return f"/* XPM */\nstatic char *fixture[] = {{\n{table}\n}};\n".encode()
+
+
+@fixture(
+    "image/sample.psd",
+    opens=python(
+        "from psd_tools import PSDImage; print(PSDImage.open(path).topil().getpixel((0, 0)))",
+        "psd-tools",
+        output="128",
+    ),
+)
+def adobe_photoshop_document() -> bytes:
+    """One gray pixel, without any layer."""
+    # Version, reserved field, channels, height, width, depth, mode (gray)
+    header = b"8BPS" + pack(">H6xHIIHH", 1, 1, 1, 1, 8, 1)
+    # Sizes of the palette, resources and layers, no compression
+    return header + pack(">IIIH", 0, 0, 0, 0) + b"\x80"
+
+
+@fixture("image/sample.xcf", opens=magick)
+def experimental_computing_facility() -> bytes:
+    """A layer of one gray pixel, for any version of GIMP."""
+    name = b"Background\0"
+    # Width, height, colors (gray), then the properties: no compression, end
+    header = b"gimp xcf file\0" + pack(">III", 1, 1, 1) + pack(">IIB", 17, 1, 0) + zeros(8)
+    # Width, height, kind (gray), name, end of the properties
+    layer = pack(">IIII", 1, 1, 2, len(name)) + name + zeros(8)
+    # Offset of the only layer, then the empty offsets that end the layers and the channels
+    offset = len(header) + 12
+    header += pack(">III", offset, 0, 0) + layer
+    # Each part ends with the offset of the next one, and that of the mask or of the end
+    header += pack(">II", len(header) + 8, 0)
+    # Pyramid of the layer: width, height, bytes per pixel
+    header += pack(">III", 1, 1, 1) + pack(">II", len(header) + 20, 0)
+    # Its only level: width, height, then its only tile
+    return header + pack(">II", 1, 1) + pack(">II", len(header) + 16, 0) + b"\x80"
+
+
+@fixture(
+    "image/sample.icns",
+    opens=python("from PIL import Image; Image.open(path).load()", "pillow"),
+)
+def apple_icon_image() -> bytes:
+    """A gray icon of 16 by 16 pixels."""
+
+    def element(kind: bytes, data: bytes) -> bytes:
+        return kind + pack(">I", 8 + len(data)) + data
+
+    # Each channel repeats its byte 130 and then 126 times
+    colors = element(b"is32", b"\xff\x80\xfb\x80" * 3)
+    return element(b"icns", colors + element(b"s8mk", b"\xff" * 256))
+
+
+def icon(kind: int, first: int, second: int) -> bytes:
+    """Returns a Windows icon (1) or cursor (2) of one gray pixel.
+
+    The two other numbers are the planes and depth of an icon, or the active point of a cursor.
+    """
+    # Size of the header, width, height with the mask, planes, depth, then unused fields
+    image = pack("<IiiHHIIiiII", 40, 1, 2, 1, 32, 0, 0, 0, 0, 0, 0) + b"\x80\x80\x80\xff" + zeros(4)
+    # Kind, number of images: width, height, colors, reserved field, both numbers, size, offset
+    directory = pack("<HHHBBBBHHII", 0, kind, 1, 1, 1, 0, 0, first, second, len(image), 22)
+    return directory + image
+
+
+@fixture("image/sample.ico", opens=command("winicontopam", "{}"))
+def windows_icon() -> bytes:
+    """One gray pixel."""
+    return icon(1, 1, 32)
+
+
+@fixture("image/sample.cur", opens=magick)
+def windows_cursor() -> bytes:
+    """One gray pixel, which is also the active point."""
+    return icon(2, 0, 0)
+
+
+@fixture(
+    "image/sample.ani",
+    opens=python(
+        "from win2xcur.parser import open_blob;"
+        "print(len(open_blob(open(path, 'rb').read()).frames), 'frame')",
+        "win2xcur",
+        output="1 frame",
+    ),
+)
+def windows_animated_cursor() -> bytes:
+    """One frame, which is a cursor of one gray pixel."""
+    # Size, frames, steps, unused fields, duration (10/60 of a second), frames are icons
+    header = riff_chunk(b"anih", pack("<9I", 36, 1, 1, 0, 0, 0, 0, 10, 1))
+    frames = riff_chunk(b"LIST", b"fram" + riff_chunk(b"icon", windows_cursor()))
+    return riff(b"ACON", header, frames)
+
+
+# Formats of the film industry
+
+# One gray pixel: red, green and blue on 10 bits, in the highest bits of a 32-bit word
+FILM_PIXEL = 512 << 22 | 512 << 12 | 512 << 2
+
+
+@fixture("image/sample.cin", opens=magick)
+def cineon() -> bytes:
+    """One gray pixel."""
+    # Signature, offset of the image, sizes of the headers (generic, industry, user) and the file
+    header = pack(">6I8s", 0x802A5FD7, 2048, 1024, 1024, 0, 2052, b"V4.5").ljust(192, b"\0")
+    # Orientation, channels, then for each one: metric, meaning, depth, size, limits of the values
+    header += bytes([0, 3, 0, 0])
+    for channel in (1, 2, 3):
+        header += pack(">BBBxIIffff", 0, channel, 10, 1, 1, 0, 0, 1023, 2.046)
+    # Interleaved pixels, packed at the left of 32-bit words
+    header = header.ljust(680, b"\0") + bytes([0, 5])
+    return header.ljust(2048, b"\0") + pack(">I", FILM_PIXEL)
+
+
+def digital_picture_exchange(order: str) -> bytes:
+    """Returns one gray pixel, in the given byte order."""
+    # Signature, offset of the image, version, size, key, headers (generic, industry, user)
+    header = pack(f"{order}II8s5I", 0x53445058, 2048, b"V1.0", 2052, 1, 1664, 384, 0)
+    # No encryption, then the orientation, elements, width and height
+    header = header.ljust(660, b"\0") + b"\xff" * 4
+    header = header.ljust(768, b"\0") + pack(f"{order}HHII", 0, 1, 1, 1)
+    # Unsigned, limits of the values, content (red, green, blue), printing density, 10 bits, packed
+    # at the left of 32-bit words, no compression, offset
+    limits = pack(f"{order}IIfIf", 0, 0, 0, 1023, 2.046)
+    header += limits + pack(f"{order}BBBBHHI", 50, 1, 1, 10, 1, 0, 2048)
+    # Position of the image, center, size of the original, aspect ratio of the pixels
+    header = header.ljust(1408, b"\0") + pack(f"{order}IIffII", 0, 0, 0, 0, 1, 1)
+    header = header.ljust(1628, b"\0") + pack(f"{order}II", 1, 1)
+    return header.ljust(2048, b"\0") + pack(f"{order}I", FILM_PIXEL)
+
+
+for index, order in enumerate("><", 1):
+    fixture(f"image/sample{index}.dpx", opens=ffmpeg)(partial(digital_picture_exchange, order))
+
+
+@fixture(
+    "image/sample.exr",
+    opens=python(
+        "import OpenEXR; print(OpenEXR.File(path).channels()['Y'].pixels)",
+        "openexr",
+        output="[[0.5]]",
+    ),
+)
+def openexr() -> bytes:
+    """One gray pixel, as a floating-point number of 16 bits."""
+
+    def attribute(name: bytes, kind: bytes, data: bytes) -> bytes:
+        return name + b"\0" + kind + b"\0" + pack("<I", len(data)) + data
+
+    # Name, type (half), linear, sampling
+    channels = b"Y\0" + pack("<IIII", 1, 0, 1, 1) + b"\0"
+    header = pack("<II", 20000630, 2) + attribute(b"channels", b"chlist", channels)
+    header += attribute(b"compression", b"compression", b"\0")
+    for name in (b"dataWindow", b"displayWindow"):
+        header += attribute(name, b"box2i", zeros(16))
+    header += attribute(b"lineOrder", b"lineOrder", b"\0")
+    header += attribute(b"pixelAspectRatio", b"float", pack("<f", 1))
+    header += attribute(b"screenWindowCenter", b"v2f", zeros(8))
+    header += attribute(b"screenWindowWidth", b"float", pack("<f", 1)) + b"\0"
+    # Offset of the only line, then its position, size and pixel
+    return header + pack("<Q", len(header) + 8) + pack("<iIe", 0, 2, 0.5)
+
+
+# Textures
+
+
+@fixture("image/sample.astc", opens=command("astcenc", "-dl", "{}", "decoded.png"))
+def adaptable_scalable_texture_compression() -> bytes:
+    """One pixel, in a block of 4 by 4 pixels that have the same gray."""
+    # Signature, size of the blocks, then the size of the image, each one on 3 bytes
+    header = pack("<IBBB", 0x5CA1AB13, 4, 4, 1) + b"\1\0\0" * 3
+    # Constant block without limits, then its red, green, blue and opacity
+    return header + b"\xfc\xfd" + b"\xff" * 6 + pack("<4H", 0x8080, 0x8080, 0x8080, 0xFFFF)
+
+
+@fixture("image/sample.dds", opens=ffmpeg)
+def microsoft_directdraw_surface() -> bytes:
+    """One gray pixel."""
+    # Size of the header, fields that are set, height, width, bytes per line
+    header = b"DDS " + pack("<5I", 124, 0x100F, 1, 1, 4).ljust(72, b"\0")
+    # Size, colors with opacity, no codec, depth, masks of the red, green, blue and opacity
+    header += pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
+    # Capabilities (texture)
+    return (header + pack("<I", 0x1000)).ljust(128, b"\0") + b"\x80\x80\x80\xff"
+
+
+@fixture("image/sample.ktx", opens=command("ktx2ktx2", "-o", "converted.ktx2", "{}"))
+def khronos_texture() -> bytes:
+    """One gray pixel."""
+    # Byte order, type (bytes), size of the type, formats (red, green, blue, opacity)
+    header = pack("<6I", 0x04030201, 0x1401, 1, 0x1908, 0x8058, 0x1908)
+    # Width, height, depth, layers, faces, levels, no metadata, then the size of the level
+    header += pack("<8I", 1, 1, 0, 0, 1, 1, 0, 4)
+    return b"\xabKTX 11\xbb\r\n\x1a\n" + header + b"\x80\x80\x80\xff"
+
+
+@fixture("image/sample.ktx2", opens=command("ktx", "validate", "--warnings-as-errors", "{}"))
+def khronos_texture2() -> bytes:
+    """One gray pixel, in the red channel."""
+    # Vendor and type (basic), version, size, then the model (colors), primaries (sRGB), transfer
+    # (linear) and flags, no block, bytes per pixel
+    description = pack("<IHH", 0, 2, 40) + bytes([1, 1, 1, 0]) + zeros(4) + b"\1" + zeros(7)
+    # Offset and size minus 1 of the sample, channel (red), position, limits
+    description += pack("<HBBIII", 0, 7, 0, 0, 0, 255)
+    description = pack("<I", len(description) + 4) + description
+    # Format (R8), size of its type, width, height, depth, layers, faces, levels, no compression
+    header = pack("<9I", 9, 1, 1, 1, 0, 0, 1, 1, 0)
+    # Offsets and sizes of the description and of the metadata, then of the level
+    offset = 104 + len(description)
+    header += pack("<IIIIQQ", 104, len(description), 0, 0, 0, 0) + pack("<QQQ", offset, 1, 1)
+    return b"\xabKTX 20\xbb\r\n\x1a\n" + header + description + b"\x80"
+
+
+# Vector graphics
+
+
+def encapsulated_postscript(preview: bool) -> bytes:
+    """Returns a black square, after the header that allows a preview (none here) if asked."""
+    comments = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 1 1\n%%EndComments\n"
+    code = f"{comments}.1 .1 .8 .8 rectfill\n%%EOF\n".encode()
+    # Signature, offset and size of the code, of the WMF and TIFF previews, no checksum
+    header = pack("<IIIIIIIH", 0xC6D3D0C5, 30, len(code), 0, 0, 0, 0, 0xFFFF)
+    return header * preview + code
+
+
+bounded = command(
+    *("gs", "-q", "-dBATCH", "-dNOPAUSE", "-sDEVICE=bbox", "{}"), output="%%BoundingBox: 0 0 1 1"
+)
+for index, preview in enumerate((False, True), 1):
+    fixture(f"image/sample{index}.eps", opens=bounded)(partial(encapsulated_postscript, preview))
+
+
+SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">'
+    '<rect width="1" height="1"/></svg>'
+)
+
+
+@fixture("image/sample1.svg", opens=command("rsvg-convert", "{}"))
+def scalable_vector_graphics() -> bytes:
+    """A black square."""
+    return f"{SVG}\n".encode()
+
+
+@fixture("image/sample2.svg", opens=xmllint)
+def scalable_vector_graphics_with_declaration() -> bytes:
+    """A black square, after an XML declaration."""
+    return f"{XML}{SVG}\n".encode()
+
+
+def windows_metafile(placeable: bool) -> bytes:
+    """Returns a square, after the header that gives its size to other programs if asked."""
+
+    def record(function: int, *parameters: int) -> bytes:
+        size = 3 + len(parameters)
+        return pack(f"<IH{len(parameters)}h", size, function, *parameters)
+
+    # Origin and size of the window, rectangle, end
+    records = record(0x20B, 0, 0) + record(0x20C, 1000, 1000)
+    records += record(0x41B, 1000, 1000, 0, 0) + record(0)
+    # Type, sizes in 16-bit words of the header, file and largest record, version, no object
+    header = pack("<HHHIHIH", 1, 9, 0x300, 9 + len(records) // 2, 0, 7, 0)
+    # Signature, handle, limits, units per inch, reserved field, then the sum of these words
+    size = pack("<IH4hHI", 0x9AC6CDD7, 0, 0, 0, 1000, 1000, 1000, 0)
+    size += pack("<H", reduce(xor, struct.unpack("<10H", size)))
+    return size * placeable + header + records
+
+
+for index, placeable in enumerate((True, False), 1):
+    fixture(f"image/sample{index}.wmf", opens=magick)(partial(windows_metafile, placeable))
+
+drawn = libreoffice("Hello", "pdf")
+
+
+@fixture("image/sample.emf", opens=drawn)
+def enhanced_metafile() -> bytes:
+    """A text."""
+
+    def record(kind: int, data: bytes) -> bytes:
+        return pack("<II", kind, 8 + len(data)) + data
+
+    text = align("Hello".encode("utf-16-le"), 4)
+    # Limits, mode (compatible), scales, position, length and offset of the text, no option
+    data = zeros(16) + pack("<IffiiIII", 1, 1, 1, 0, 0, 5, 76, 0)
+    # Clipping, offset of the widths of the letters, text, widths
+    data += zeros(16) + pack("<I", 76 + len(text)) + text + pack("<5I", 9, 7, 3, 3, 7)
+    # Palette of the end (none) and size of the last record
+    records = record(84, data) + record(14, pack("<III", 0, 16, 20))
+    # Limits in pixels and in hundredths of a millimeter, signature, version
+    header = pack("<8i4sI", 0, 0, 99, 99, 0, 0, 2645, 2645, b" EMF", 0x10000)
+    # Size, records, objects, no description, no palette, screen in pixels and millimeters
+    header += pack("<IIHHIII", 88 + len(records), 3, 1, 0, 0, 0, 0)
+    return record(1, header + pack("<4I", 1920, 1080, 508, 286)) + records
+
+
+def wordperfect_header(version: int, size: int) -> bytes:
+    """Returns the header of a drawing, up to the offset of its records."""
+    # Offset of the records, product, type of file (drawing), version, no key
+    return (b"\xffWPC" + pack("<IBBH", size, 1, 22, version)).ljust(size, b"\0")
+
+
+@fixture("image/sample1.wpg", opens=magick)
+def wordperfect_graphics() -> bytes:
+    """A black pixel, for the version 1."""
+
+    def record(kind: int, data: bytes = b"") -> bytes:
+        return bytes([kind, len(data)]) + data
+
+    # Version and flags, width and height in 1/1200 of an inch
+    start = record(15, pack("<HHH", 1, 1200, 1200))
+    # Width, height, depth, resolution, then one byte that is not repeated
+    image = record(11, pack("<HHHHH", 1, 1, 1, 75, 75) + b"\1\0")
+    return wordperfect_header(1, 16) + start + image + record(16)
+
+
+@fixture("image/sample2.wpg", opens=command("wpg2svg", "{}", output="<rect"))
+def wordperfect9_graphics() -> bytes:
+    """A black square, for the version 2, in the compound file of WordPerfect 9."""
+
+    def record(kind: int, data: bytes = b"") -> bytes:
+        # Class, type, extension, size
+        return bytes([1, kind, 0, len(data)]) + data
+
+    size = (0, 0, 1200, 1200)
+    # Units per inch, precision (16 bits), view, size of the image
+    start = record(1, pack("<HHB8h", 1200, 1200, 0, *size, *size))
+    # Flags (filled, closed, framed), corners, no rounding
+    square = record(24, pack("<H6h", 0xE000, *size, 0, 0))
+    return compound_file(
+        {"PerfectOffice_MAIN": wordperfect_header(2, 26) + start + square + record(2)},
+        "402efe60-1999-101b-99ae-04021c007002",
+    )
+
+
+def open_document_drawing(suffix: str = "") -> bytes:
+    """Returns an OpenDocument drawing with a text."""
+    names = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+    text = "<draw:text-box><text:p>Hello</text:p></draw:text-box>"
+    frame = f'<draw:frame svg:width="9cm" svg:height="9cm">{text}</draw:frame>'
+    page = f'<draw:page draw:master-page-name="">{frame}</draw:page>'
+    return open_document(
+        f"application/vnd.oasis.opendocument.graphics{suffix}",
+        f"<office:drawing>{page}</office:drawing>",
+        f' xmlns:svg="{names}"',
+    )
+
+
+@fixture("image/sample.odg", opens=drawn)
+def opendocument_graphics() -> bytes:
+    """A page with a text."""
+    return open_document_drawing()
+
+
+@fixture("image/sample.otg", opens=drawn)
+def opendocument_graphics_template() -> bytes:
+    """A page with a text."""
+    return open_document_drawing("-template")
+
+
+def open_office_drawing(suffix: str = "") -> bytes:
+    """Returns a page with a text, `suffix` being the end of its media type."""
+    text = "<text:p>Hello</text:p>"
+    frame = f'<draw:text-box svg:width="9cm" svg:height="9cm">{text}</draw:text-box>'
+    page = f'<draw:page draw:master-page-name="">{frame}</draw:page>'
+    return open_office(f"application/vnd.sun.xml.draw{suffix}", "drawing", page)
+
+
+@fixture("image/sample.sxd", opens=drawn)
+def sun_xml_draw() -> bytes:
+    """A page with a text."""
+    return open_office_drawing()
+
+
+@fixture(
+    "image/sample.std",
+    unconfirmed="LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another",
+)
+def sun_xml_draw_template() -> bytes:
+    """A page with a text."""
+    return open_office_drawing(".template")
+
+
+@fixture("image/sample.sda", opens=command("sd2svg", "{}", output="Hello", quiet=True))
+def stardraw() -> bytes:
+    """A page with a text, for StarDraw 5."""
+    return star_office(
+        "Drawing",
+        "StarDraw 5.0",
+        "2e8905a0-85bd-11d1-89d0-008029e4b0b1",
+        {"StarDrawDocument3": star_drawing()},
+    )
+
+
+# Documents of the design programs
+
+
+@fixture(
+    "image/sample.ora",
+    opens=python(
+        "import pyora; print([layer.name for layer in pyora.Project.load(path).children])",
+        "pyora",
+        output="['Fixture']",
+    ),
+)
+def openraster() -> bytes:
+    """A layer of one gray pixel, with the merged image and the thumbnail that readers expect."""
+    layer = '<layer name="Fixture" src="data/layer.png" x="0" y="0"/>'
+    stack = f'{XML}<image version="0.0.3" w="1" h="1"><stack>{layer}</stack></image>'
+    images = ["data/layer.png", "mergedimage.png", "Thumbnails/thumbnail.png"]
+    return zip_file(
+        {"mimetype": "image/openraster", "stack.xml": stack, **dict.fromkeys(images, png())}
+    )
+
+
+# Drawing for Illustrator 9, in the language that Adobe published until the version 7
+ILLUSTRATOR = b"""\
+%!PS-Adobe-3.0
+%%Creator: Adobe Illustrator(R) 9.0
+%%BoundingBox: 0 0 9 9
+%AI3_TemplateBox: 4.5 4.5 4.5 4.5
+%AI5_ArtSize: 9 9
+%AI5_FileFormat 5.0
+%%EndComments
+%%BeginProlog
+%%EndProlog
+%%BeginSetup
+%%EndSetup
+%AI5_BeginLayer
+1 1 1 1 0 0 0 79 128 255 Lb
+(Layer 1) Ln
+0 g
+0 0 m
+0 9 L
+9 9 L
+9 0 L
+0 0 L
+f
+LB
+%AI5_EndLayer--
+%%PageTrailer
+gsave annotatepage grestore showpage
+%%Trailer
+%%EOF
+"""
+
+
+@fixture(
+    "image/sample.ai",
+    opens=bun(
+        'import { readAiBytes, walk } from "ai-file@0.1.0"; const kinds = [];'
+        "const { document } = readAiBytes(new Uint8Array(await Bun.file(path).arrayBuffer()));"
+        "walk(document, (art) => { kinds.push(art.type) }); console.log(kinds.join());",
+        "layer,path",
+    ),
+)
+def adobe_illustrator_artwork() -> bytes:
+    """A layer with a black square, next to the PDF page that shows it to other programs."""
+
+    def stream(data: bytes) -> bytes:
+        return b"<</Length %d>>stream\n%s\nendstream" % (len(data), data)
+
+    date = b"/LastModified(D:20260101000000Z)"
+    page = b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]/Resources<<>>/Contents 4 0 R%s%s>>"
+    data = b"/NumBlock 1/ContainerVersion 9/CreatorVersion 9/RoundtripVersion 9"
+    return pdf(
+        b"<</Type/Catalog/Pages 2 0 R>>",
+        b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        page % (date, b"/PieceInfo<</Illustrator 5 0 R>>"),
+        stream(b"0 g 0 0 9 9 re f"),
+        b"<<%s/Private 6 0 R>>" % date,
+        b"<</AIMetaData 7 0 R/AIPrivateData1 8 0 R%s>>" % data,
+        stream(ILLUSTRATOR.partition(b"%%BeginProlog")[0]),
+        stream(ILLUSTRATOR),
+    )
+
+
+@fixture(
+    "image/sample.fig",
+    opens=bun(
+        'import { parseFig } from "openfig-core@0.4.1";'
+        "const { nodes, meta } = parseFig(new Uint8Array(await Bun.file(path).arrayBuffer()));"
+        "console.log(nodes.map((node) => node.name).join(), meta.file_name);",
+        "Document,Page 1 Fixture",
+    ),
+)
+def figma_design() -> bytes:
+    """An empty page. A document describes its own types, and this one only those that it uses."""
+    enumeration, structure, message = range(3)
+    # Kind, name and fields of each type: a field has a type, which can be an array, and a number
+    types = [
+        (enumeration, "MessageType", [("NODE_CHANGES", "", 1)]),
+        (enumeration, "NodePhase", [("CREATED", "", 0)]),
+        (enumeration, "NodeType", [("DOCUMENT", "", 1), ("CANVAS", "", 2)]),
+        (structure, "GUID", [("sessionID", "uint", 1), ("localID", "uint", 2)]),
+        (structure, "ParentIndex", [("guid", "GUID", 1), ("position", "string", 2)]),
+        (
+            message,
+            "NodeChange",
+            [
+                ("guid", "GUID", 1),
+                ("phase", "NodePhase", 2),
+                ("parentIndex", "ParentIndex", 3),
+                ("type", "NodeType", 4),
+                ("name", "string", 5),
+            ],
+        ),
+        (message, "Message", [("type", "MessageType", 1), ("nodeChanges", "NodeChange[]", 4)]),
+    ]
+    # Numbers of the types, the basic ones being negative: the lowest bit is the sign
+    numbers = {"": 0, "uint": 7, "string": 11}
+    numbers |= {name: 2 * index for index, (_, name, _) in enumerate(types)}
+    schema = bytes([len(types)])
+    for kind, name, fields in types:
+        schema += name.encode() + bytes([0, kind, len(fields)])
+        for field, base, number in fields:
+            array = base.endswith("[]")
+            schema += field.encode() + bytes([0, numbers[base.removesuffix("[]")], array, number])
+    # Each field comes after its number, and 0 ends a message: identifier, creation, type and name
+    nodes = b"\1\0\0\2\0\4\1\5Document\0\0"
+    # The same for the page, with its parent and its position among the pages
+    nodes += b"\1\0\1\2\0\3\0\0!\0\4\2\5Page 1\0\0"
+    content = b"\1\1\4\2" + nodes + b"\0"
+    # Zstandard frame of one block, without compression: size of the content, then of the block
+    frame = pack("<IBB", 0xFD2FB528, 0x20, len(content))
+    frame += (len(content) << 3 | 1).to_bytes(3, "little") + content
+    canvas = b"fig-kiwi" + pack("<I", 106)
+    canvas += b"".join(pack("<I", len(chunk)) + chunk for chunk in (deflate(schema), frame))
+    size = {"width": 1, "height": 1}
+    color = dict.fromkeys("rgba", 1)
+    metadata = {
+        "client_meta": {"background_color": color, "thumbnail_size": size},
+        "file_name": "Fixture",
+        "exported_at": "2026-01-01T00:00:00.000Z",
+    }
+    return zip_file(
+        {
+            "canvas.fig": canvas,
+            "thumbnail.png": png(),
+            "meta.json": json.dumps(metadata),
+            "images/": b"",
+        }
+    )
+
+
+@fixture(
+    "image/sample1.sketch",
+    incomplete="most properties of its objects, whose classes are private to Sketch",
+)
+def sketch() -> bytes:
+    """An empty page, in the SQLite database that Sketch used before its version 43."""
+    size = 1024
+
+    def number(value: int) -> bytes:
+        """Returns a number under 16,384."""
+        return bytes([value >> 7 | 0x80, value & 0x7F] if value > 127 else [value])
+
+    def row(index: int, *values: bytes | str | int) -> bytes:
+        types = body = b""
+        for value in values:
+            if isinstance(value, int):
+                types, body = types + b"\1", body + bytes([value])
+            else:
+                text = isinstance(value, str)
+                types += number(2 * len(value) + 12 + text)
+                body += value.encode() if text else value
+        record = bytes([len(types) + 1]) + types + body
+        return number(len(record)) + bytes([index]) + record
+
+    def page(rows: list[bytes], header: bytes = b"") -> bytes:
+        """Returns the leaf of a table, whose rows are stored from its end."""
+        content = b"".join(reversed(rows))
+        ends = [sum(map(len, rows[: index + 1])) for index in range(len(rows))]
+        # Type, free blocks, rows, start of their content, fragments, offset of each row
+        data = header + pack(">BHHHB", 13, 0, len(rows), size - len(content), 0)
+        data += b"".join(pack(">H", size - end) for end in ends)
+        return data.ljust(size - len(content), b"\0") + content
+
+    def archive(value: object) -> bytes:
+        return plistlib.dumps(value, fmt=plistlib.FMT_BINARY)
+
+    # Page size, versions, reserved space, fractions of the payload
+    header = b"SQLite format 3\0" + pack(">HBBBBBB", size, 1, 1, 0, 64, 32, 32)
+    # Changes, pages, free list, schema version, schema format, cache, vacuum, encoding (UTF-8)
+    header += pack(">12I", 1, 3, 0, 0, 1, 4, 0, 0, 1, 0, 0, 0) + zeros(20)
+    # Changes when the version was written, version of the library
+    header += pack(">II", 1, 3_045_000)
+    tables = [
+        row(index, "table", name, name, index + 1, f"CREATE TABLE {name} (name text, value blob)")
+        for index, name in enumerate(("metadata", "payload"), 1)
+    ]
+    values = {"app": "com.bohemiancoding.sketch3", "appVersion": "3.8.3", "version": 73}
+    metadata = [row(i, name, archive(value)) for i, (name, value) in enumerate(values.items(), 1)]
+
+    def class_(name: str, *parents: str) -> dict[str, object]:
+        return {"$classname": name, "$classes": [name, *parents, "NSObject"]}
+
+    # The objects refer to each other by their index
+    link = plistlib.UID
+    objects = [
+        "$null",
+        {"$class": link(2), "pages": link(3), "currentPageIndex": 0},
+        class_("MSImmutableDocumentData"),
+        {"$class": link(4), "NS.object.0": link(5)},
+        class_("NSMutableArray", "NSArray"),
+        {"$class": link(6), "name": link(7)},
+        class_("MSImmutablePage"),
+        "Page 1",
+    ]
+    document = {"$version": 100000, "$archiver": "NSKeyedArchiver", "$top": {"root": link(1)}}
+    payload = row(1, "main", archive(document | {"$objects": objects}))
+    return page(tables, header) + page(metadata) + page([payload])
+
+
+@fixture(
+    "image/sample2.sketch",
+    opens=bun(
+        'import { fromFile } from "@sketch-hq/sketch-file@1.1.5";'
+        'import schemas from "@sketch-hq/sketch-file-format@6.5.0"; import Ajv from "ajv@8.21.0";'
+        "const { contents } = await fromFile(path);"
+        "const { document: { pages, ...document }, meta, user } = contents;"
+        "for (const [name, value] of Object.entries({"
+        " document: { ...document, pages: [] }, meta, page: pages[0], user })) {"
+        "  const ajv = new Ajv({ strict: false, unicodeRegExp: false });"
+        "  if (!ajv.validate(schemas[name], value)) throw new Error(name + ajv.errorsText());"
+        "} console.log(pages[0].name);",
+        "Page 1",
+    ),
+)
+def sketch43() -> bytes:
+    """An empty page, with all the properties that the schemas published by Sketch require."""
+
+    def identifier(value: int) -> str:
+        return f"00000000-0000-4000-8000-{value:012X}"
+
+    def object_(kind: str, /, *empty: str, **values: object) -> dict[str, object]:
+        """Returns an object of a class, some of its properties being empty lists."""
+        return {"_class": kind, **values, **{name: [] for name in empty}}
+
+    page = identifier(1)
+    lists = "colorAssets", "colors", "exportPresets", "gradientAssets", "gradients", "images"
+    lists = object_("assetCollection", *lists, do_objectID=identifier(2))
+    reference = {"_ref_class": "MSImmutablePage", "_ref": f"pages/{page}"}
+    document = object_(
+        "document",
+        *("foreignLayerStyles", "foreignSymbols", "foreignTextStyles", "perDocumentLibraries"),
+        do_objectID=identifier(3),
+        assets=lists,
+        colorSpace=1,
+        currentPageIndex=0,
+        layerStyles=object_("sharedStyleContainer", "objects"),
+        layerTextStyles=object_("sharedTextStyleContainer", "objects"),
+        pages=[object_("MSJSONFileReference", **reference)],
+    )
+    ruler = object_("rulerData", "guides", base=0)
+    options = object_(
+        "exportOptions", "exportFormats", "includedLayerIds", layerOptions=0, shouldTrim=False
+    )
+    false = "hasClickThrough", "isFixedToViewport", "isFlippedHorizontal", "isFlippedVertical"
+    false += "isLocked", "isTemplate", "nameIsFixed", "shouldBreakMaskChain"
+    content = object_(
+        "page",
+        "layers",
+        do_objectID=page,
+        name="Page 1",
+        booleanOperation=-1,
+        exportOptions=options,
+        frame=object_("rect", constrainProportions=False, x=0, y=0, width=0, height=0),
+        horizontalRulerData=ruler,
+        verticalRulerData=ruler,
+        isVisible=True,
+        layerListExpandedType=0,
+        resizingConstraint=63,
+        resizingType=0,
+        rotation=0,
+        **dict.fromkeys(false, False),
+    )
+    program = {
+        "app": "com.bohemiancoding.sketch3",
+        "appVersion": "97",
+        "build": 1,
+        "commit": "0" * 40,
+        "compatibilityVersion": 99,
+        "variant": "NONAPPSTORE",
+        "version": 146,
+    }
+    pages = {page: {"name": "Page 1", "artboards": {}}}
+    metadata = {"autosaved": 0, "created": program, "pagesAndArtboards": pages, "saveHistory": []}
+    user = {"document": {"pageListCollapsed": 0, "pageListHeight": 100}}
+    files = {"document": document, "meta": program | metadata, "user": user}
+    files[f"pages/{page}"] = content
+    return zip_file({f"{name}.json": json.dumps(value) for name, value in files.items()})

@@ -1,2 +1,6 @@
 /* XPM */
-static char * sample_xpm[] = {};
+static char *fixture[] = {
+"1 1 1 1",
+"  c #808080",
+" "
+};

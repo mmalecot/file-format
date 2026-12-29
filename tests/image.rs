@@ -80,14 +80,26 @@ fn test_cineon() {
 }
 
 #[test]
-fn test_digital_picture_exchange() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.dpx").unwrap();
+fn test_digital_picture_exchange_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.dpx").unwrap();
     assert_eq!(fmt, FileFormat::DigitalPictureExchange);
 }
 
 #[test]
-fn test_encapsulated_postscript() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.eps").unwrap();
+fn test_digital_picture_exchange_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.dpx").unwrap();
+    assert_eq!(fmt, FileFormat::DigitalPictureExchange);
+}
+
+#[test]
+fn test_encapsulated_postscript_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.eps").unwrap();
+    assert_eq!(fmt, FileFormat::EncapsulatedPostscript);
+}
+
+#[test]
+fn test_encapsulated_postscript_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.eps").unwrap();
     assert_eq!(fmt, FileFormat::EncapsulatedPostscript);
 }
 
@@ -129,8 +141,14 @@ fn test_fujifilm_raw() {
 }
 
 #[test]
-fn test_graphics_interchange_format() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.gif").unwrap();
+fn test_graphics_interchange_format_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.gif").unwrap();
+    assert_eq!(fmt, FileFormat::GraphicsInterchangeFormat);
+}
+
+#[test]
+fn test_graphics_interchange_format_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.gif").unwrap();
     assert_eq!(fmt, FileFormat::GraphicsInterchangeFormat);
 }
 
@@ -145,6 +163,7 @@ fn test_high_efficiency_image_coding_sequence() {
     let fmt = FileFormat::from_file("fixtures/image/sample.heics").unwrap();
     assert_eq!(fmt, FileFormat::HighEfficiencyImageCodingSequence);
 }
+
 #[test]
 fn test_high_efficiency_image_file_format() {
     let fmt = FileFormat::from_file("fixtures/image/sample.heif").unwrap();
@@ -206,8 +225,14 @@ fn test_jpeg_network_graphics() {
 }
 
 #[test]
-fn test_jpeg_xl() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.jxl").unwrap();
+fn test_jpeg_xl_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.jxl").unwrap();
+    assert_eq!(fmt, FileFormat::JpegXl);
+}
+
+#[test]
+fn test_jpeg_xl_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.jxl").unwrap();
     assert_eq!(fmt, FileFormat::JpegXl);
 }
 
@@ -299,20 +324,38 @@ fn test_portable_arbitrary_map() {
 }
 
 #[test]
-fn test_portable_bitmap() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.pbm").unwrap();
+fn test_portable_bitmap_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.pbm").unwrap();
     assert_eq!(fmt, FileFormat::PortableBitmap);
 }
 
 #[test]
-fn test_portable_floatmap() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.pfm").unwrap();
+fn test_portable_bitmap_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.pbm").unwrap();
+    assert_eq!(fmt, FileFormat::PortableBitmap);
+}
+
+#[test]
+fn test_portable_floatmap_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.pfm").unwrap();
     assert_eq!(fmt, FileFormat::PortableFloatmap);
 }
 
 #[test]
-fn test_portable_graymap() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.pgm").unwrap();
+fn test_portable_floatmap_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.pfm").unwrap();
+    assert_eq!(fmt, FileFormat::PortableFloatmap);
+}
+
+#[test]
+fn test_portable_graymap_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.pgm").unwrap();
+    assert_eq!(fmt, FileFormat::PortableGraymap);
+}
+
+#[test]
+fn test_portable_graymap_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.pgm").unwrap();
     assert_eq!(fmt, FileFormat::PortableGraymap);
 }
 
@@ -323,8 +366,14 @@ fn test_portable_network_graphics() {
 }
 
 #[test]
-fn test_portable_pixmap() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.ppm").unwrap();
+fn test_portable_pixmap_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.ppm").unwrap();
+    assert_eq!(fmt, FileFormat::PortablePixmap);
+}
+
+#[test]
+fn test_portable_pixmap_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.ppm").unwrap();
     assert_eq!(fmt, FileFormat::PortablePixmap);
 }
 
@@ -437,8 +486,14 @@ fn test_windows_icon() {
 }
 
 #[test]
-fn test_windows_metafile() {
-    let fmt = FileFormat::from_file("fixtures/image/sample.wmf").unwrap();
+fn test_windows_metafile_1() {
+    let fmt = FileFormat::from_file("fixtures/image/sample1.wmf").unwrap();
+    assert_eq!(fmt, FileFormat::WindowsMetafile);
+}
+
+#[test]
+fn test_windows_metafile_2() {
+    let fmt = FileFormat::from_file("fixtures/image/sample2.wmf").unwrap();
     assert_eq!(fmt, FileFormat::WindowsMetafile);
 }
 
