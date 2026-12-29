@@ -49,6 +49,8 @@
   line
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
+- Improve Web Application Archive (WAR) detection for archives without `web.xml` when using
+  `reader-zip` feature
 - Improve Windows Bitmap (BMP) detection for files made for OS/2
 - Improve X PixMap (XPM) detection for version 2 of the format
 - Improve XPInstall (XPI) detection for unsigned extensions when using `reader-zip` feature

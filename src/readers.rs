@@ -1067,7 +1067,6 @@ impl crate::FileFormat {
                 "META-INF/application.xml" => return Ok(Self::EnterpriseApplicationArchive),
                 "META-INF/container.xml" => container = true,
                 "META-INF/mozilla.rsa" => return Ok(Self::Xpinstall),
-                "WEB-INF/web.xml" => return Ok(Self::WebApplicationArchive),
                 "canvas.fig" => return Ok(Self::FigmaDesign),
                 "document.json" => return Ok(Self::Sketch43),
                 "extension.vsixmanifest" => return Ok(Self::MicrosoftVisualStudioExtension),
@@ -1190,6 +1189,8 @@ impl crate::FileFormat {
                         && !filename.contains('/')
                     {
                         return Ok(Self::UniversalSceneDescriptionZip);
+                    } else if filename.starts_with("WEB-INF/") {
+                        return Ok(Self::WebApplicationArchive);
                     } else if filename.ends_with(".opf") {
                         package = true;
                     } else if (filename.ends_with(".musicxml") || filename.ends_with(".xml"))
