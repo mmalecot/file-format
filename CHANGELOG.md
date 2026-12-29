@@ -7,6 +7,7 @@
 ## Improvements
 
 - Improve Advanced Audio Coding (AAC) detection when it has checksums
+- Improve age encryption detection for armored files
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Common Object File Format (COFF) detection for ARM64

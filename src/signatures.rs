@@ -66,6 +66,10 @@ signatures! {
     value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----"
 
     // 34 bytes
+    format = AgeEncryption
+    value = b"-----BEGIN AGE ENCRYPTED FILE-----"
+    value = b"age-encryption.org/"
+
     format = PgpSignedMessage
     value = b"-----BEGIN PGP SIGNED MESSAGE-----"
 
@@ -238,8 +242,6 @@ signatures! {
     value = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
     // 19 bytes
-    format = AgeEncryption
-    value = b"age-encryption.org/"
 
     format = PerlScript
     value = b"#!/usr/bin/env perl"
