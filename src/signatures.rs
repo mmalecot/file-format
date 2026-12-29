@@ -519,6 +519,8 @@ signatures! {
 
     format = MsDosBatch
     value = b"@ECHO OFF"
+    value = b"@Echo Off"
+    value = b"@Echo off"
     value = b"@echo off"
 
     format = OggFlac

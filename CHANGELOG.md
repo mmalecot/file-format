@@ -16,6 +16,7 @@
 - Improve JSON Feed detection for files written by Python
 - Improve LZ4 detection for the legacy format
 - Improve Monkey's Audio (APE) detection for floating-point samples
+- Improve MS-DOS Batch (Batch) detection for other letter cases
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
