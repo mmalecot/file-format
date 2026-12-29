@@ -1186,6 +1186,7 @@ signatures! {
     value = b"\x1BLua"
 
     format = Lz4
+    value = b"\x02\x21\x4C\x18"
     value = b"\x04\x22\x4D\x18"
 
     format = Lzip
