@@ -281,6 +281,16 @@ signatures! {
     format = AutodeskAlias
     value = b"\x8FStudioPacketFile"
 
+    format = Bittorrent
+    value = b"d13:announce-list"
+    value = b"d13:creation date"
+    value = b"d10:created by"
+    value = b"d8:announce"
+    value = b"d8:encoding"
+    value = b"d8:url-list"
+    value = b"d7:comment"
+    value = b"d4:info"
+
     format = EncapsulatedPostscript
     value = b"%!PS-Adobe-", b" EPSF-" offset = 14
     value = b"\xC5\xD0\xD3\xC6"
@@ -454,9 +464,6 @@ signatures! {
     value = b"<playlist"
 
     // 11 bytes
-    format = Bittorrent
-    value = b"d8:announce"
-
     format = CollaborativeDesignActivity
     value = b"\xEF\xBB\xBF<COLLADA"
     value = b"\xEF\xBB\xBF<collada"

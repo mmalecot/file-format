@@ -11,6 +11,7 @@
 - Improve age encryption detection for armored files
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
+- Improve BitTorrent (Torrent) detection for files without tracker
 - Improve Cineon (CIN) detection for files in little-endian order
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
