@@ -984,6 +984,9 @@ signatures! {
     value = b"\x31\xBE\x00\x00\x00\xAB"
     value = b"\x32\xBE\x00\x00\x00\xAB"
 
+    format = Mtv
+    value = b"AMV", b"MP3" offset = 43
+
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
 
@@ -1468,9 +1471,6 @@ signatures! {
 
     format = Mpeg2TransportStream
     value = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
-
-    format = Mtv
-    value = b"AMV"
 
     format = PortableArbitraryMap
     value = b"P7 "
