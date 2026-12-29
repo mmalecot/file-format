@@ -113,6 +113,7 @@
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
 - Fix printer files of WordPerfect detected as Corel Presentations (SHW)
+- Fix raw photos of other cameras detected as Sony Alpha Raw (ARW)
 - Fix thin archives of `ar` detected as plain text
 - Fix thumbnails of XV detected as Portable Arbitrary Map (PAM)
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
