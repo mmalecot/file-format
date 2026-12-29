@@ -49,6 +49,7 @@
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
 - Improve squashfs detection for images in big-endian order
+- Improve Stereolithography ASCII (STL) detection for solids without a name
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
 - Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
   line

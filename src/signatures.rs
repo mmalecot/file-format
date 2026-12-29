@@ -1017,6 +1017,8 @@ signatures! {
     value = b"7z\xBC\xAF\x27\x1C"
 
     format = StereolithographyAscii
+    value = b"solid\r\n"
+    value = b"solid\n"
     value = b"solid "
 
     format = ThreeDimensionalStudio
