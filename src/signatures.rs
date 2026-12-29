@@ -612,9 +612,6 @@ signatures! {
     value = b"0\n00:"
     value = b"1\n00:"
 
-    format = UniversalSceneDescriptionAscii
-    value = b"#usda 1.0"
-
     format = WebVideoTextTracks
     value = b"\xEF\xBB\xBFWEBVTT"
     value = b"WEBVTT"
@@ -1025,6 +1022,9 @@ signatures! {
     format = ThreeDimensionalStudio
     value = b"MM", b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
     value = b"MM", b"==" offset = 6
+
+    format = UniversalSceneDescriptionAscii
+    value = b"#usda "
 
     format = WordperfectGraphics
     value = b"\xFFWPC", b"\x01\x16" offset = 8
