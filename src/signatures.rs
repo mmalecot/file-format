@@ -1451,6 +1451,9 @@ signatures! {
     format = ArchivedByRobertJung
     value = b"\x60\xEA", b"\x02" offset = 10
 
+    format = BdavMpeg2TransportStream
+    value = b"\x47" offset = 4, b"\x47" offset = 196, b"\x47" offset = 388
+
     format = Bzip
     value = b"BZ0"
 
@@ -1462,6 +1465,9 @@ signatures! {
 
     format = JpegExtendedRange
     value = b"\x49\x49\xBC"
+
+    format = Mpeg2TransportStream
+    value = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
 
     format = Mtv
     value = b"AMV"
@@ -1539,9 +1545,6 @@ signatures! {
     format = AutodeskAnimatorPro
     value = b"\x12\xAF" offset = 4
 
-    format = BdavMpeg2TransportStream
-    value = b"\x47" offset = 4, b"\x47" offset = 196
-
     format = CommonObjectFileFormat
     value = b"\x00\x02"
     value = b"\x4C\x01"
@@ -1564,9 +1567,6 @@ signatures! {
     value = b"\xFF\xF3"
     value = b"\xFF\xFA"
     value = b"\xFF\xFB"
-
-    format = Mpeg2TransportStream
-    value = b"\x47", b"\x47" offset = 188
 
     format = MsDosExecutable
     value = b"MZ"

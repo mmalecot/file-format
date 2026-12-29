@@ -63,6 +63,7 @@
 - Fix plain text detected as GL Transmission Format Binary (GLB)
 - Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as Monkey's Audio (APE)
+- Fix plain text detected as MPEG-2 Transport Stream (MTS) and BDAV MPEG-2 Transport Stream (M2TS)
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
