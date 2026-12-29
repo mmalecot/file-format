@@ -43,6 +43,20 @@ fn test_truetype() {
 }
 
 #[test]
+fn test_truetype_apple_tag() {
+    let fmt = FileFormat::from_bytes(b"true\0\x0C");
+    assert_eq!(fmt, FileFormat::Truetype);
+}
+
+#[test]
+fn test_truetype_apple_tag_in_text() {
+    // The tag is also an English word and a JSON value
+    for text in ["true", "true\n", "true story"] {
+        assert_ne!(FileFormat::from_bytes(text), FileFormat::Truetype);
+    }
+}
+
+#[test]
 fn test_truetype_collection() {
     let fmt = FileFormat::from_file("fixtures/font/sample.ttc").unwrap();
     assert_eq!(fmt, FileFormat::TruetypeCollection);
