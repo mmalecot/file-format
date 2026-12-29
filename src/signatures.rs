@@ -876,6 +876,7 @@ signatures! {
     value = b"\0", b"free" offset = 4
     value = b"mdat" offset = 4
     value = b"moov" offset = 4
+    value = b"pnot" offset = 4
     value = b"\0", b"skip" offset = 4
     value = b"\0", b"wide" offset = 4
 
