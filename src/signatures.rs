@@ -684,13 +684,27 @@ signatures! {
     value = b"ftypNDXP" offset = 4
     value = b"ftypNDXS" offset = 4
     value = b"ftypXAVC" offset = 4
+    value = b"ftypav01" offset = 4
     value = b"ftypavc1" offset = 4
+    value = b"ftypcaqv" offset = 4
+    value = b"ftypccff" offset = 4
+    value = b"ftypcmf2" offset = 4
+    value = b"ftypcmfc" offset = 4
     value = b"ftypdash" offset = 4
+    value = b"ftypdby1" offset = 4
+    value = b"ftypisml" offset = 4
     value = b"ftypiso2" offset = 4
     value = b"ftypiso3" offset = 4
     value = b"ftypiso4" offset = 4
     value = b"ftypiso5" offset = 4
     value = b"ftypiso6" offset = 4
+    value = b"ftypiso7" offset = 4
+    value = b"ftypiso8" offset = 4
+    value = b"ftypiso9" offset = 4
+    value = b"ftypisoa" offset = 4
+    value = b"ftypisob" offset = 4
+    value = b"ftypisoc" offset = 4
+    value = b"ftypisod" offset = 4
     value = b"ftypisom" offset = 4
     value = b"ftypmmp4" offset = 4
     value = b"ftypmobi" offset = 4
@@ -699,7 +713,10 @@ signatures! {
     value = b"ftypmp42" offset = 4
     value = b"ftypmp4v" offset = 4
     value = b"ftypmp71" offset = 4
+    value = b"ftypmsdh" offset = 4
+    value = b"ftypmsix" offset = 4
     value = b"ftypnvr1" offset = 4
+    value = b"ftyppiff" offset = 4
 
     format = MultiLayerArchive
     value = b"MLA\x01\x00\x00\x00"
