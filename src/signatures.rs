@@ -890,6 +890,13 @@ signatures! {
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
 
+    format = Cpio
+    value = b"070701"
+    value = b"070702"
+    value = b"070707"
+    value = b"\x71\xC7"
+    value = b"\xC7\x71"
+
     format = DesignWebFormat
     value = b"(DWF V"
 
@@ -1108,11 +1115,6 @@ signatures! {
 
     format = Cineon
     value = b"\x80\x2A\x5F\xD7"
-
-    format = Cpio
-    value = b"0707"
-    value = b"\x71\xC7"
-    value = b"\xC7\x71"
 
     format = DigitalImagingAndCommunicationsInMedicine
     value = b"DICM" offset = 128

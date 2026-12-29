@@ -33,6 +33,7 @@
 - Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
 - Fix plain text detected as Apple QuickTime (MOV)
+- Fix plain text detected as cpio
 - Fix plain text detected as GL Transmission Format Binary (GLB)
 - Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as Monkey's Audio (APE)
