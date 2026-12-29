@@ -593,6 +593,7 @@ signatures! {
 
     format = WindowsBitmap
     value = b"BM", b"\0\0" offset = 12, b"\0\0\0" offset = 15, b"\x01\x00" offset = 26
+    value = b"BM", b"\x0C\x00\x00\x00" offset = 14, b"\x01\x00" offset = 22
 
     format = XPixmap
     value = b"/* XPM */"
