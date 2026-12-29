@@ -77,6 +77,7 @@
 - Fix thin archives of `ar` detected as plain text
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
 - Fix VirtualBox Virtual Disk Image (VDI) signature
+- Fix WordPerfect Graphics (WPG) detected as WordPerfect Document (WPD)
 
 ## New formats support
 

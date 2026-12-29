@@ -380,9 +380,6 @@ signatures! {
     format = MaterialExchangeFormat
     value = b"\x06\x0E\x2B\x34\x02\x05\x01\x01\x0D\x01\x02\x01\x01\x02"
 
-    format = WordperfectGraphics
-    value = b"\xFFWPC\x10\0\0\0\x01\x16\x01\0", b"\0\0" offset = 14
-
     // 13 bytes
     format = Commodore64Cartridge
     value = b"C64 CARTRIDGE"
@@ -1001,6 +998,9 @@ signatures! {
 
     format = ThreeDimensionalStudio
     value = b"MM", b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
+
+    format = WordperfectGraphics
+    value = b"\xFFWPC", b"\x01\x16" offset = 8
 
     format = WordperfectMacro
     value = b"\xFFWPC", b"\x01\x01" offset = 8
