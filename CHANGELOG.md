@@ -45,6 +45,7 @@
 - Improve Mega Drive ROM (MD) detection for headers that start with a space
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
+- Improve Microsoft Works Database (WDB) detection for Windows
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve MP3 URL (M3U) and SHOUTcast Playlist (PLS) detection for other beginnings
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
