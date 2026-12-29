@@ -14,6 +14,7 @@
 - Fix detection of audio files with an ID3v2 extended header when using `reader-id3v2` feature
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
+- Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
 - Fix PCAP Next Generation Dump (PCAPNG) signature
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature

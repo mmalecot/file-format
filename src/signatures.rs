@@ -501,9 +501,6 @@ signatures! {
     format = Lzop
     value = b"\x89LZO\0\r\n\x1A\n"
 
-    format = MicrosoftVirtualHardDisk
-    value = b"connectix"
-
     format = MsDosBatch
     value = b"@ECHO OFF"
     value = b"@echo off"
@@ -638,6 +635,9 @@ signatures! {
     value = b"FOR4", b"Maya" offset = 8
     value = b"FOR8", b"MAYA" offset = 16
     value = b"FOR8", b"Maya" offset = 16
+
+    format = MicrosoftVirtualHardDisk
+    value = b"conectix"
 
     format = MicrosoftVirtualHardDisk2
     value = b"vhdxfile"
