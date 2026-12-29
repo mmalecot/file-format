@@ -1155,7 +1155,9 @@ impl crate::FileFormat {
                     reader.seek(SeekFrom::Start(position))?;
                 }
                 _ => {
-                    if filename.starts_with("Fusion[Active]/") {
+                    if filename.ends_with(".amf") && !filename.contains('/') {
+                        return Ok(Self::AdditiveManufacturingFormat);
+                    } else if filename.starts_with("Fusion[Active]/") {
                         return Ok(Self::Autodesk123d);
                     } else if filename.starts_with("circuitdiagram/") {
                         return Ok(Self::CircuitDiagramDocument);

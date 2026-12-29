@@ -180,6 +180,7 @@ identification.
   * [draw.io (DRAWIO)](`FileFormat::DrawIo`)
 - `reader-zip` - Enables [ZIP](`FileFormat::Zip`)-based file formats detection.
   * [3D Manufacturing Format (3MF)](`FileFormat::ThreeDimensionalManufacturingFormat`)
+  * [Additive Manufacturing Format (AMF)](`FileFormat::AdditiveManufacturingFormat`)
   * [Adobe Integrated Runtime (AIR)](`FileFormat::AdobeIntegratedRuntime`)
   * [Android App Bundle (AAB)](`FileFormat::AndroidAppBundle`)
   * [Android Package (APK)](`FileFormat::AndroidPackage`)

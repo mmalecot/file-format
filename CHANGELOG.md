@@ -8,6 +8,8 @@
 
 - Improve 3D Studio (3DS) detection for files without version
 - Improve 3rd Generation Partnership Project 2 (3G2) detection for KDDI phones
+- Improve Additive Manufacturing Format (AMF) detection for compressed files when using `reader-zip`
+  feature
 - Improve Advanced Audio Coding (AAC) detection when it has checksums
 - Improve age encryption detection for armored files
 - Improve Amiga Disk File (ADF) detection for disks with long file names
