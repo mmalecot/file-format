@@ -95,6 +95,7 @@
   PCX, SF2, SHP, STL, SWF and USDA to use the ones that the IANA registers
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
+- Fix Nikon Electronic File (NEF) signature, which missed most cameras
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus Raw Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
