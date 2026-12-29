@@ -122,6 +122,8 @@ identification.
   * [Linear Executable (LE)](`FileFormat::LinearExecutable`)
   * [New Executable (NE)](`FileFormat::NewExecutable`)
   * [Portable Executable (PE)](`FileFormat::PortableExecutable`)
+- `reader-html` - Enables [HyperText Markup Language (HTML)](`FileFormat::HypertextMarkupLanguage`)
+  detection for the documents that start with neither a document type nor their root element.
 - `reader-id3v2` - Enables [ID3v2 (ID3)](`FileFormat::Id3v2`) based file formats detection.
   * [Advanced Audio Coding (AAC)](`FileFormat::AdvancedAudioCoding`)
   * [Audio Codec 3 (AC-3)](`FileFormat::AudioCodec3`)
@@ -146,7 +148,7 @@ identification.
   * [Sketch](`FileFormat::Sketch`)
 - `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) detection when the file format
   is not recognized by its signature. Please note that this feature only detects files containing
-  ASCII/UTF-8-encoded text.
+  text encoded in ASCII, in UTF-8 or, after a byte order mark, in UTF-16.
 - `reader-xml` - Enables [Extensible Markup Language (XML)](`FileFormat::ExtensibleMarkupLanguage`)
   based file formats detection. Please note that these file formats may be detected without the
   feature in certain cases.
@@ -252,6 +254,7 @@ mod macros;
 mod formats;
 mod readers;
 mod signatures;
+mod texts;
 
 use std::{
     fmt::{self, Display, Formatter},
@@ -341,18 +344,15 @@ impl FileFormat {
             }
         }
 
-        Ok(if nread == 0 {
+        let bytes = &buf[..nread];
+        Ok(if bytes.is_empty() {
             Self::Empty
-        } else if let Some(fmt) = Self::from_signature(&buf[..nread]) {
-            Self::from_fmt_reader(fmt, &mut reader).unwrap_or_else(|_| {
-                // Keeps the format of the signature, unless the data turn out to be plain text.
-                match Self::from_generic_reader(&mut reader) {
-                    Self::ArbitraryBinaryData => fmt,
-                    generic_fmt => generic_fmt,
-                }
-            })
+        } else if let Some(fmt) = Self::from_signature(bytes) {
+            // Keeps the format of the signature if its reader fails, unless the data are a text.
+            Self::from_fmt_reader(fmt, bytes, &mut reader)
+                .unwrap_or_else(|_| Self::from_text(bytes, &mut reader).unwrap_or(fmt))
         } else {
-            Self::from_generic_reader(&mut reader)
+            Self::from_generic_reader(bytes, &mut reader)
         })
     }
 }

@@ -4,6 +4,7 @@
 
 - Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
   end
+- Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
 ## Improvements
@@ -33,6 +34,8 @@
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
+- Improve Extensible Markup Language (XML) detection without XML declaration when using `reader-xml`
+  feature
 - Improve Figma Design (FIG) detection for older files
 - Improve Filmbox (FBX) detection for the text form
 - Improve Fusion 360 (F3D) detection for files saved from other workspaces when using `reader-zip`
@@ -60,6 +63,8 @@
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
+- Improve Plain Text (TXT) detection for texts in UTF-16 and for the output of programs when using
+  `reader-txt` feature
 - Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
@@ -87,6 +92,8 @@
 - Fix Adobe Integrated Runtime (AIR) and Flash CS5 Project (FLA) detected as ZIP when using
   `reader-zip` feature
 - Fix Atari 7800 ROM (A78) signature for the later versions of its header
+- Fix binary files that start with lines of text detected as Plain Text (TXT) when using
+  `reader-txt` feature
 - Fix brands of High Efficiency Image Coding (HEIC) and High Efficiency Image File Format (HEIF)
 - Fix data compressed by zlib, such as Git objects, detected as Apple Disk Image (DMG)
 - Fix detection of audio files with an ID3v2 extended header when using `reader-id3v2` feature

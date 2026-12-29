@@ -88,6 +88,7 @@ identification.
 - `reader-dmg` - Enables Apple Disk Image (DMG) file format detection.
 - `reader-ebml` - Enables Extensible Binary Meta Language (EBML) based file formats detection.
 - `reader-exe` - Enables MS-DOS Executable (EXE) based file formats detection.
+- `reader-html` - Enables HyperText Markup Language (HTML) file format detection.
 - `reader-id3v2` - Enables ID3v2 (ID3) based file formats detection.
 - `reader-mp4` - Enables MPEG-4 Part 14 (MP4) based file formats detection.
 - `reader-pdf` - Enables Portable Document Format (PDF) based file formats detection.

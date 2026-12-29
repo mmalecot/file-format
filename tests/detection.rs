@@ -65,6 +65,19 @@ fn test_der_certificate_other_structures() {
 
 #[cfg(feature = "reader-xml")]
 #[test]
+fn test_extensible_markup_language_document_type() {
+    // The root element follows the declarations of the document type, whose texts can hold tags
+    let data = "<?xml version=\"1.0\"?>\n\
+                <!DOCTYPE note [\n  <!ENTITY tag \"<svg>\">\n  <!ELEMENT note ANY>\n] >\n\
+                <note>&tag;</note>\n";
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
+    let fmt = FileFormat::from_bytes(data.replace("<note>", "<rss version='2.0'>"));
+    assert_eq!(fmt, FileFormat::ReallySimpleSyndication);
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
 fn test_extensible_markup_language_other_roots() {
     // FreeMind map, description of a SOAP service and root that starts like the one of Atom
     for xml in [
@@ -94,6 +107,32 @@ fn test_extensible_markup_language_utf16() {
     assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
     let fmt = FileFormat::from_bytes(be);
     assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
+}
+
+#[cfg(all(feature = "reader-txt", feature = "reader-xml"))]
+#[test]
+fn test_extensible_markup_language_without_declaration() {
+    for (data, fmt) in [
+        // The vocabulary, or the end tag of the root element, tells the documents
+        (
+            "\n<!-- Comment --><gpx version=\"1.1\">",
+            FileFormat::GpsExchangeFormat,
+        ),
+        (
+            "<a:list xmlns:a='urn:a'>\n  <a:item/>\n</a:list>\n",
+            FileFormat::ExtensibleMarkupLanguage,
+        ),
+        // The configuration files of Apache HTTP Server have tags, but not the ones of XML
+        (
+            "<VirtualHost *:80>\n  ServerName example.com\n</VirtualHost>\n",
+            FileFormat::PlainText,
+        ),
+        ("<list>\nText\n", FileFormat::PlainText),
+        // Other texts can be wrapped in a tag, such as the instructions of language models
+        ("<list>\n- Item\n</list>\n", FileFormat::PlainText),
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), fmt, "{data:?}");
+    }
 }
 
 #[cfg(feature = "reader-xml")]
@@ -161,6 +200,33 @@ fn test_google_draco_version1() {
     assert_eq!(fmt, FileFormat::GoogleDraco);
 }
 
+#[cfg(all(feature = "reader-html", feature = "reader-txt"))]
+#[test]
+fn test_hypertext_markup_language_without_document_type() {
+    // Browsers accept these elements after white space and comments, in any case
+    for data in [
+        "\n  <HTML lang=en>\n<TITLE>Title</TITLE>",
+        "<!-- Comment -->\r\n<title>Title</title>\r\n<p>Paragraph</p>\r\n",
+        "\u{feff}<P ALIGN=center>Paragraph<BR>\n",
+        "<!DOCTYPE HTML>\nText",
+        "\n<!doctype html>\n<title>Title</title>\nText",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::HypertextMarkupLanguage, "{data:?}");
+    }
+
+    // Texts can start with a tag too, or with a script
+    for data in [
+        "<p align=\"center\"><img src=\"logo.png\"></p>\n\n# Project\n\nDescription.\n",
+        "<address>\n",
+        "<?php echo '<p>Text</p>';\n",
+        "a < b > c",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::PlainText, "{data:?}");
+    }
+}
+
 #[test]
 fn test_monkeys_audio_in_text() {
     for text in ["MAC ", "MAC 1\r\nMAC 2\r\n", "MAC address: 00:1A:2B"] {
@@ -186,6 +252,30 @@ fn test_pcap_next_generation_dump_block_type_only() {
     // Text starting with LF CR CR LF is not pcapng without the byte-order magic
     let fmt = FileFormat::from_bytes(b"\n\r\r\n<a/>");
     assert_ne!(fmt, FileFormat::PcapNextGenerationDump);
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_plain_text_control_characters() {
+    // Programs color their output with escape sequences, and MS-DOS ended texts with a character
+    for data in ["\x1B[31mRed\x1B[0m\n", "Text\r\n\x1A"] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
+
+    // UTF-16 needs a byte order mark, and its last character can be cut
+    for data in [
+        b"\xFF\xFET\0e\0x\0t\0\xE9\0\n\0\x3D\xD8".as_slice(),
+        b"\xFE\xFF\0T\0e\0x\0t\0\xE9\0\n\xD8",
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
+
+    // A header in text can precede other data
+    let data = [b"Header\n".repeat(20).as_slice(), b"\x00\x01"].concat();
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
 }
 
 #[cfg(feature = "reader-txt")]

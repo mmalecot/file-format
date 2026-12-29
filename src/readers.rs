@@ -8,10 +8,14 @@ use std::io::*;
 
 impl crate::FileFormat {
     /// Dispatches to the appropriate format-specific reader based on the initial signature match.
+    ///
+    /// `bytes` is the beginning of the data that `reader` gives access to.
+    #[allow(unused_variables)]
     #[inline]
     pub(crate) fn from_fmt_reader<R: Read + Seek>(
         fmt: Self,
-        #[allow(unused_variables)] reader: R,
+        bytes: &[u8],
+        reader: R,
     ) -> Result<Self> {
         Ok(match fmt {
             #[cfg(feature = "reader-asf")]
@@ -42,19 +46,19 @@ impl crate::FileFormat {
             | Self::SimpleObjectAccessProtocol
             | Self::TiledMapXml
             | Self::TimedTextMarkupLanguage
-            | Self::XmlShareablePlaylistFormat => Self::from_xml_reader(reader)?,
+            | Self::XmlShareablePlaylistFormat => Self::from_xml(bytes),
             #[cfg(feature = "reader-zip")]
             Self::Zip => Self::from_zip_reader(reader)?,
             _ => fmt,
         })
     }
 
-    /// Falls back to generic detection (e.g. plain-text heuristics) when no signature matched or
-    /// the format-specific reader failed.
+    /// Falls back to generic detection (e.g. plain-text heuristics) when no signature matched.
+    ///
+    /// `bytes` is the beginning of the data that `reader` gives access to.
+    #[allow(unused_mut, unused_variables)]
     #[inline]
-    pub(crate) fn from_generic_reader<R: Read + Seek>(
-        #[allow(unused_mut, unused_variables)] mut reader: R,
-    ) -> Self {
+    pub(crate) fn from_generic_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Self {
         #[cfg(feature = "reader-dmg")]
         if let Ok(fmt) = Self::from_dmg_reader(&mut reader) {
             return fmt;
@@ -65,14 +69,7 @@ impl crate::FileFormat {
             return fmt;
         }
 
-        #[cfg(feature = "reader-txt")]
-        {
-            Self::from_txt_reader(reader).unwrap_or_default()
-        }
-        #[cfg(not(feature = "reader-txt"))]
-        {
-            Self::default()
-        }
+        Self::from_text(bytes, &mut reader).unwrap_or_default()
     }
 
     /// Determines the file format from an ASF reader.
@@ -1028,177 +1025,6 @@ impl crate::FileFormat {
 
         // Returns the default value.
         Ok(Self::Sqlite3)
-    }
-
-    /// Determines the file format from a TXT reader.
-    #[cfg(feature = "reader-txt")]
-    pub(crate) fn from_txt_reader<R: Read + Seek>(reader: R) -> Result<Self> {
-        // Maximum number of lines that can be processed by the reader.
-        const LINE_LIMIT: usize = 16;
-
-        // Maximum number of bytes that can be processed by the reader (64 KB).
-        const READ_LIMIT: u64 = 65_536;
-
-        // Creates a buffered reader.
-        let mut reader = BufReader::new(reader);
-
-        // Rewinds to the beginning of the stream.
-        reader.rewind()?;
-
-        // Determines if the reader contains only ASCII/UTF-8-encoded text by checking the first
-        // lines for control characters other than whitespaces.
-        let mut reader = reader.take(READ_LIMIT);
-        let mut line = Vec::new();
-        for _ in 0..LINE_LIMIT {
-            // Reads the line.
-            line.clear();
-            if reader.read_until(b'\n', &mut line)? == 0 {
-                break;
-            }
-
-            // Decodes the line, without its last character when the end of the data cuts it.
-            let text = std::str::from_utf8(&line)
-                .or_else(|error| match error.error_len() {
-                    None => std::str::from_utf8(&line[..error.valid_up_to()]),
-                    Some(_) => Err(error),
-                })
-                .map_err(|error| Error::new(ErrorKind::InvalidData, error))?;
-
-            // Checks the characters.
-            if text
-                .chars()
-                .any(|char| char.is_control() && !char.is_whitespace())
-            {
-                return Err(Error::new(ErrorKind::InvalidData, "invalid characters"));
-            }
-        }
-
-        // Returns the default value.
-        Ok(Self::PlainText)
-    }
-
-    /// Determines the file format from an XML reader.
-    #[cfg(feature = "reader-xml")]
-    pub(crate) fn from_xml_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
-        // Rewinds to the beginning of the stream.
-        reader.rewind()?;
-
-        // Creates and fills a buffer.
-        let mut buf = [0; 8192];
-        let nread = reader.read(&mut buf)?;
-        let mut buf = &buf[..nread];
-
-        // Searches for the tag of the root element.
-        let tag = loop {
-            // Skips everything before the next markup.
-            let Some(start) = buf.find("<") else {
-                return Ok(Self::ExtensibleMarkupLanguage);
-            };
-            buf = &buf[start..];
-
-            // Skips instructions, comments and declarations, but not what a document type contains.
-            let end = if buf.starts_with(b"<?") {
-                "?>"
-            } else if buf.starts_with(b"<!--") {
-                "-->"
-            } else if buf.starts_with(b"<!") {
-                "!"
-            } else {
-                break &buf[1..buf.find(">").unwrap_or(buf.len())];
-            };
-            let Some(end) = buf.find(end) else {
-                return Ok(Self::ExtensibleMarkupLanguage);
-            };
-            buf = &buf[end + 1..];
-        };
-
-        // Retrieves the name of the root element and its namespace.
-        let name = tag
-            .split(|byte| byte.is_ascii_whitespace() || *byte == b'/')
-            .next()
-            .unwrap_or_default();
-        let (prefix, name) = match name.iter().position(|&byte| byte == b':') {
-            Some(index) => (&name[..index], &name[index + 1..]),
-            None => (Default::default(), name),
-        };
-        let namespace = Self::find_xml_namespace(tag, prefix);
-
-        // Determines the file format based on the root element.
-        Ok(match name {
-            b"abiword" | b"awml" if tag.holds("template=\"true\"") => Self::AbiwordTemplate,
-            b"abiword" | b"awml" => Self::Abiword,
-            b"amf" => Self::AdditiveManufacturingFormat,
-            b"ASX" | b"Asx" | b"asx" => Self::AdvancedStreamRedirector,
-            b"feed"
-                if namespace == b"http://www.w3.org/2005/Atom"
-                    || namespace == b"http://purl.org/atom/ns#" =>
-            {
-                Self::Atom
-            }
-            b"COLLADA" => Self::CollaborativeDesignActivity,
-            b"mxfile" | b"mxGraphModel" => Self::DrawIo,
-            b"X3D" => Self::Extensible3d,
-            b"stylesheet" | b"transform"
-                if namespace == b"http://www.w3.org/1999/XSL/Transform" =>
-            {
-                Self::ExtensibleStylesheetLanguageTransformations
-            }
-            b"FictionBook" => Self::Fictionbook,
-            b"gpx" => Self::GpsExchangeFormat,
-            b"html" => Self::HypertextMarkupLanguage,
-            b"kml" => Self::KeyholeMarkupLanguage,
-            b"math" => Self::MathematicalMarkupLanguage,
-            b"MPD" => Self::MpegDashMpd,
-            b"score-partwise" | b"score-timewise" => Self::Musicxml,
-            b"rss" => Self::ReallySimpleSyndication,
-            b"SVG" | b"svg" => Self::ScalableVectorGraphics,
-            b"Envelope"
-                if namespace == b"http://schemas.xmlsoap.org/soap/envelope/"
-                    || namespace == b"http://www.w3.org/2003/05/soap-envelope" =>
-            {
-                Self::SimpleObjectAccessProtocol
-            }
-            b"map" if tag.holds("orientation=") => Self::TiledMapXml,
-            b"tileset" => Self::TiledTilesetXml,
-            b"tt" if namespace.starts_with(b"http://www.w3.org/ns/ttml") => {
-                Self::TimedTextMarkupLanguage
-            }
-            b"TrainingCenterDatabase" => Self::TrainingCenterXml,
-            b"UOF" if tag.holds("vnd.uof.presentation") => Self::UniformOfficeFormatPresentation,
-            b"UOF" if tag.holds("vnd.uof.spreadsheet") => Self::UniformOfficeFormatSpreadsheet,
-            b"UOF" if tag.holds("vnd.uof.text") => Self::UniformOfficeFormatText,
-            b"USFSubtitles" => Self::UniversalSubtitleFormat,
-            b"xliff" => Self::XmlLocalizationInterchangeFileFormat,
-            b"playlist" if namespace == b"http://xspf.org/ns/0/" => {
-                Self::XmlShareablePlaylistFormat
-            }
-            b"CityModel" | b"FeatureCollection" if tag.holds("http://www.opengis.net/gml") => {
-                Self::GeographyMarkupLanguage
-            }
-            _ if namespace.starts_with(b"http://www.opengis.net/gml") => {
-                Self::GeographyMarkupLanguage
-            }
-            _ => Self::ExtensibleMarkupLanguage,
-        })
-    }
-
-    /// Finds the namespace that a tag declares for a prefix, which is empty for the default one.
-    #[cfg(feature = "reader-xml")]
-    fn find_xml_namespace<'a>(mut tag: &'a [u8], prefix: &[u8]) -> &'a [u8] {
-        let attribute = match prefix {
-            b"" => b"xmlns".to_vec(),
-            _ => [b"xmlns:", prefix].concat(),
-        };
-        while let Some(index) = tag.find(&attribute) {
-            // Checks that the attribute ends there, then reads its value between quotes.
-            tag = &tag[index + attribute.len()..];
-            if let Some(value) = tag.trim_ascii_start().strip_prefix(b"=") {
-                if let [quote @ (b'"' | b'\''), value @ ..] = value.trim_ascii_start() {
-                    return value.split(|byte| byte == quote).next().unwrap_or_default();
-                }
-            }
-        }
-        Default::default()
     }
 
     /// Determines the file format from a ZIP reader.
