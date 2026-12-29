@@ -2700,9 +2700,9 @@ formats! {
 
     format = SunXmlWriterGlobal
     name = "Sun XML Writer Global"
-    short_name = "SGW"
+    short_name = "SXG"
     media_type = "application/vnd.sun.xml.writer.global"
-    extension = "sgw"
+    extension = "sxg"
     kind = Document
 
     format = SunXmlWriterTemplate

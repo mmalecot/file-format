@@ -226,7 +226,7 @@ identification.
   * [Sun XML Impress Template (STI)](`FileFormat::SunXmlImpressTemplate`)
   * [Sun XML Math (SXM)](`FileFormat::SunXmlMath`)
   * [Sun XML Writer (SXW)](`FileFormat::SunXmlWriter`)
-  * [Sun XML Writer Global (SGW)](`FileFormat::SunXmlWriterGlobal`)
+  * [Sun XML Writer Global (SXG)](`FileFormat::SunXmlWriterGlobal`)
   * [Sun XML Writer Template (STW)](`FileFormat::SunXmlWriterTemplate`)
   * [Universal Scene Description ZIP (USDZ)](`FileFormat::UniversalSceneDescriptionZip`)
   * [Web Application Archive (WAR)](`FileFormat::WebApplicationArchive`)

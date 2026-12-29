@@ -234,7 +234,7 @@ identification.
 - Rich Text Format (RTF)
 - StarWriter (SDW)
 - Sun XML Writer (SXW)
-- Sun XML Writer Global (SGW)
+- Sun XML Writer Global (SXG)
 - Sun XML Writer Template (STW)
 - Uniform Office Format Text (UOT)
 - WordPerfect Document (WPD)
