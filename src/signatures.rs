@@ -1192,6 +1192,7 @@ signatures! {
 
     format = Cineon
     value = b"\x80\x2A\x5F\xD7"
+    value = b"\xD7\x5F\x2A\x80"
 
     format = DigitalImagingAndCommunicationsInMedicine
     value = b"DICM" offset = 128
