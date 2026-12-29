@@ -43,10 +43,6 @@ signatures! {
     value = b"\xEF\xBB\xBF<tt xmlns=\"http://www.w3.org/ns/ttml\""
     value = b"<tt xmlns=\"http://www.w3.org/ns/ttml\""
 
-    // 39 bytes
-    format = VirtualboxVirtualDiskImage
-    value = b"<<< Oracle VM VirtualBox Disk Image >>>"
-
     // 37 bytes
     format = PemPrivateKey
     value = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
@@ -1297,6 +1293,9 @@ signatures! {
 
     format = Universal3d
     value = b"U3D\0"
+
+    format = VirtualboxVirtualDiskImage
+    value = b"\x7F\x10\xDA\xBE" offset = 64
 
     format = Wavpack
     value = b"wvpk"
