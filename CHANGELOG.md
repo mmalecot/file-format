@@ -9,6 +9,7 @@
 - Improve 3rd Generation Partnership Project 2 (3G2) detection for KDDI phones
 - Improve Advanced Audio Coding (AAC) detection when it has checksums
 - Improve age encryption detection for armored files
+- Improve Amiga Disk File (ADF) detection for disks with long file names
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve BitTorrent (Torrent) detection for files without tracker

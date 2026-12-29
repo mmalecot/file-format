@@ -1163,6 +1163,8 @@ signatures! {
     value = b"DOS\x03"
     value = b"DOS\x04"
     value = b"DOS\x05"
+    value = b"DOS\x06"
+    value = b"DOS\x07"
 
     format = AndroidBinaryXml
     value = b"\x03\x00\x08\x00"
