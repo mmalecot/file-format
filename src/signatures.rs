@@ -872,9 +872,6 @@ signatures! {
     format = WebassemblyText
     value = b"(module"
 
-    format = Zoo
-    value = b"ZOO", b"\xDC\xA7\xC4\xFD" offset = 20
-
     // 6 bytes
     format = ApacheArrowColumnar
     value = b"ARROW1"
@@ -1356,6 +1353,9 @@ signatures! {
     value = b"PK\x05\x06"
     value = b"PK\x07\x08"
     value = b"PK\x30\x30"
+
+    format = Zoo
+    value = b"\xDC\xA7\xC4\xFD" offset = 20
 
     format = Zpaq
     value = b"7kSt"
