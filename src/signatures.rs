@@ -1291,7 +1291,19 @@ signatures! {
     value = b"\x5C\xA1\xAB\x1F"
 
     format = UltimateSoundtrackerModule
+    value = b"16CH" offset = 1080
+    value = b"16CN" offset = 1080
+    value = b"32CH" offset = 1080
+    value = b"32CN" offset = 1080
+    value = b"4CHN" offset = 1080
+    value = b"6CHN" offset = 1080
+    value = b"8CHN" offset = 1080
+    value = b"CD81" offset = 1080
+    value = b"FLT4" offset = 1080
+    value = b"FLT8" offset = 1080
+    value = b"M!K!" offset = 1080
     value = b"M.K." offset = 1080
+    value = b"OKTA" offset = 1080
 
     format = Universal3d
     value = b"U3D\0"

@@ -11,6 +11,7 @@
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
+- Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 
 ## Fixes
 
