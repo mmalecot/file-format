@@ -252,6 +252,10 @@ pub use formats::FileFormat;
 impl FileFormat {
     /// Determines the file format from bytes.
     ///
+    /// The bytes may be only the beginning of a file. When a [reader](crate#reader-features) needs
+    /// more of it, the format of the signature is returned, such as [ZIP](`FileFormat::Zip`) for an
+    /// Office Open XML document.
+    ///
     /// # Examples
     ///
     /// Detects from the first bytes of a
@@ -327,8 +331,13 @@ impl FileFormat {
         Ok(if nread == 0 {
             Self::Empty
         } else if let Some(fmt) = Self::from_signature(&buf[..nread]) {
-            Self::from_fmt_reader(fmt, &mut reader)
-                .unwrap_or_else(|_| Self::from_generic_reader(&mut reader))
+            Self::from_fmt_reader(fmt, &mut reader).unwrap_or_else(|_| {
+                // Keeps the format of the signature, unless the data turn out to be plain text.
+                match Self::from_generic_reader(&mut reader) {
+                    Self::ArbitraryBinaryData => fmt,
+                    generic_fmt => generic_fmt,
+                }
+            })
         } else {
             Self::from_generic_reader(&mut reader)
         })

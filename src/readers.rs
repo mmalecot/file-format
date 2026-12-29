@@ -41,7 +41,7 @@ impl crate::FileFormat {
     }
 
     /// Falls back to generic detection (e.g. plain-text heuristics) when no signature matched or
-    /// the format-specific reader is unavailable.
+    /// the format-specific reader failed.
     #[inline]
     pub(crate) fn from_generic_reader<R: Read + Seek>(
         #[allow(unused_variables)] reader: R,

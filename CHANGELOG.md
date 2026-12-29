@@ -19,6 +19,7 @@
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
+- Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
 
 ## New formats support
 
