@@ -1,0 +1,104 @@
+"""Makes the fixtures, and checks them with programs that are independent of this crate.
+
+From the root of the repository:
+
+    python scripts/generator            writes the fixtures
+    python scripts/generator --check    compares the fixtures with what would be written
+    python scripts/generator --open     opens the fixtures with independent programs
+
+Kinds or paths, such as `image` or `image/sample.png`, limit these commands to some fixtures.
+"""
+
+import argparse
+import importlib
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from readers import MissingProgram, Refused
+from registry import FIXTURES, Fixture
+
+GENERATOR = Path(__file__).resolve().parent
+ROOT = GENERATOR.parents[1] / "fixtures"
+
+
+def write(fixture: Fixture, tools: bool) -> str | None:
+    """Writes a fixture and describes the change, if any."""
+    path = ROOT / fixture.path
+    if fixture.tool and path.exists() and not tools:
+        return None
+    content = fixture.make()
+    if path.exists() and path.read_bytes() == content:
+        return None
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(content)
+    return f"{len(content)} bytes written"
+
+
+def check(fixture: Fixture) -> str | None:
+    """Compares a fixture with what would be written and describes the difference, if any."""
+    path = ROOT / fixture.path
+    if not path.exists():
+        return "missing"
+    if fixture.tool or path.read_bytes() == fixture.make():
+        return None
+    return "different from what the generator makes"
+
+
+def open_(fixture: Fixture) -> str | None:
+    """Opens a fixture with an independent program and describes the refusal, if any."""
+    if fixture.opens is None:
+        return None
+    try:
+        fixture.opens(ROOT / fixture.path)
+    except Refused as error:
+        return f"refused: {error}"
+    except MissingProgram as error:
+        return f"not checked, {error} is not installed"
+    return None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("paths", nargs="*", help="kinds or paths of the fixtures")
+    parser.add_argument("--tools", action="store_true", help="remake what a program encodes too")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="compare instead of writing")
+    mode.add_argument("--open", action="store_true", help="open instead of writing")
+    arguments = parser.parse_args()
+
+    for module in sorted(GENERATOR.glob("*.py")):
+        if module.stem != "__main__":
+            importlib.import_module(module.stem)
+
+    def selected(path: str) -> bool:
+        return not arguments.paths or any(
+            path == wanted or path.startswith(f"{wanted}/") for wanted in arguments.paths
+        )
+
+    fixtures = [fixture for path, fixture in sorted(FIXTURES.items()) if selected(path)]
+    if arguments.open:
+        with ThreadPoolExecutor(4) as executor:
+            messages = list(executor.map(open_, fixtures))
+    elif arguments.check:
+        messages = [check(fixture) for fixture in fixtures]
+    else:
+        messages = [write(fixture, arguments.tools) for fixture in fixtures]
+
+    lines = [
+        f"{f.path}: {message}" for f, message in zip(fixtures, messages, strict=True) if message
+    ]
+    failed = bool(lines) and (arguments.check or arguments.open)
+    if arguments.check:
+        files = {str(path.relative_to(ROOT)) for path in ROOT.glob("*/*") if path.is_file()}
+        unknown = {path for path in files if not path.startswith("generator/")} - FIXTURES.keys()
+        lines += [f"{path}: unknown to the generator" for path in sorted(unknown) if selected(path)]
+        failed = bool(lines)
+    print(*lines, f"{len(fixtures)} fixtures", sep="\n")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
