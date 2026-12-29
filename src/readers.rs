@@ -1112,12 +1112,16 @@ impl crate::FileFormat {
             buf = &buf[end + 1..];
         };
 
-        // Retrieves the name of the root element without its namespace prefix.
+        // Retrieves the name of the root element and its namespace.
         let name = tag
             .split(|byte| byte.is_ascii_whitespace() || *byte == b'/')
             .next()
-            .and_then(|name| name.rsplit(|&byte| byte == b':').next())
             .unwrap_or_default();
+        let (prefix, name) = match name.iter().position(|&byte| byte == b':') {
+            Some(index) => (&name[..index], &name[index + 1..]),
+            None => (Default::default(), name),
+        };
+        let namespace = Self::find_xml_namespace(tag, prefix);
 
         // Determines the file format based on the root element.
         Ok(match name {
@@ -1126,15 +1130,17 @@ impl crate::FileFormat {
             b"amf" => Self::AdditiveManufacturingFormat,
             b"ASX" | b"Asx" | b"asx" => Self::AdvancedStreamRedirector,
             b"feed"
-                if tag.holds("http://www.w3.org/2005/Atom")
-                    || tag.holds("http://purl.org/atom/ns#") =>
+                if namespace == b"http://www.w3.org/2005/Atom"
+                    || namespace == b"http://purl.org/atom/ns#" =>
             {
                 Self::Atom
             }
             b"COLLADA" => Self::CollaborativeDesignActivity,
             b"mxfile" | b"mxGraphModel" => Self::DrawIo,
             b"X3D" => Self::Extensible3d,
-            b"stylesheet" | b"transform" if tag.holds("http://www.w3.org/1999/XSL/Transform") => {
+            b"stylesheet" | b"transform"
+                if namespace == b"http://www.w3.org/1999/XSL/Transform" =>
+            {
                 Self::ExtensibleStylesheetLanguageTransformations
             }
             b"FictionBook" => Self::Fictionbook,
@@ -1147,24 +1153,52 @@ impl crate::FileFormat {
             b"rss" => Self::ReallySimpleSyndication,
             b"SVG" | b"svg" => Self::ScalableVectorGraphics,
             b"Envelope"
-                if tag.holds("http://schemas.xmlsoap.org/soap/envelope/")
-                    || tag.holds("http://www.w3.org/2003/05/soap-envelope") =>
+                if namespace == b"http://schemas.xmlsoap.org/soap/envelope/"
+                    || namespace == b"http://www.w3.org/2003/05/soap-envelope" =>
             {
                 Self::SimpleObjectAccessProtocol
             }
             b"map" if tag.holds("orientation=") => Self::TiledMapXml,
             b"tileset" => Self::TiledTilesetXml,
-            b"tt" if tag.holds("http://www.w3.org/ns/ttml") => Self::TimedTextMarkupLanguage,
+            b"tt" if namespace.starts_with(b"http://www.w3.org/ns/ttml") => {
+                Self::TimedTextMarkupLanguage
+            }
             b"TrainingCenterDatabase" => Self::TrainingCenterXml,
             b"UOF" if tag.holds("vnd.uof.presentation") => Self::UniformOfficeFormatPresentation,
             b"UOF" if tag.holds("vnd.uof.spreadsheet") => Self::UniformOfficeFormatSpreadsheet,
             b"UOF" if tag.holds("vnd.uof.text") => Self::UniformOfficeFormatText,
             b"USFSubtitles" => Self::UniversalSubtitleFormat,
             b"xliff" => Self::XmlLocalizationInterchangeFileFormat,
-            b"playlist" if tag.holds("http://xspf.org/ns/0/") => Self::XmlShareablePlaylistFormat,
-            _ if tag.holds("http://www.opengis.net/gml") => Self::GeographyMarkupLanguage,
+            b"playlist" if namespace == b"http://xspf.org/ns/0/" => {
+                Self::XmlShareablePlaylistFormat
+            }
+            b"CityModel" | b"FeatureCollection" if tag.holds("http://www.opengis.net/gml") => {
+                Self::GeographyMarkupLanguage
+            }
+            _ if namespace.starts_with(b"http://www.opengis.net/gml") => {
+                Self::GeographyMarkupLanguage
+            }
             _ => Self::ExtensibleMarkupLanguage,
         })
+    }
+
+    /// Finds the namespace that a tag declares for a prefix, which is empty for the default one.
+    #[cfg(feature = "reader-xml")]
+    fn find_xml_namespace<'a>(mut tag: &'a [u8], prefix: &[u8]) -> &'a [u8] {
+        let attribute = match prefix {
+            b"" => b"xmlns".to_vec(),
+            _ => [b"xmlns:", prefix].concat(),
+        };
+        while let Some(index) = tag.find(&attribute) {
+            // Checks that the attribute ends there, then reads its value between quotes.
+            tag = &tag[index + attribute.len()..];
+            if let Some(value) = tag.trim_ascii_start().strip_prefix(b"=") {
+                if let [quote @ (b'"' | b'\''), value @ ..] = value.trim_ascii_start() {
+                    return value.split(|byte| byte == quote).next().unwrap_or_default();
+                }
+            }
+        }
+        Default::default()
     }
 
     /// Determines the file format from a ZIP reader.

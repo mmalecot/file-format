@@ -96,6 +96,42 @@ fn test_extensible_markup_language_utf16() {
     assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
 }
 
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_geography_markup_language_other_namespaces() {
+    // These elements are in another namespace, although they declare the one of GML too
+    for tag in [
+        "xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"",
+        "wcs:Capabilities xmlns:wcs=\"http://www.opengis.net/wcs/2.0\"",
+        "gmd:MD_Metadata xmlns:gmd=\"http://www.isotc211.org/2005/gmd\"",
+    ] {
+        let data =
+            format!("<?xml version=\"1.0\"?><{tag} xmlns:gml=\"http://www.opengis.net/gml\"/>");
+        assert_ne!(
+            FileFormat::from_bytes(data),
+            FileFormat::GeographyMarkupLanguage
+        );
+    }
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_geography_markup_language_roots() {
+    for tag in [
+        "ogr:FeatureCollection xmlns:ogr='http://ogr.maptools.org/' xmlns:gml='http://www.opengis.net/gml'",
+        "wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"",
+        "g:Polygon xmlns:g = \"http://www.opengis.net/gml/3.2\"",
+        "Dictionary xmlns=\"http://www.opengis.net/gml\"",
+        "CityModel xmlns=\"http://www.opengis.net/citygml/2.0\" xmlns:gml=\"http://www.opengis.net/gml\"",
+    ] {
+        let data = format!("<?xml version=\"1.0\"?><{tag}/>");
+        assert_eq!(
+            FileFormat::from_bytes(data),
+            FileFormat::GeographyMarkupLanguage
+        );
+    }
+}
+
 #[test]
 fn test_gl_transmission_format_binary_in_text() {
     for text in ["glTF", "glTF 2.0", "glTF is a 3D format"] {
