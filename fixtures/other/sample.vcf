@@ -1,2 +1,5 @@
 BEGIN:VCARD
+VERSION:3.0
+N:Fixture;;;;
+FN:Fixture
 END:VCARD

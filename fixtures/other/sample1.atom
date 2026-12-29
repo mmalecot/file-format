@@ -1,15 +1,13 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
-	<title>Hello world!</title>
-	<subtitle>Hello world!</subtitle>
-	<entry>
-		<title>Hello world!</title>
-		<content type="xhtml">
-			<div xmlns="http://www.w3.org/1999/xhtml">
-				<p>Hello world!</p>
-			</div>
-		</content>
-		<author>
-			<name>John Doe</name>
-		</author>
-	</entry>
+  <id>https://example.org/</id>
+  <title>Fixture</title>
+  <updated>2026-01-01T00:00:00Z</updated>
+  <author><name>file-format</name></author>
+  <link rel="self" href="https://example.org/feed"/>
+  <entry>
+    <id>https://example.org/1</id>
+    <title>Hello</title>
+    <updated>2026-01-01T00:00:00Z</updated>
+    <content>Hello</content>
+  </entry>
 </feed>

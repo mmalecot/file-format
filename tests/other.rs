@@ -13,8 +13,14 @@ fn test_advanced_systems_format() {
 }
 
 #[test]
-fn test_age_encryption() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.age").unwrap();
+fn test_age_encryption_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.age").unwrap();
+    assert_eq!(fmt, FileFormat::AgeEncryption);
+}
+
+#[test]
+fn test_age_encryption_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.age").unwrap();
     assert_eq!(fmt, FileFormat::AgeEncryption);
 }
 
@@ -80,6 +86,20 @@ fn test_der_certificate() {
 }
 
 #[test]
+fn test_der_certificate_other_structures() {
+    // Beginnings of a private key (PKCS #8), a request (PKCS #10) and a store of keys (PKCS #12)
+    for start in [
+        b"\x30\x82\x01\x54\x02\x01\0\x30\x0D\x06\x09\x2A\x86\x48".as_slice(),
+        b"\x30\x82\x01\x54\x30\x82\x01\x05\x02\x01\0\x30\x12\x31",
+        b"\x30\x82\x01\x54\x02\x01\x03\x30\x82\x01\x1A\x06\x09\x2A",
+    ] {
+        let mut data = start.to_vec();
+        data.resize(344, 0);
+        assert_ne!(FileFormat::from_bytes(data), FileFormat::DerCertificate);
+    }
+}
+
+#[test]
 fn test_digital_imaging_and_communications_in_medicine() {
     let fmt = FileFormat::from_file("fixtures/other/sample.dcm").unwrap();
     assert_eq!(fmt, FileFormat::DigitalImagingAndCommunicationsInMedicine);
@@ -101,6 +121,25 @@ fn test_extensible_binary_meta_language() {
 fn test_extensible_markup_language() {
     let fmt = FileFormat::from_file("fixtures/other/sample.xml").unwrap();
     assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_extensible_markup_language_other_roots() {
+    // FreeMind map, description of a SOAP service and root that starts like the one of Atom
+    for xml in [
+        r#"<map version="1.0.1"><node TEXT="Hello"/></map>"#,
+        r#"<?xml version="1.0"?><map version="1.0.1"><node TEXT="Hello"/></map>"#,
+        concat!(
+            r#"<?xml version="1.0"?><definitions xmlns="http://schemas.xmlsoap.org/wsdl/" "#,
+            r#"xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"><binding name="a" type="b">"#,
+            r#"<soap:binding/></binding></definitions>"#
+        ),
+        "<feedback>Hello</feedback>",
+    ] {
+        let fmt = FileFormat::from_bytes(xml);
+        assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage, "{xml}");
+    }
 }
 
 #[test]
@@ -139,8 +178,29 @@ fn test_flash_cs5_project() {
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_flash_project() {
+fn test_flash_project_1() {
     let fmt = FileFormat::from_file("fixtures/other/sample2.fla").unwrap();
+    assert_eq!(fmt, FileFormat::FlashProject);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_flash_project_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample3.fla").unwrap();
+    assert_eq!(fmt, FileFormat::FlashProject);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_flash_project_3() {
+    let fmt = FileFormat::from_file("fixtures/other/sample4.fla").unwrap();
+    assert_eq!(fmt, FileFormat::FlashProject);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_flash_project_4() {
+    let fmt = FileFormat::from_file("fixtures/other/sample5.fla").unwrap();
     assert_eq!(fmt, FileFormat::FlashProject);
 }
 
@@ -151,14 +211,27 @@ fn test_flexible_image_transport_system() {
 }
 
 #[test]
-fn test_gettext_machine_object() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.mo").unwrap();
+fn test_gettext_machine_object_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.mo").unwrap();
     assert_eq!(fmt, FileFormat::GettextMachineObject);
 }
 
 #[test]
-fn test_hypertext_markup_language() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.html").unwrap();
+fn test_gettext_machine_object_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.mo").unwrap();
+    assert_eq!(fmt, FileFormat::GettextMachineObject);
+}
+
+#[test]
+fn test_hypertext_markup_language_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.html").unwrap();
+    assert_eq!(fmt, FileFormat::HypertextMarkupLanguage);
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_hypertext_markup_language_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.html").unwrap();
     assert_eq!(fmt, FileFormat::HypertextMarkupLanguage);
 }
 
@@ -175,14 +248,26 @@ fn test_icc_profile() {
 }
 
 #[test]
-fn test_java_keystore() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.jks").unwrap();
+fn test_java_keystore_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.jks").unwrap();
     assert_eq!(fmt, FileFormat::JavaKeystore);
 }
 
 #[test]
-fn test_json_feed() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.json").unwrap();
+fn test_java_keystore_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.jks").unwrap();
+    assert_eq!(fmt, FileFormat::JavaKeystore);
+}
+
+#[test]
+fn test_json_feed_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.json").unwrap();
+    assert_eq!(fmt, FileFormat::JsonFeed);
+}
+
+#[test]
+fn test_json_feed_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.json").unwrap();
     assert_eq!(fmt, FileFormat::JsonFeed);
 }
 
@@ -200,26 +285,51 @@ fn test_microsoft_compiled_html_help() {
 
 #[cfg(feature = "reader-cfb")]
 #[test]
-fn test_microsoft_project_plan() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.mpp").unwrap();
+fn test_microsoft_project_plan_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.mpp").unwrap();
+    assert_eq!(fmt, FileFormat::MicrosoftProjectPlan);
+}
+
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_microsoft_project_plan_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.mpp").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftProjectPlan);
 }
 
 #[test]
-fn test_microsoft_visual_studio_solution() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.sln").unwrap();
+fn test_microsoft_visual_studio_solution_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.sln").unwrap();
     assert_eq!(fmt, FileFormat::MicrosoftVisualStudioSolution);
 }
 
 #[test]
-fn test_mpeg4_part14() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.mp4").unwrap();
+fn test_microsoft_visual_studio_solution_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.sln").unwrap();
+    assert_eq!(fmt, FileFormat::MicrosoftVisualStudioSolution);
+}
+
+#[test]
+fn test_mpeg4_part14_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.mp4").unwrap();
     assert_eq!(fmt, FileFormat::Mpeg4Part14);
 }
 
 #[test]
-fn test_ms_dos_batch() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.bat").unwrap();
+fn test_mpeg4_part14_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.mp4").unwrap();
+    assert_eq!(fmt, FileFormat::Mpeg4Part14);
+}
+
+#[test]
+fn test_ms_dos_batch_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.bat").unwrap();
+    assert_eq!(fmt, FileFormat::MsDosBatch);
+}
+
+#[test]
+fn test_ms_dos_batch_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.bat").unwrap();
     assert_eq!(fmt, FileFormat::MsDosBatch);
 }
 
@@ -236,10 +346,24 @@ fn test_musicxml_2() {
     assert_eq!(fmt, FileFormat::Musicxml);
 }
 
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_musicxml_3() {
+    let fmt = FileFormat::from_file("fixtures/other/sample3.musicxml").unwrap();
+    assert_eq!(fmt, FileFormat::Musicxml);
+}
+
 #[cfg(feature = "reader-zip")]
 #[test]
-fn test_musicxml_zip() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.mxl").unwrap();
+fn test_musicxml_zip_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.mxl").unwrap();
+    assert_eq!(fmt, FileFormat::MusicxmlZip);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_musicxml_zip_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.mxl").unwrap();
     assert_eq!(fmt, FileFormat::MusicxmlZip);
 }
 
@@ -250,20 +374,38 @@ fn test_ogg_multiplexed_media() {
 }
 
 #[test]
-fn test_pcap_dump() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.pcap").unwrap();
+fn test_pcap_dump_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.pcap").unwrap();
     assert_eq!(fmt, FileFormat::PcapDump);
 }
 
 #[test]
-fn test_pcap_next_generation_dump() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.pcapng").unwrap();
+fn test_pcap_dump_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.pcap").unwrap();
+    assert_eq!(fmt, FileFormat::PcapDump);
+}
+
+#[test]
+fn test_pcap_dump_3() {
+    let fmt = FileFormat::from_file("fixtures/other/sample3.pcap").unwrap();
+    assert_eq!(fmt, FileFormat::PcapDump);
+}
+
+#[test]
+fn test_pcap_dump_4() {
+    let fmt = FileFormat::from_file("fixtures/other/sample4.pcap").unwrap();
+    assert_eq!(fmt, FileFormat::PcapDump);
+}
+
+#[test]
+fn test_pcap_next_generation_dump_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.pcapng").unwrap();
     assert_eq!(fmt, FileFormat::PcapNextGenerationDump);
 }
 
 #[test]
-fn test_pcap_next_generation_dump_big_endian() {
-    let fmt = FileFormat::from_bytes(b"\x0A\x0D\x0D\x0A\0\0\0\x1C\x1A\x2B\x3C\x4D\0\x01\0\0");
+fn test_pcap_next_generation_dump_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.pcapng").unwrap();
     assert_eq!(fmt, FileFormat::PcapNextGenerationDump);
 }
 
@@ -281,14 +423,26 @@ fn test_pem_certificate() {
 }
 
 #[test]
-fn test_pem_certificate_signing_request() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.csr").unwrap();
+fn test_pem_certificate_signing_request_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.csr").unwrap();
     assert_eq!(fmt, FileFormat::PemCertificateSigningRequest);
 }
 
 #[test]
-fn test_pem_private_key() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.key").unwrap();
+fn test_pem_certificate_signing_request_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.csr").unwrap();
+    assert_eq!(fmt, FileFormat::PemCertificateSigningRequest);
+}
+
+#[test]
+fn test_pem_private_key_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.key").unwrap();
+    assert_eq!(fmt, FileFormat::PemPrivateKey);
+}
+
+#[test]
+fn test_pem_private_key_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.key").unwrap();
     assert_eq!(fmt, FileFormat::PemPrivateKey);
 }
 
@@ -400,8 +554,14 @@ fn test_ruby_script() {
 }
 
 #[test]
-fn test_shell_script() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.sh").unwrap();
+fn test_shell_script_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.sh").unwrap();
+    assert_eq!(fmt, FileFormat::ShellScript);
+}
+
+#[test]
+fn test_shell_script_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.sh").unwrap();
     assert_eq!(fmt, FileFormat::ShellScript);
 }
 
@@ -418,9 +578,28 @@ fn test_simple_object_access_protocol_2() {
     assert_eq!(fmt, FileFormat::SimpleObjectAccessProtocol);
 }
 
+#[cfg(feature = "reader-xml")]
 #[test]
-fn test_small_web_format() {
-    let fmt = FileFormat::from_file("fixtures/other/sample.swf").unwrap();
+fn test_simple_object_access_protocol_3() {
+    let fmt = FileFormat::from_file("fixtures/other/sample3.soap").unwrap();
+    assert_eq!(fmt, FileFormat::SimpleObjectAccessProtocol);
+}
+
+#[test]
+fn test_small_web_format_1() {
+    let fmt = FileFormat::from_file("fixtures/other/sample1.swf").unwrap();
+    assert_eq!(fmt, FileFormat::SmallWebFormat);
+}
+
+#[test]
+fn test_small_web_format_2() {
+    let fmt = FileFormat::from_file("fixtures/other/sample2.swf").unwrap();
+    assert_eq!(fmt, FileFormat::SmallWebFormat);
+}
+
+#[test]
+fn test_small_web_format_3() {
+    let fmt = FileFormat::from_file("fixtures/other/sample3.swf").unwrap();
     assert_eq!(fmt, FileFormat::SmallWebFormat);
 }
 

@@ -1,2 +1,2 @@
-#!/usr/bin/lua
-print("Hello World")
+#!/usr/bin/env lua
+print("Hello")

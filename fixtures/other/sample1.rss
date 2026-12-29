@@ -1,2 +1,11 @@
 <rss version="2.0">
+  <channel>
+    <title>Fixture</title>
+    <link>https://example.org/</link>
+    <description>Fixture</description>
+    <item>
+      <title>Hello</title>
+      <guid>https://example.org/1</guid>
+    </item>
+  </channel>
 </rss>

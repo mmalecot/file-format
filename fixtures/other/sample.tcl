@@ -1,2 +1,2 @@
-#!/usr/bin/tclsh
-puts "Hello World"
+#!/usr/bin/env tclsh
+puts Hello

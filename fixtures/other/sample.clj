@@ -1,2 +1,2 @@
-#!/usr/bin/clojure
-(println "Hello World")
+#!/usr/bin/env clojure
+(println "Hello")

@@ -19,8 +19,20 @@ fn test_cd_audio() {
 }
 
 #[test]
-fn test_id3v2() {
-    let fmt = FileFormat::from_file("fixtures/metadata/sample.id3").unwrap();
+fn test_id3v2_1() {
+    let fmt = FileFormat::from_file("fixtures/metadata/sample1.id3").unwrap();
+    assert_eq!(fmt, FileFormat::Id3v2);
+}
+
+#[test]
+fn test_id3v2_2() {
+    let fmt = FileFormat::from_file("fixtures/metadata/sample2.id3").unwrap();
+    assert_eq!(fmt, FileFormat::Id3v2);
+}
+
+#[test]
+fn test_id3v2_3() {
+    let fmt = FileFormat::from_file("fixtures/metadata/sample3.id3").unwrap();
     assert_eq!(fmt, FileFormat::Id3v2);
 }
 
@@ -31,8 +43,14 @@ fn test_macos_alias() {
 }
 
 #[test]
-fn test_meta_information_encapsulation() {
-    let fmt = FileFormat::from_file("fixtures/metadata/sample.mie").unwrap();
+fn test_meta_information_encapsulation_1() {
+    let fmt = FileFormat::from_file("fixtures/metadata/sample1.mie").unwrap();
+    assert_eq!(fmt, FileFormat::MetaInformationEncapsulation);
+}
+
+#[test]
+fn test_meta_information_encapsulation_2() {
+    let fmt = FileFormat::from_file("fixtures/metadata/sample2.mie").unwrap();
     assert_eq!(fmt, FileFormat::MetaInformationEncapsulation);
 }
 
