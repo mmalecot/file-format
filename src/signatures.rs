@@ -150,6 +150,9 @@ signatures! {
     value = b"<TrainingCenterDatabase"
 
     // 24 bytes
+    format = AdobeIndesignDocument
+    value = b"\x06\x06\xED\xF5\xD8\x1D\x46\xE5\xBD\x31\xEF\xE7\xFE\x74\xB7\x1DDOCUMENT"
+
     format = ClojureScript
     value = b"#!/usr/local/bin/clojure"
     value = b"#!/usr/bin/env clojure"
@@ -157,9 +160,6 @@ signatures! {
     value = b"#!/usr/bin/clojure"
     value = b"#!/usr/bin/env clj"
     value = b"#!/usr/bin/clj"
-
-    format = AdobeIndesignDocument
-    value = b"\x06\x06\xED\xF5\xD8\x1D\x46\xE5\xBD\x31\xEF\xE7\xFE\x74\xB7\x1DDOCUMENT"
 
     format = MathematicalMarkupLanguage
     value = b"\xEF\xBB\xBF<!DOCTYPE math PUBLIC"
@@ -338,6 +338,12 @@ signatures! {
     // 16 bytes
     format = AdvancedSystemsFormat
     value = b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"
+
+    format = DrawIo
+    value = b"\xEF\xBB\xBF<mxfile"
+    value = b"<mxfile"
+    value = b"\xEF\xBB\xBF<mxGraphModel"
+    value = b"<mxGraphModel"
 
     format = Fasttracker2ExtendedModule
     value = b"Extended Module:"
@@ -527,12 +533,6 @@ signatures! {
     value = b"\x30\x82", b"\x30\x81" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 7
     value = b"\x30\x81", b"\x30\x81" offset = 3, b"\xA0\x03\x02\x01\x02\x02" offset = 6
 
-    format = DrawIo
-    value = b"\xEF\xBB\xBF<mxfile"
-    value = b"<mxfile"
-    value = b"\xEF\xBB\xBF<mxGraphModel"
-    value = b"<mxGraphModel"
-
     format = InitialGraphicsExchangeSpecification
     value = b"S      1\r\n" offset = 72
     value = b"S0000001\r\n" offset = 72
@@ -549,6 +549,10 @@ signatures! {
     value = b"\x00\x00\x02\x00\x04\x04\x05\x54\x02\x00"
     value = b"\xFF\x00\x02\x00\x04\x04\x05\x54\x02\x00"
 
+    format = Mp3Url
+    value = b"\xEF\xBB\xBF#EXTM3U"
+    value = b"#EXTM3U"
+
     format = OggMedia
     value = b"OggS", b"\x01video" offset = 28
 
@@ -556,6 +560,9 @@ signatures! {
     value = b"\xFF\x06\0\0sNaPpY"
 
     // 9 bytes
+    format = Atari7800Rom
+    value = b"ATARI7800" offset = 1
+
     format = Bzip2
     value = b"BZh", b"\x17\x72\x45\x38\x50\x90" offset = 4
     value = b"BZh", b"1AY&SY" offset = 4
@@ -592,14 +599,6 @@ signatures! {
 
     format = OggFlac
     value = b"OggS", b"\x7FFLAC" offset = 28
-
-    format = OlympusRawFormat
-    value = b"\x49\x49\x52\x4F"
-    value = b"\x49\x49\x52\x53"
-    value = b"\x4D\x4D\x4F\x52"
-
-    format = Atari7800Rom
-    value = b"ATARI7800" offset = 1
 
     format = SegaMasterSystemRom
     value = b"TMR SEGA" offset = 32752, b"\x30" offset = 32767
@@ -936,10 +935,6 @@ signatures! {
     format = Model3dAscii
     value = b"3dmodel"
 
-    format = Mp3Url
-    value = b"\xEF\xBB\xBF#EXTM3U"
-    value = b"#EXTM3U"
-
     format = MpegDashMpd
     value = b"\xEF\xBB\xBF<MPD"
     value = b"<MPD"
@@ -953,6 +948,11 @@ signatures! {
 
     format = SonyMovie
     value = b"ftypmqt" offset = 4
+
+    format = StereolithographyAscii
+    value = b"solid\r\n"
+    value = b"solid\n"
+    value = b"solid "
 
     format = ThirdGenerationPartnershipProject
     value = b"ftyp3ge" offset = 4
@@ -1029,11 +1029,6 @@ signatures! {
 
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
-
-    format = StereolithographyAscii
-    value = b"solid\r\n"
-    value = b"solid\n"
-    value = b"solid "
 
     format = ThreeDimensionalStudio
     value = b"MM", not b"\x00\x2A" offset = 2, b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
@@ -1372,6 +1367,11 @@ signatures! {
 
     format = OggMultiplexedMedia
     value = b"OggS"
+
+    format = OlympusRawFormat
+    value = b"\x49\x49\x52\x4F"
+    value = b"\x49\x49\x52\x53"
+    value = b"\x4D\x4D\x4F\x52"
 
     format = Openexr
     value = b"\x76\x2F\x31\x01"

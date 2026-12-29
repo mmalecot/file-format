@@ -697,6 +697,13 @@ formats! {
     extension = "djvu"
     kind = Document
 
+    format = DrawIo
+    name = "draw.io"
+    short_name = "DRAWIO"
+    media_type = "application/vnd.jgraph.mxfile"
+    extension = "drawio"
+    kind = Diagram
+
     format = DrawingExchangeFormatAscii
     name = "Drawing Exchange Format ASCII"
     short_name = "DXF"
@@ -710,13 +717,6 @@ formats! {
     media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
-
-    format = DrawIo
-    name = "draw.io"
-    short_name = "DRAWIO"
-    media_type = "application/vnd.jgraph.mxfile"
-    extension = "drawio"
-    kind = Diagram
 
     format = DynamicLinkLibrary
     name = "Dynamic Link Library"
