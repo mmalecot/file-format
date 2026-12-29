@@ -1422,7 +1422,9 @@ signatures! {
 
     // 2 bytes
     format = AdvancedAudioCoding
+    value = b"\xFF\xF0"
     value = b"\xFF\xF1"
+    value = b"\xFF\xF8"
     value = b"\xFF\xF9"
 
     format = AppleDiskImage
