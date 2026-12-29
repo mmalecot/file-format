@@ -45,6 +45,7 @@
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
+- Improve LZ4 and Zstandard (zstd) detection when the data start with skippable frames
 - Improve LZ4 detection for the legacy format
 - Improve Mach-O detection for universal files with 64-bit offsets
 - Improve Mega Drive ROM (MD) detection for headers that start with a space
@@ -75,6 +76,7 @@
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
 - Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
   line
+- Improve Tape Archive (TAR) detection for archives older than the POSIX standard
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Universal Scene Description ASCII (USDA) detection for later versions
 - Improve Virtual Machine Disk (VMDK) detection for text descriptors

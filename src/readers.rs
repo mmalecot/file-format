@@ -59,6 +59,10 @@ impl crate::FileFormat {
     #[allow(unused_mut, unused_variables)]
     #[inline]
     pub(crate) fn from_generic_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Self {
+        if let Some(fmt) = Self::from_header(bytes) {
+            return fmt;
+        }
+
         #[cfg(feature = "reader-dmg")]
         if let Ok(fmt) = Self::from_dmg_reader(&mut reader) {
             return fmt;

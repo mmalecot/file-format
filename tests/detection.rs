@@ -310,10 +310,43 @@ fn test_silicon_graphics_movie_in_text() {
 }
 
 #[test]
+fn test_skippable_frames() {
+    // Compressed data can start with frames for other uses, such as the ones that pzstd writes
+    let frames = b"\x50\x2A\x4D\x18\0\0\0\0\x5F\x2A\x4D\x18\x04\0\0\0\x12\0\0\0".as_slice();
+    for (signature, fmt) in [
+        (b"\x04\x22\x4D\x18", FileFormat::Lz4),
+        (b"\x28\xB5\x2F\xFD", FileFormat::Zstandard),
+        (b"PK\x03\x04", FileFormat::ArbitraryBinaryData),
+    ] {
+        let data = [frames, signature].concat();
+        assert_eq!(FileFormat::from_bytes(data), fmt);
+    }
+}
+
+#[test]
 fn test_tag_image_file_format_directory_offset() {
     // The offset of the directory, 0x3D3D, looks like the main chunk of a 3D Studio file
     let fmt = FileFormat::from_bytes(b"MM\0\x2A\0\0==");
     assert_eq!(fmt, FileFormat::TagImageFileFormat);
+}
+
+#[test]
+fn test_tape_archive_before_posix() {
+    // The archives older than the standard only have a checksum, where spaces replace itself
+    let mut data = [0; 1024];
+    data[..8].copy_from_slice(b"file.txt");
+    data[100..148]
+        .copy_from_slice(b"0000644\x000000765\x000000024\x0000000000005\x0007234710142\x00");
+    let checksum = data.iter().map(|&byte| u32::from(byte)).sum::<u32>() + 8 * 32;
+    data[148..156].copy_from_slice(format!("{checksum:06o}\0 ").as_bytes());
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::TapeArchive);
+
+    // The name of the file changes the checksum
+    data[0] = b'F';
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
 }
 
 #[test]

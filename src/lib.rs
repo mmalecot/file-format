@@ -252,6 +252,7 @@ identification.
 mod macros;
 
 mod formats;
+mod headers;
 mod readers;
 mod signatures;
 mod texts;
