@@ -151,8 +151,10 @@
 - Improve OpenDocument detection for packages without media type when using `reader-zip` feature
 - Improve Panasonic RAW (RW2) detection for older cameras
 - Improve PCAP Capture (pcap) detection for captures in nanoseconds
+- Improve PEM Certificate (PEM) detection for the trusted certificates of OpenSSL
 - Improve PEM Certificate Signing Request (CSR) detection for `keytool` and Windows
-- Improve PEM Private Key (PEM) detection for OpenSSH keys
+- Improve PEM Private Key (PEM) detection for OpenSSH keys, and for elliptic curve keys that follow
+  their parameters
 - Improve Plain Text (TXT) detection for the output of programs and for texts in UTF-16 or in old
   encodings when using `reader-txt` feature
 - Improve Portable Document Format (PDF) detection after other data when using `reader-pdf` feature
@@ -470,8 +472,10 @@
 - Outlook Item (MSG)
 - Pack200
 - PaintShop Pro Image (PSP)
+- PEM Certificate Revocation List (CRL)
 - Pentax Electronic File (PEF)
 - Phantom Cine (Cine)
+- PKCS #12 (P12)
 - PlayStation VAG (VAG)
 - PMTiles
 - Poly Tracker Module (PTM)
@@ -481,6 +485,7 @@
 - Printer Font ASCII (PFA)
 - Printer Font Binary (PFB)
 - Printer Font Metrics (PFM)
+- Privacy-Enhanced Mail (PEM)
 - Program Database (PDB)
 - Progressive Graphics File (PGF)
 - Property List Binary (plist)

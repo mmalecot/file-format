@@ -4685,7 +4685,20 @@ formats! {
         media_type: "application/pem-certificate-chain",
         extension: "crt",
         kind: Other,
-        signatures: [b"-----BEGIN CERTIFICATE-----"],
+        signatures: [
+            b"-----BEGIN CERTIFICATE-----",
+            b"-----BEGIN TRUSTED CERTIFICATE-----",
+            b"-----BEGIN X509 CERTIFICATE-----",
+        ],
+    ),
+
+    PemCertificateRevocationList: (
+        name: "PEM Certificate Revocation List",
+        short_name: "CRL",
+        media_type: "application/x-pem-file",
+        extension: "crl",
+        kind: Other,
+        signatures: [b"-----BEGIN X509 CRL-----"],
     ),
 
     PemCertificateSigningRequest: (
@@ -4708,6 +4721,10 @@ formats! {
         kind: Other,
         signatures: [
             b"-----BEGIN DSA PRIVATE KEY-----",
+            { 0: b"-----BEGIN EC PARAMETERS-----", 71: b"-----BEGIN EC PRIVATE KEY-----" },
+            { 0: b"-----BEGIN EC PARAMETERS-----", 74: b"-----BEGIN EC PRIVATE KEY-----" },
+            { 0: b"-----BEGIN EC PARAMETERS-----", 75: b"-----BEGIN EC PRIVATE KEY-----" },
+            { 0: b"-----BEGIN EC PARAMETERS-----", 78: b"-----BEGIN EC PRIVATE KEY-----" },
             b"-----BEGIN EC PRIVATE KEY-----",
             b"-----BEGIN ECDSA PRIVATE KEY-----",
             b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
@@ -4831,6 +4848,27 @@ formats! {
             { 0: b"\x0A\x04\x01", 64: b"\x00" },
             { 0: b"\x0A\x05\x00", 64: b"\x00" },
             { 0: b"\x0A\x05\x01", 64: b"\x00" },
+        ],
+    ),
+
+    Pkcs12: (
+        name: "PKCS #12",
+        short_name: "P12",
+        media_type: "application/pkcs12",
+        extension: "p12",
+        kind: Other,
+        signatures: [
+            { 0: b"\x30\x80\x02\x01\x03\x30\x80\x06\x09\x2A\x86\x48\x86\xF7\x0D\x01\x07" },
+            {
+                0: b"\x30\x82",
+                4: b"\x02\x01\x03\x30\x82",
+                11: b"\x06\x09\x2A\x86\x48\x86\xF7\x0D\x01\x07",
+            },
+            {
+                0: b"\x30\x83",
+                5: b"\x02\x01\x03\x30\x83",
+                13: b"\x06\x09\x2A\x86\x48\x86\xF7\x0D\x01\x07",
+            },
         ],
     ),
 
@@ -5096,6 +5134,15 @@ formats! {
         media_type: "application/x-font-pfm",
         extension: "pfm",
         kind: Font,
+    ),
+
+    PrivacyEnhancedMail: (
+        name: "Privacy-Enhanced Mail",
+        short_name: "PEM",
+        media_type: "application/x-pem-file",
+        extension: "pem",
+        kind: Other,
+        signatures: [b"-----BEGIN "],
     ),
 
     ProgramDatabase: (

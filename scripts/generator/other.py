@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import hmac
 import json
 import shutil
 from collections.abc import Callable
@@ -788,23 +789,30 @@ def sha512(*data: bytes) -> bytes:
     return hashlib.sha512(b"".join(data)).digest()
 
 
+type Point = tuple[int, int]
+
+
+def times(factor: int, point: Point, add: Callable[[Point, Point], Point]) -> Point:
+    """Returns a multiple of a point, from the addition of its curve."""
+    total = point
+    for bit in f"{factor:b}"[1:]:
+        total = add(total, total)
+        if bit == "1":
+            total = add(total, point)
+    return total
+
+
 def multiple(factor: int) -> bytes:
     """Returns the encoding of a multiple of the base point of the curve."""
 
-    def add(first: tuple[int, int], second: tuple[int, int]) -> tuple[int, int]:
+    def add(first: Point, second: Point) -> Point:
         (a, b), (c, d) = first, second
         product = CURVE * a * b * c * d
         x = (a * d + b * c) * pow(1 + product, -1, PRIME)
         y = (b * d + a * c) * pow(1 - product, -1, PRIME)
         return x % PRIME, y % PRIME
 
-    total, point = (0, 1), BASE
-    while factor:
-        if factor & 1:
-            total = add(total, point)
-        point = add(point, point)
-        factor >>= 1
-    x, y = total
+    x, y = times(factor, BASE, add)
     return (y | (x & 1) << 255).to_bytes(32, "little")
 
 
@@ -838,15 +846,26 @@ def armor(label: str, *content: str) -> bytes:
 
 ED25519 = der(0x30, bytes.fromhex("06032b6570"))
 PUBLIC_KEY_INFORMATION = der(0x30, ED25519, der(3, b"\0", PUBLIC_KEY))
+# Version, algorithm, key
+PRIVATE_KEY_INFORMATION = der(0x30, b"\2\1\0", ED25519, der(4, der(4, PRIVATE_KEY)))
+KEY_IDENTIFIER = hashlib.sha1(PUBLIC_KEY).digest()
 
 # Common name
 NAME = der(0x30, der(0x31, der(0x30, bytes.fromhex("0603550403"), der(12, b"Fixture"))))
+# Beginning, then no end
+DATES = der(23, b"260101000000Z") + der(24, b"99991231235959Z")
 
 
 def signed(*content: bytes) -> bytes:
     """Returns a content followed by its signature."""
     data = der(0x30, *content)
     return der(0x30, data, ED25519, der(3, b"\0", sign(data)))
+
+
+def extension(identifier: int, value: bytes, critical: bool = False) -> bytes:
+    """Returns an extension of a certificate or of a list of revoked ones."""
+    mark = b"\1\1\xff" if critical else b""
+    return der(0x30, b"\6\3\x55\x1d" + bytes([identifier]), mark, der(4, value))
 
 
 # Verifies a certificate that signs itself
@@ -856,25 +875,52 @@ verified = command("openssl", "verify", "-x509_strict", "-check_ss_sig", "-trust
 @fixture("other/der_certificate.der", opens=verified)
 def der_certificate() -> bytes:
     """A certificate that signs itself, without an end."""
-
-    def extension(identifier: int, value: bytes, critical: bytes = b"\1\1\xff") -> bytes:
-        return der(0x30, b"\6\3\x55\x1d" + bytes([identifier]), critical, der(4, value))
-
     # The key belongs to an authority, only signs certificates and has an identifier
-    extensions = extension(19, der(0x30, b"\1\1\xff")) + extension(15, b"\3\2\2\4")
-    extensions += extension(14, der(4, hashlib.sha1(PUBLIC_KEY).digest()), critical=b"")
-    validity = der(0x30, der(23, b"260101000000Z"), der(24, b"99991231235959Z"))
+    extensions = extension(19, der(0x30, b"\1\1\xff"), critical=True)
+    extensions += extension(15, b"\3\2\2\4", critical=True) + extension(14, der(4, KEY_IDENTIFIER))
     # Version (3), serial number, algorithm of the signature, issuer, validity, subject, key
     return signed(
-        *(der(0xA0, b"\2\1\2"), b"\2\1\1", ED25519, NAME, validity, NAME, PUBLIC_KEY_INFORMATION),
-        der(0xA3, der(0x30, extensions)),
+        *(der(0xA0, b"\2\1\2"), b"\2\1\1", ED25519, NAME, der(0x30, DATES), NAME),
+        *(PUBLIC_KEY_INFORMATION, der(0xA3, der(0x30, extensions))),
     )
 
 
-@fixture("other/pem_certificate.crt", opens=verified)
+@fixture("other/pem_certificate_1.crt", opens=verified)
 def pem_certificate() -> bytes:
     """The same certificate as text."""
     return armor("CERTIFICATE", *rows(der_certificate()))
+
+
+@fixture(
+    "other/pem_certificate_2.crt",
+    opens=command(
+        *("openssl", "x509", "-noout", "-text", "-in", "{}"),
+        output="Trusted Uses:\n  TLS Web Server Authentication\nNo Rejected Uses.\nAlias: Fixture",
+    ),
+)
+def pem_certificate_of_openssl() -> bytes:
+    """The same certificate with the trust settings of OpenSSL: a use and a name."""
+    # Authentication of servers
+    uses = der(0x30, bytes.fromhex("06082b06010505070301"))
+    settings = der(0x30, uses, der(12, b"Fixture"))
+    return armor("TRUSTED CERTIFICATE", *rows(der_certificate() + settings))
+
+
+@fixture(
+    "other/pem_certificate_revocation_list.crl",
+    opens=shell(
+        "openssl",
+        'openssl crl -noout -CAfile "$(dirname "$0")/pem_certificate_1.crt" -in "$0"',
+        output="verify OK",
+    ),
+)
+def pem_certificate_revocation_list() -> bytes:
+    """An empty list, signed by the certificate."""
+    # Key of the signature, number of the list
+    extensions = extension(35, der(0x30, der(0x80, KEY_IDENTIFIER))) + extension(20, b"\2\1\1")
+    # Version (2), algorithm of the signature, issuer, dates of the list and of the next one
+    content = signed(b"\2\1\1", ED25519, NAME, DATES, der(0xA0, der(0x30, extensions)))
+    return armor("X509 CRL", *rows(content))
 
 
 def request(label: str) -> bytes:
@@ -904,8 +950,7 @@ def pem_certificate_signing_request_of_java() -> bytes:
 )
 def pem_private_key() -> bytes:
     """A private key without a password."""
-    # Version, algorithm, key
-    return armor("PRIVATE KEY", *rows(der(0x30, b"\2\1\0", ED25519, der(4, der(4, PRIVATE_KEY)))))
+    return armor("PRIVATE KEY", *rows(PRIVATE_KEY_INFORMATION))
 
 
 def prefixed(*items: bytes) -> bytes:
@@ -936,12 +981,130 @@ def pem_private_key_of_openssh() -> bytes:
 
 
 @fixture(
+    "other/pem_private_key_3.key",
+    opens=command("openssl", "ec", "-check", "-noout", "-in", "{}", output="EC Key valid."),
+)
+def pem_private_key_of_openssl() -> bytes:
+    """A private key of the curve P-256, after the parameters of the curve, as OpenSSL writes it."""
+    prime = 2**256 - 2**224 + 2**192 + 2**96 - 1
+    base = (
+        0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
+        0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5,
+    )
+
+    def add(first: Point, second: Point) -> Point:
+        (a, b), (c, d) = first, second
+        # Slope of the line through both points, or of the tangent
+        rise, run = (3 * a * a - 3, 2 * b) if first == second else (d - b, c - a)
+        slope = rise * pow(run, -1, prime)
+        x = (slope * slope - a - c) % prime
+        return x, (slope * (a - x) - b) % prime
+
+    curve = bytes.fromhex("06082a8648ce3d030107")
+    x, y = times(int.from_bytes(PRIVATE_KEY), base, add)
+    # The public key is a whole point, whose mark is 4
+    public = der(3, b"\0\4", x.to_bytes(32), y.to_bytes(32))
+    # Version, key, curve, public key
+    key = der(0x30, b"\2\1\1", der(4, PRIVATE_KEY), der(0xA0, curve), der(0xA1, public))
+    return armor("EC PARAMETERS", *rows(curve)) + armor("EC PRIVATE KEY", *rows(key))
+
+
+@fixture(
     "other/pem_public_key.pub",
     opens=command("openssl", "pkey", "-pubin", "-pubcheck", "-noout", "-in", "{}"),
 )
 def pem_public_key() -> bytes:
     """The public key of the certificate."""
     return armor("PUBLIC KEY", *rows(PUBLIC_KEY_INFORMATION))
+
+
+@fixture(
+    "other/privacy_enhanced_mail.pem",
+    opens=every(
+        command("openssl", "dhparam", "-check", "-noout", "-in", "{}", output="ok"),
+        command("openssl", "dhparam", "-text", "-noout", "-in", "{}", output="(768 bit)"),
+    ),
+)
+def privacy_enhanced_mail() -> bytes:
+    """Parameters for the key exchange of Diffie and Hellman: the first group of RFC 2409."""
+    prime = bytes.fromhex(
+        "ffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74"
+        "020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f1437"
+        "4fe1356d6d51c245e485b576625e7ec6f44c42e9a63a3620ffffffffffffffff"
+    )
+    # Prime number, generator
+    return armor("DH PARAMETERS", *rows(der(0x30, der(2, b"\0", prime), b"\2\1\2")))
+
+
+# Decrypts a store whose password is `test`
+unlocked = partial(command, "openssl", "pkcs12", "-noenc", "-passin", "pass:test", "-in", "{}")
+
+
+@fixture(
+    "other/pkcs12.p12",
+    opens=every(
+        unlocked("-nokeys", output=pem_certificate().decode()),
+        unlocked("-nocerts", output=pem_private_key().decode()),
+        # This program shows the certificate only when it finds that of the key
+        command(
+            "keytool", "-list", "-v", "-storepass", "test", "-keystore", "{}", output="CN=Fixture"
+        ),
+    ),
+)
+def pkcs12() -> bytes:
+    """The certificate and its private key, behind the password `test`, from RFC 7292."""
+
+    def rsa(*numbers: int) -> bytes:
+        """Returns an identifier from the PKCS documents of RSA."""
+        return der(6, bytes.fromhex("2a864886f70d"), bytes(numbers))
+
+    # A real file draws these values at random
+    salt, vector, turns = hashlib.md5(b"salt").digest(), hashlib.md5(b"vector").digest(), 2048
+    count = der(2, pack(">H", turns))
+    key = hashlib.pbkdf2_hmac("sha256", b"test", salt, turns)
+    # Derivation of the key (PBKDF2 with HMAC-SHA256), then cipher (AES-256, by chained blocks)
+    options = der(0x30, der(4, salt), count, der(0x30, rsa(2, 9), b"\5\0"))
+    derivation = der(0x30, rsa(1, 5, 12), options)
+    cipher = der(0x30, bytes.fromhex("060960864801650304012a"), der(4, vector))
+    algorithm = der(0x30, rsa(1, 5, 13), der(0x30, derivation, cipher))
+
+    def encrypted(data: bytes) -> bytes:
+        """Returns data encrypted with AES, each block being mixed with the previous one."""
+        padding = 16 - len(data) % 16
+        data += bytes([padding]) * padding
+        block, result = vector, b""
+        for at in range(0, len(data), 16):
+            mixed = zip(block, data[at : at + 16], strict=True)
+            block = aes_encrypt(key, bytes(a ^ b for a, b in mixed))
+            result += block
+        return result
+
+    def bag(kind: int, value: bytes) -> bytes:
+        """Returns a list of one key (2) or of one certificate (3), linked by the same number."""
+        link = der(0x30, rsa(1, 9, 21), der(0x31, der(4, b"\1")))
+        return der(0x30, der(0x30, rsa(1, 12, 10, 1, kind), der(0xA0, value), der(0x31, link)))
+
+    def content(kind: int, data: bytes) -> bytes:
+        """Returns data (1), or data with its cipher (6), after its type."""
+        return der(0x30, rsa(1, 7, kind), der(0xA0, data))
+
+    # Type (X.509) and content of the certificate
+    certificate = der(0x30, rsa(1, 9, 22, 1), der(0xA0, der(4, der_certificate())))
+    hidden = der(0x80, encrypted(bag(3, certificate)))
+    private_key = der(0x30, algorithm, der(4, encrypted(PRIVATE_KEY_INFORMATION)))
+    # Version, type of the data that is encrypted, cipher
+    first = content(6, der(0x30, b"\2\1\0", der(0x30, rsa(1, 7, 1), algorithm, hidden)))
+    contents = der(0x30, first, content(1, der(4, bag(2, private_key))))
+
+    # Key of the authentication, from its purpose, the salt and the password, by blocks of 64 bytes
+    secret = b"\3" * 64 + salt * 4 + ("test\0".encode("utf-16-be") * 7)[:64]
+    for _ in range(turns):
+        secret = hashlib.sha256(secret).digest()
+    sha256 = der(0x30, bytes.fromhex("0609608648016503040201"), b"\5\0")
+    digest = der(0x30, sha256, der(4, hmac.digest(secret, contents, "sha256")))
+    authentication = der(0x30, digest, der(4, salt), count)
+    # Version (3), contents, authentication
+    return der(0x30, b"\2\1\3", content(1, der(4, contents)), authentication)
 
 
 # Messages, keys and signatures of OpenPGP, from RFC 9580

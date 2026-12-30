@@ -689,6 +689,26 @@ fn test_pcap_now_generic_capture_block_type_only() {
     assert_ne!(fmt, FileFormat::PcapNowGenericCapture);
 }
 
+#[test]
+fn test_pem_private_key_after_parameters() {
+    // Names of the curves P-256 and P-384
+    for name in ["BggqhkjOPQMBBw==", "BgUrgQQAIg=="] {
+        for line_break in ["\n", "\r\n"] {
+            let parameters = [
+                "-----BEGIN EC PARAMETERS-----",
+                name,
+                "-----END EC PARAMETERS-----",
+                "",
+            ]
+            .join(line_break);
+            let fmt = FileFormat::from_bytes(&parameters);
+            assert_eq!(fmt, FileFormat::PrivacyEnhancedMail);
+            let fmt = FileFormat::from_bytes(parameters + "-----BEGIN EC PRIVATE KEY-----");
+            assert_eq!(fmt, FileFormat::PemPrivateKey);
+        }
+    }
+}
+
 #[cfg(feature = "reader-txt")]
 #[test]
 fn test_plain_text_before_other_data() {
