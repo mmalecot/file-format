@@ -1,8 +1,9 @@
 //! Declarative definitions of all supported file formats, listed in alphabetical order.
 //!
-//! Each entry specifies the format's full name, optional short name, media type, common file
-//! extension, [`Kind`](`crate::Kind`), and signatures. These definitions are consumed by the
-//! [`formats!`] macro to generate the [`FileFormat`] enum and its methods.
+//! They are written in [Rusty Object Notation (RON)](https://github.com/ron-rs/ron), as a map from
+//! each [`FileFormat`] variant to the format's full name, optional short name, media type, common
+//! file extension, [`Kind`](`crate::Kind`), and signatures. The [`formats!`] macro consumes them to
+//! generate the [`FileFormat`] enum and its methods.
 //!
 //! # Rules
 //!
@@ -10,7 +11,7 @@
 //! correctness as the database grows. Uniqueness is only guaranteed on the enum variant itself —
 //! all other fields reflect the real world as-is, collisions included.
 //!
-//! ## Variant (`format`)
+//! ## Variant
 //!
 //! PascalCase flattening of the full canonical English name. Acronyms are not uppercased
 //! ([`AutocadDrawing`](`FileFormat::AutocadDrawing`), not `AutoCADDrawing`). Digits are glued to
@@ -100,5439 +101,6472 @@
 //! [`Ebook`](crate::Kind::Ebook) (not [`Archive`](crate::Kind::Archive) even though it is a
 //! [`Zip`](`FileFormat::Zip`)).
 //!
-//! ## Signatures (`signature`)
+//! ## Signatures (`signatures`)
 //!
-//! Bytes that identify the format, at the beginning of the data unless an `offset` follows them.
-//! One signature is enough to match, but all its sequences must: the data must hold each of them,
-//! except the ones preceded by `not`, which must differ.
+//! Bytes that identify the format. One signature of the list is enough to match: either the bytes
+//! at the beginning of the data, or a map from offsets to the bytes that the data must all hold
+//! there, or must not hold there if they are inside `Not`.
 //!
 //! When the signatures of several formats match, the longest one wins, because it is more specific,
-//! which reduces the risk of false positives. The length of a sequence preceded by `not` does not
-//! count. The few signatures that are not in the first page of the data are matched after all the
-//! others, whatever their length, to spare reading other pages.
+//! which reduces the risk of false positives. The length of the bytes inside `Not` does not count.
+//! The few signatures that are not in the first page of the data are matched after all the others,
+//! whatever their length, to spare reading other pages.
 //!
 //! If only a reader can tell the format, the field is omitted, as for the text formats whose
 //! beginning varies, such as the ones based on JSON and XML.
 
 formats! {
-    format = Abiword
-    name = "AbiWord"
-    short_name = "ABW"
-    media_type = "application/x-abiword"
-    extension = "abw"
-    kind = Document
-
-    format = AbiwordTemplate
-    name = "AbiWord Template"
-    short_name = "AWT"
-    media_type = "application/x-abiword-template"
-    extension = "awt"
-    kind = Document
-
-    format = Ac3d
-    name = "AC3D"
-    media_type = "model/x-ac3d"
-    extension = "ac"
-    kind = Model
-    signature = b"AC3Db\n"
-    signature = b"AC3Db\r\n"
-    signature = b"AC3Dc\n"
-    signature = b"AC3Dc\r\n"
-
-    format = Ace
-    name = "ACE"
-    media_type = "application/x-ace-compressed"
-    extension = "ace"
-    kind = Archive
-    signature = b"**ACE**" offset = 7
-
-    format = ActionsMediaVideo
-    name = "Actions Media Video"
-    short_name = "AMV"
-    media_type = "video/x-amv"
-    extension = "amv"
-    kind = Video
-    signature = b"RIFF", b"AMV " offset = 8
-
-    format = Activemime
-    name = "ActiveMime"
-    short_name = "MSO"
-    media_type = "application/x-mso"
-    extension = "mso"
-    kind = Other
-    signature = b"ActiveMime\0\0"
-
-    format = AdaptiveMultiRate
-    name = "Adaptive Multi-Rate"
-    short_name = "AMR"
-    media_type = "audio/amr"
-    extension = "amr"
-    kind = Audio
-    signature = b"#!AMR"
-
-    format = AdaptiveScalableTextureCompression
-    name = "Adaptive Scalable Texture Compression"
-    short_name = "ASTC"
-    media_type = "image/astc"
-    extension = "astc"
-    kind = Image
-    signature = b"\x13\xAB\xA1\x5C"
-
-    format = AdditiveManufacturingFileFormat
-    name = "Additive Manufacturing File Format"
-    short_name = "AMF"
-    media_type = "application/x-amf"
-    extension = "amf"
-    kind = Model
-
-    format = AdobeFontMetrics
-    name = "Adobe Font Metrics"
-    short_name = "AFM"
-    media_type = "application/x-font-afm"
-    extension = "afm"
-    kind = Font
-    signature = b"StartFontMetrics "
-    signature = b"StartFontMetrics\t"
-
-    format = AdobeIllustratorArtwork
-    name = "Adobe Illustrator Artwork"
-    short_name = "AI"
-    media_type = "application/vnd.adobe.illustrator"
-    extension = "ai"
-    kind = Image
-
-    format = AdobeIndesignDocument
-    name = "Adobe InDesign Document"
-    short_name = "INDD"
-    media_type = "application/x-indesign"
-    extension = "indd"
-    kind = Document
-    signature = b"\x06\x06\xED\xF5\xD8\x1D\x46\xE5\xBD\x31\xEF\xE7\xFE\x74\xB7\x1DDOCUMENT"
-
-    format = AdobeIntegratedRuntime
-    name = "Adobe Integrated Runtime"
-    short_name = "AIR"
-    media_type = "application/vnd.adobe.air-application-installer-package+zip"
-    extension = "air"
-    kind = Package
-
-    format = AdobePhotoshopDocument
-    name = "Adobe Photoshop Document"
-    short_name = "PSD"
-    media_type = "image/vnd.adobe.photoshop"
-    extension = "psd"
-    kind = Image
-    signature = b"8BPS"
-
-    format = AdvancedAudioCoding
-    name = "Advanced Audio Coding"
-    short_name = "AAC"
-    media_type = "audio/aac"
-    extension = "aac"
-    kind = Audio
-    signature = b"\xFF\xF0"
-    signature = b"\xFF\xF1"
-    signature = b"\xFF\xF8"
-    signature = b"\xFF\xF9"
-
-    format = AdvancedModuleFormat
-    name = "Advanced Module Format"
-    short_name = "AMF"
-    media_type = "audio/x-amf"
-    extension = "amf"
-    kind = Audio
-    signature = b"\x41\x4D\x46\x01"
-    signature = b"\x41\x4D\x46\x08"
-    signature = b"\x41\x4D\x46\x09", b"\x00" offset = 35
-    signature = b"\x41\x4D\x46\x0A", b"\x00" offset = 35
-    signature = b"\x41\x4D\x46\x0B"
-    signature = b"\x41\x4D\x46\x0C"
-    signature = b"\x41\x4D\x46\x0D", b"\x00" offset = 35
-    signature = b"\x41\x4D\x46\x0E"
-
-    format = AdvancedStreamRedirector
-    name = "Advanced Stream Redirector"
-    short_name = "ASX"
-    media_type = "application/x-ms-asx"
-    extension = "asx"
-    kind = Playlist
-
-    format = AdvancedSystemsFormat
-    name = "Advanced Systems Format"
-    short_name = "ASF"
-    media_type = "application/vnd.ms-asf"
-    extension = "asf"
-    kind = Other
-    signature = b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"
-
-    format = Age
-    name = "age"
-    media_type = "application/vnd.age"
-    extension = "age"
-    kind = Other
-    signature = b"-----BEGIN AGE ENCRYPTED FILE-----"
-    signature = b"age-encryption.org/"
-
-    format = Alz
-    name = "ALZ"
-    media_type = "application/x-alz"
-    extension = "alz"
-    kind = Archive
-    signature = b"ALZ\x01"
-
-    format = AmiPro
-    name = "Ami Pro"
-    short_name = "SAM"
-    media_type = "application/x-amipro"
-    extension = "sam"
-    kind = Document
-    signature = b"[ver]\r\n\t"
-
-    format = AmigaDiskFile
-    name = "Amiga Disk File"
-    short_name = "ADF"
-    media_type = "application/x-amiga-disk-format"
-    extension = "adf"
-    kind = Disk
-    signature = b"DOS\0"
-    signature = b"DOS\x01"
-    signature = b"DOS\x02"
-    signature = b"DOS\x03"
-    signature = b"DOS\x04"
-    signature = b"DOS\x05"
-    signature = b"DOS\x06"
-    signature = b"DOS\x07"
-
-    format = AndroidAppBundle
-    name = "Android App Bundle"
-    short_name = "AAB"
-    media_type = "application/vnd.android.app-bundle"
-    extension = "aab"
-    kind = Package
-
-    format = AndroidBinaryXml
-    name = "Android Binary XML"
-    short_name = "AXML"
-    media_type = "application/vnd.android.axml"
-    extension = "xml"
-    kind = Other
-    signature = b"\x03\x00\x08\x00"
-
-    format = AndroidPackage
-    name = "Android Package"
-    short_name = "APK"
-    media_type = "application/vnd.android.package-archive"
-    extension = "apk"
-    kind = Package
-
-    format = AndroidResourceTable
-    name = "Android Resource Table"
-    short_name = "ARSC"
-    media_type = "application/x-arsc"
-    extension = "arsc"
-    kind = Other
-    signature = b"\x02\x00\x0C\x00"
-
-    format = AnimatedPortableNetworkGraphics
-    name = "Animated Portable Network Graphics"
-    short_name = "APNG"
-    media_type = "image/apng"
-    extension = "apng"
-    kind = Image
-    signature = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 37
-    signature = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 58
-
-    format = ApacheArrowIpcFile
-    name = "Apache Arrow IPC File"
-    short_name = "Arrow"
-    media_type = "application/vnd.apache.arrow.file"
-    extension = "arrow"
-    kind = Database
-    signature = b"ARROW1"
-
-    format = ApacheAvro
-    name = "Apache Avro"
-    short_name = "Avro"
-    media_type = "application/vnd.apache.avro"
-    extension = "avro"
-    kind = Database
-    signature = b"Obj\x01"
-
-    format = ApacheOrc
-    name = "Apache ORC"
-    short_name = "ORC"
-    media_type = "application/x-orc"
-    extension = "orc"
-    kind = Database
-
-    format = ApacheParquet
-    name = "Apache Parquet"
-    short_name = "Parquet"
-    media_type = "application/vnd.apache.parquet"
-    extension = "parquet"
-    kind = Database
-    signature = b"PAR1"
-
-    format = Appimage
-    name = "AppImage"
-    media_type = "application/vnd.appimage"
-    extension = "AppImage"
-    kind = Package
-    signature = b"\x7FELF", b"AI\x01\x00\x00\x00\x00\x00" offset = 8
-    signature = b"\x7FELF", b"AI\x02\x00\x00\x00\x00\x00" offset = 8
-
-    format = AppleDiskImage
-    name = "Apple Disk Image"
-    short_name = "DMG"
-    media_type = "application/x-apple-diskimage"
-    extension = "dmg"
-    kind = Disk
-    signature = b"encrcdsa"
-
-    format = AppleIbooks
-    name = "Apple iBooks"
-    short_name = "iBooks"
-    media_type = "application/x-ibooks+zip"
-    extension = "ibooks"
-    kind = Ebook
-
-    format = AppleIconImage
-    name = "Apple Icon Image"
-    short_name = "icns"
-    media_type = "image/x-icns"
-    extension = "icns"
-    kind = Image
-    signature = b"icns"
-
-    format = AppleItunesAudio
-    name = "Apple iTunes Audio"
-    short_name = "M4A"
-    media_type = "audio/mp4"
-    extension = "m4a"
-    kind = Audio
-    signature = b"ftypM4A" offset = 4
-
-    format = AppleItunesAudiobook
-    name = "Apple iTunes Audiobook"
-    short_name = "M4B"
-    media_type = "audio/mp4"
-    extension = "m4b"
-    kind = Audio
-    signature = b"ftypM4B" offset = 4
-
-    format = AppleItunesProtectedAudio
-    name = "Apple iTunes Protected Audio"
-    short_name = "M4P"
-    media_type = "audio/mp4"
-    extension = "m4p"
-    kind = Audio
-    signature = b"ftypM4P" offset = 4
-
-    format = AppleItunesVideo
-    name = "Apple iTunes Video"
-    short_name = "M4V"
-    media_type = "video/mp4"
-    extension = "m4v"
-    kind = Video
-    signature = b"ftypM4V" offset = 4
-
-    format = AppleKeynote
-    name = "Apple Keynote"
-    short_name = "Keynote"
-    media_type = "application/vnd.apple.keynote"
-    extension = "key"
-    kind = Presentation
-
-    format = AppleNumbers
-    name = "Apple Numbers"
-    short_name = "Numbers"
-    media_type = "application/vnd.apple.numbers"
-    extension = "numbers"
-    kind = Spreadsheet
-
-    format = ApplePages
-    name = "Apple Pages"
-    short_name = "Pages"
-    media_type = "application/vnd.apple.pages"
-    extension = "pages"
-    kind = Document
-
-    format = AppleQuicktime
-    name = "Apple QuickTime"
-    short_name = "MOV"
-    media_type = "video/quicktime"
-    extension = "mov"
-    kind = Video
-    signature = b"ftypqt" offset = 4
-    signature = b"\0", b"free" offset = 4
-    signature = b"mdat" offset = 4
-    signature = b"moov" offset = 4
-    signature = b"\0", b"pnot" offset = 4
-    signature = b"\0", b"skip" offset = 4
-    signature = b"\0", b"wide" offset = 4
-
-    format = Appledouble
-    name = "AppleDouble"
-    media_type = "application/applefile"
-    extension = "adf"
-    kind = Metadata
-    signature = b"\x00\x05\x16\x07\x00\x01\x00\x00"
-    signature = b"\x00\x05\x16\x07\x00\x02\x00\x00"
-
-    format = Applesingle
-    name = "AppleSingle"
-    media_type = "application/applefile"
-    extension = "as"
-    kind = Other
-    signature = b"\x00\x05\x16\x00\x00\x01\x00\x00"
-    signature = b"\x00\x05\x16\x00\x00\x02\x00\x00"
-
-    format = Appleworks
-    name = "AppleWorks"
-    short_name = "CWK"
-    media_type = "application/x-appleworks"
-    extension = "cwk"
-    kind = Document
-    signature = b"\x01", b"BOBO" offset = 4
-    signature = b"\x02", b"BOBO" offset = 4
-    signature = b"\x03", b"BOBO" offset = 4
-    signature = b"\x04", b"BOBO" offset = 4
-    signature = b"\x05", b"BOBO" offset = 4
-    signature = b"\x06", b"BOBO" offset = 4
-
-    format = Ar
-    name = "ar"
-    media_type = "application/x-archive"
-    extension = "a"
-    kind = Archive
-    signature = b"!<arch>"
-    signature = b"!<thin>"
-
-    format = ArbitraryBinaryData
-    name = "Arbitrary Binary Data"
-    short_name = "BIN"
-    media_type = "application/octet-stream"
-    extension = "bin"
-    kind = Other
-
-    format = ArchivedByRobertJung
-    name = "Archived by Robert Jung"
-    short_name = "ARJ"
-    media_type = "application/x-arj"
-    extension = "arj"
-    kind = Archive
-    signature = b"\x60\xEA", b"\x02" offset = 10
-
-    format = ArcinfoInterchangeFile
-    name = "ArcInfo Interchange File"
-    short_name = "E00"
-    media_type = "application/x-e00"
-    extension = "e00"
-    kind = Geospatial
-    signature = b"EXP  0 "
-    signature = b"EXP  1 "
-
-    format = AsciiSceneExport
-    name = "ASCII Scene Export"
-    short_name = "ASE"
-    media_type = "model/x-ase"
-    extension = "ase"
-    kind = Model
-    signature = b"*3DSMAX_ASCIIEXPORT"
-
-    format = AsylumMusicFormat
-    name = "ASYLUM Music Format"
-    short_name = "AMF"
-    media_type = "audio/x-amf"
-    extension = "amf"
-    kind = Audio
-    signature = b"ASYLUM Music Format V1.0\0"
-
-    format = Atari7800Rom
-    name = "Atari 7800 ROM"
-    short_name = "A78"
-    media_type = "application/x-atari-7800-rom"
-    extension = "a78"
-    kind = Rom
-    signature = b"ATARI7800" offset = 1
-
-    format = Atom
-    name = "Atom"
-    media_type = "application/atom+xml"
-    extension = "atom"
-    kind = Other
-
-    format = Au
-    name = "AU"
-    media_type = "audio/basic"
-    extension = "au"
-    kind = Audio
-    signature = b".snd"
-
-    format = AudibleAudio
-    name = "Audible Audio"
-    short_name = "AA"
-    media_type = "audio/x-pn-audibleaudio"
-    extension = "aa"
-    kind = Audio
-    signature = b"\x57\x90\x75\x36" offset = 4
-
-    format = AudioCodec3
-    name = "Audio Codec 3"
-    short_name = "AC-3"
-    media_type = "audio/ac3"
-    extension = "ac3"
-    kind = Audio
-    signature = b"\x0B\x77"
-
-    format = AudioCodec4
-    name = "Audio Codec 4"
-    short_name = "AC-4"
-    media_type = "audio/ac4"
-    extension = "ac4"
-    kind = Audio
-
-    format = AudioInterchangeFileFormat
-    name = "Audio Interchange File Format"
-    short_name = "AIFF"
-    media_type = "audio/x-aiff"
-    extension = "aiff"
-    kind = Audio
-    signature = b"FORM", b"AIFC" offset = 8
-    signature = b"FORM", b"AIFF" offset = 8
-
-    format = AudioVideoInterleave
-    name = "Audio Video Interleave"
-    short_name = "AVI"
-    media_type = "video/x-msvideo"
-    extension = "avi"
-    kind = Video
-    signature = b"RIFF", b"AVI " offset = 8
-
-    format = AudioVisualResearch
-    name = "Audio Visual Research"
-    short_name = "AVR"
-    media_type = "audio/x-avr"
-    extension = "avr"
-    kind = Audio
-    signature = b"2BIT"
-
-    format = AutocadDrawing
-    name = "AutoCAD Drawing"
-    short_name = "DWG"
-    media_type = "image/vnd.dwg"
-    extension = "dwg"
-    kind = Model
-    signature = b"AC1."
-    signature = b"AC10"
-    signature = b"AC2."
-    signature = b"MC0."
-
-    format = Autodesk123d
-    name = "Autodesk 123D"
-    short_name = "123DX"
-    media_type = "model/x-123dx"
-    extension = "123dx"
-    kind = Model
-
-    format = AutodeskAlias
-    name = "Autodesk Alias"
-    short_name = "WIRE"
-    media_type = "model/x-wire"
-    extension = "wire"
-    kind = Model
-    signature = b"Alias PowerAnimator" offset = 12
-    signature = b"\x8FStudioPacketFile"
-    signature = b"Alias Studio" offset = 12
-
-    format = AutodeskAnimator
-    name = "Autodesk Animator"
-    short_name = "FLI"
-    media_type = "video/x-fli"
-    extension = "fli"
-    kind = Video
-    signature = b"\x11\xAF" offset = 4
-
-    format = AutodeskAnimatorPro
-    name = "Autodesk Animator Pro"
-    short_name = "FLC"
-    media_type = "video/x-flc"
-    extension = "flc"
-    kind = Video
-    signature = b"\x12\xAF" offset = 4
-
-    format = AutodeskInventorAssembly
-    name = "Autodesk Inventor Assembly"
-    short_name = "IAM"
-    media_type = "model/x-autodesk-iam"
-    extension = "iam"
-    kind = Model
-
-    format = AutodeskInventorDrawing
-    name = "Autodesk Inventor Drawing"
-    short_name = "IDW"
-    media_type = "model/x-autodesk-idw"
-    extension = "idw"
-    kind = Model
-
-    format = AutodeskInventorPart
-    name = "Autodesk Inventor Part"
-    short_name = "IPT"
-    media_type = "model/x-autodesk-ipt"
-    extension = "ipt"
-    kind = Model
-
-    format = AutodeskInventorPresentation
-    name = "Autodesk Inventor Presentation"
-    short_name = "IPN"
-    media_type = "model/x-autodesk-ipn"
-    extension = "ipn"
-    kind = Model
-
-    format = Av1ImageFileFormat
-    name = "AV1 Image File Format"
-    short_name = "AVIF"
-    media_type = "image/avif"
-    extension = "avif"
-    kind = Image
-    signature = b"ftypavif" offset = 4
-    signature = b"ftypmif3avif" offset = 4
-
-    format = Av1ImageFileFormatSequence
-    name = "AV1 Image File Format Sequence"
-    short_name = "AVIFS"
-    media_type = "image/avif"
-    extension = "avif"
-    kind = Image
-    signature = b"ftypavis" offset = 4
-
-    format = BasisUniversal
-    name = "Basis Universal"
-    short_name = "Basis"
-    media_type = "image/x-basis"
-    extension = "basis"
-    kind = Image
-    signature = b"\x73\x42\x13\x00\x4D\x00"
-
-    format = BathymetricAttributedGrid
-    name = "Bathymetric Attributed Grid"
-    short_name = "BAG"
-    media_type = "application/x-bag"
-    extension = "bag"
-    kind = Geospatial
-
-    format = BdavMpeg2TransportStream
-    name = "BDAV MPEG-2 Transport Stream"
-    short_name = "M2TS"
-    media_type = "video/mp2t"
-    extension = "m2ts"
-    kind = Video
-    signature = b"\x47" offset = 4, b"\x47" offset = 196, b"\x47" offset = 388
-
-    format = BetterPortableGraphics
-    name = "Better Portable Graphics"
-    short_name = "BPG"
-    media_type = "image/bpg"
-    extension = "bpg"
-    kind = Image
-    signature = b"BPG\xFB"
-
-    format = BinaryCafeStream
-    name = "Binary Cafe Stream"
-    short_name = "BFSTM"
-    media_type = "audio/x-bfstm"
-    extension = "bfstm"
-    kind = Audio
-    signature = b"\x46\x53\x54\x4D\xFE\xFF"
-    signature = b"\x46\x53\x54\x4D\xFF\xFE"
-
-    format = BinaryCtrStream
-    name = "Binary CTR Stream"
-    short_name = "BCSTM"
-    media_type = "audio/x-bcstm"
-    extension = "bcstm"
-    kind = Audio
-    signature = b"\x43\x53\x54\x4D\xFF\xFE"
-
-    format = BinaryRevolutionStream
-    name = "Binary Revolution Stream"
-    short_name = "BRSTM"
-    media_type = "audio/x-brstm"
-    extension = "brstm"
-    kind = Audio
-    signature = b"\x52\x53\x54\x4D\xFE\xFF"
-
-    format = Binhex
-    name = "BinHex"
-    short_name = "HQX"
-    media_type = "application/mac-binhex40"
-    extension = "hqx"
-    kind = Archive
-    signature = b"(This file must be converted with BinHex"
-
-    format = Bink2
-    name = "Bink 2"
-    short_name = "BK2"
-    media_type = "video/vnd.radgamettools.bink"
-    extension = "bk2"
-    kind = Video
-    signature = b"KB2a"
-    signature = b"KB2d"
-    signature = b"KB2f"
-    signature = b"KB2g"
-    signature = b"KB2h"
-    signature = b"KB2i"
-    signature = b"KB2j"
-    signature = b"KB2k"
-    signature = b"KB2m"
-    signature = b"KB2n"
-
-    format = BinkVideo
-    name = "Bink Video"
-    short_name = "BIK"
-    media_type = "video/vnd.radgamettools.bink"
-    extension = "bik"
-    kind = Video
-    signature = b"BIKb"
-    signature = b"BIKd"
-    signature = b"BIKf"
-    signature = b"BIKg"
-    signature = b"BIKh"
-    signature = b"BIKi"
-    signature = b"BIKk"
-
-    format = BiovisionHierarchy
-    name = "Biovision Hierarchy"
-    short_name = "BVH"
-    media_type = "model/x-bvh"
-    extension = "bvh"
-    kind = Model
-    signature = b"HIERARCHY\nROOT"
-    signature = b"HIERARCHY\r\nROOT"
-
-    format = Bittorrent
-    name = "BitTorrent"
-    short_name = "torrent"
-    media_type = "application/x-bittorrent"
-    extension = "torrent"
-    kind = Metadata
-    signature = b"d13:announce-list"
-    signature = b"d13:creation date"
-    signature = b"d10:created by"
-    signature = b"d8:announce"
-    signature = b"d8:encoding"
-    signature = b"d8:url-list"
-    signature = b"d7:comment"
-    signature = b"d4:info"
-
-    format = Blender
-    name = "Blender"
-    short_name = "BLEND"
-    media_type = "application/x-blender"
-    extension = "blend"
-    kind = Model
-    signature = b"BLENDER"
-
-    format = Blitz3d
-    name = "Blitz3D"
-    short_name = "B3D"
-    media_type = "model/x-b3d"
-    extension = "b3d"
-    kind = Model
-    signature = b"BB3D", b"\x00\x00\x00" offset = 9
-
-    format = BlizzardPicture
-    name = "Blizzard Picture"
-    short_name = "BLP"
-    media_type = "image/x-blp"
-    extension = "blp"
-    kind = Image
-    signature = b"\x42\x4C\x50\x31\x00\x00\x00\x00"
-    signature = b"\x42\x4C\x50\x31\x01\x00\x00\x00"
-    signature = b"\x42\x4C\x50\x32\x01\x00\x00\x00"
-
-    format = BmfontAscii
-    name = "BMFont ASCII"
-    short_name = "FNT"
-    media_type = "application/x-angelcode-bmfont"
-    extension = "fnt"
-    kind = Font
-    signature = b"info face="
-
-    format = BmfontBinary
-    name = "BMFont Binary"
-    short_name = "FNT"
-    media_type = "application/x-angelcode-bmfont"
-    extension = "fnt"
-    kind = Font
-    signature = b"BMF\x03"
-
-    format = BroadBandEbook
-    name = "Broad Band eBook"
-    short_name = "BBeB"
-    media_type = "application/x-sony-bbeb"
-    extension = "lrf"
-    kind = Ebook
-    signature = b"L\0R\0F\0\0\0"
-
-    format = BsbNauticalChart
-    name = "BSB Nautical Chart"
-    short_name = "KAP"
-    media_type = "application/x-bsb"
-    extension = "kap"
-    kind = Geospatial
-
-    format = Bzip
-    name = "bzip"
-    short_name = "BZ"
-    media_type = "application/x-bzip"
-    extension = "bz"
-    kind = Compressed
-    signature = b"BZ0"
-
-    format = Bzip2
-    name = "bzip2"
-    short_name = "BZ2"
-    media_type = "application/x-bzip2"
-    extension = "bz2"
-    kind = Compressed
-    signature = b"BZh", b"\x17\x72\x45\x38\x50\x90" offset = 4
-    signature = b"BZh", b"1AY&SY" offset = 4
-
-    format = Bzip3
-    name = "BZip3"
-    short_name = "BZ3"
-    media_type = "application/vnd.bzip3"
-    extension = "bz3"
-    kind = Compressed
-    signature = b"BZ3v1"
-
-    format = Cabinet
-    name = "Cabinet"
-    short_name = "CAB"
-    media_type = "application/vnd.ms-cab-compressed"
-    extension = "cab"
-    kind = Archive
-    signature = b"ISc("
-    signature = b"MSCF"
-
-    format = CaligariTruespace
-    name = "Caligari trueSpace"
-    short_name = "COB"
-    media_type = "model/x-cob"
-    extension = "cob"
-    kind = Model
-    signature = b"Caligari V00.01"
-
-    format = CanonRaw
-    name = "Canon RAW"
-    short_name = "CRW"
-    media_type = "image/x-canon-crw"
-    extension = "crw"
-    kind = Image
-    signature = b"II\x1A\0\0\0HEAPCCDR"
-
-    format = CanonRaw2
-    name = "Canon RAW 2"
-    short_name = "CR2"
-    media_type = "image/x-canon-cr2"
-    extension = "cr2"
-    kind = Image
-    signature = b"\x49\x49\x2A\x00", b"CR" offset = 8
-    signature = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
-
-    format = CanonRaw3
-    name = "Canon RAW 3"
-    short_name = "CR3"
-    media_type = "image/x-canon-cr3"
-    extension = "cr3"
-    kind = Image
-    signature = b"ftypcrx" offset = 4
-
-    format = CdAudio
-    name = "CD Audio"
-    short_name = "CDA"
-    media_type = "application/x-cdf"
-    extension = "cda"
-    kind = Metadata
-    signature = b"RIFF", b"CDDAfmt " offset = 8
-
-    format = Cinema4d
-    name = "Cinema 4D"
-    short_name = "C4D"
-    media_type = "model/x-c4d"
-    extension = "c4d"
-    kind = Model
-    signature = b"C4DC4D6" offset = 1
-
-    format = Cineon
-    name = "Cineon"
-    short_name = "CIN"
-    media_type = "image/x-cineon"
-    extension = "cin"
-    kind = Image
-    signature = b"\x80\x2A\x5F\xD7"
-    signature = b"\xD7\x5F\x2A\x80"
-
-    format = CircuitDiagramDocument
-    name = "Circuit Diagram Document"
-    short_name = "CDDX"
-    media_type = "application/vnd.circuitdiagram.document.main+xml"
-    extension = "cddx"
-    kind = Diagram
-
-    format = ClojureScript
-    name = "Clojure Script"
-    media_type = "text/x-clojure"
-    extension = "clj"
-    kind = Other
-    signature = b"#!/usr/local/bin/clojure"
-    signature = b"#!/usr/bin/env clojure"
-    signature = b"#!/usr/local/bin/clj"
-    signature = b"#!/usr/bin/clojure"
-    signature = b"#!/usr/bin/env clj"
-    signature = b"#!/usr/bin/clj"
-
-    format = CollaborativeDesignActivity
-    name = "Collaborative Design Activity"
-    short_name = "COLLADA"
-    media_type = "model/vnd.collada+xml"
-    extension = "dae"
-    kind = Model
-
-    format = Commodore64Cartridge
-    name = "Commodore 64 Cartridge"
-    short_name = "CRT"
-    media_type = "application/x-commodore-crt"
-    extension = "crt"
-    kind = Rom
-    signature = b"C64 CARTRIDGE"
-
-    format = Commodore64Program
-    name = "Commodore 64 Program"
-    short_name = "PRG"
-    media_type = "application/x-commodore-exec"
-    extension = "prg"
-    kind = Executable
-    signature = b"\x01\x08", b"\x9E" offset = 6
-
-    format = CommonDataFormat
-    name = "Common Data Format"
-    short_name = "CDF"
-    media_type = "application/x-cdf"
-    extension = "cdf"
-    kind = Other
-    signature = b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF"
-    signature = b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01"
-    signature = b"\xCD\xF2\x60\x02\x00\x00\xFF\xFF"
-    signature = b"\xCD\xF2\x60\x02\xCC\xCC\x00\x01"
-
-    format = CommonObjectFileFormat
-    name = "Common Object File Format"
-    short_name = "COFF"
-    media_type = "application/x-coff"
-    extension = "obj"
-    kind = Executable
-    signature = b"\x00\x02"
-    signature = b"\x4C\x01"
-    signature = b"\x64\x86"
-    signature = b"\x64\xAA"
-
-    format = CompoundFileBinary
-    name = "Compound File Binary"
-    short_name = "CFB"
-    media_type = "application/x-cfb"
-    extension = "cfb"
-    kind = Other
-    signature = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
-
-    format = ComputerGraphicsMetafile
-    name = "Computer Graphics Metafile"
-    short_name = "CGM"
-    media_type = "image/cgm"
-    extension = "cgm"
-    kind = Image
-    signature = b"BEGMF "
-    signature = b"BegMF "
-    signature = b"begmf "
-
-    format = CoreAudioFormat
-    name = "Core Audio Format"
-    short_name = "CAF"
-    media_type = "audio/x-caf"
-    extension = "caf"
-    kind = Audio
-    signature = b"caff\0\x01"
-
-    format = CorelPresentations
-    name = "Corel Presentations"
-    short_name = "SHW"
-    media_type = "application/x-corelpresentations"
-    extension = "shw"
-    kind = Presentation
-    signature = b"\xFFWPC", b"\x0F\x0F" offset = 8
-    signature = b"\xFFWPC", b"\x0F\x10" offset = 8
-
-    format = CorelPresentations7
-    name = "Corel Presentations 7"
-    short_name = "SHW"
-    media_type = "application/x-corelpresentations"
-    extension = "shw"
-    kind = Presentation
-
-    format = CoreldrawDrawing
-    name = "CorelDRAW Drawing"
-    short_name = "CDR"
-    media_type = "application/vnd.corel-draw"
-    extension = "cdr"
-    kind = Image
-    signature = b"RIFF", b"CDR" offset = 8, not b"X" offset = 11
-    signature = b"RIFF", b"cdr" offset = 8
-
-    format = Cpio
-    name = "cpio"
-    media_type = "application/x-cpio"
-    extension = "cpio"
-    kind = Archive
-    signature = b"070701"
-    signature = b"070702"
-    signature = b"070707"
-    signature = b"\x71\xC7"
-    signature = b"\xC7\x71"
-
-    format = CreativeVoice
-    name = "Creative Voice"
-    short_name = "VOC"
-    media_type = "audio/x-voc"
-    extension = "voc"
-    kind = Audio
-    signature = b"Creative Voice File\x1A\x1A\0"
-
-    format = DalvikExecutable
-    name = "Dalvik Executable"
-    short_name = "DEX"
-    media_type = "application/x-dex"
-    extension = "dex"
-    kind = Executable
-    signature = b"dex\n", b"\0" offset = 7
-
-    format = DataForkSuitcase
-    name = "Data Fork Suitcase"
-    short_name = "DFONT"
-    media_type = "application/x-dfont"
-    extension = "dfont"
-    kind = Font
-
-    format = DataInterchangeFormat
-    name = "Data Interchange Format"
-    short_name = "DIF"
-    media_type = "application/x-dif"
-    extension = "dif"
-    kind = Spreadsheet
-    signature = b"TABLE\n0,1\n"
-    signature = b"TABLE\r0,1\r"
-    signature = b"TABLE\r\n0,1\r\n"
-
-    format = Dbase
-    name = "dBASE"
-    short_name = "DBF"
-    media_type = "application/vnd.dbf"
-    extension = "dbf"
-    kind = Database
-
-    format = Dcx
-    name = "DCX"
-    media_type = "image/x-dcx"
-    extension = "dcx"
-    kind = Image
-    signature = b"\xB1\x68\xDE\x3A"
-
-    format = DebianPackage
-    name = "Debian Package"
-    short_name = "deb"
-    media_type = "application/vnd.debian.binary-package"
-    extension = "deb"
-    kind = Package
-    signature = b"!<arch>\ndebian-binary"
-
-    format = DerCertificate
-    name = "DER Certificate"
-    short_name = "DER"
-    media_type = "application/pkix-cert"
-    extension = "der"
-    kind = Other
-    signature = b"\x30\x82", b"\x30\x82" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 8
-    signature = b"\x30\x82", b"\x30\x81" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 7
-    signature = b"\x30\x81", b"\x30\x81" offset = 3, b"\xA0\x03\x02\x01\x02\x02" offset = 6
-
-    format = DesignWebFormat
-    name = "Design Web Format"
-    short_name = "DWF"
-    media_type = "model/vnd.dwf"
-    extension = "dwf"
-    kind = Model
-    signature = b"(DWF V"
-
-    format = DesignWebFormatXps
-    name = "Design Web Format XPS"
-    short_name = "DWFx"
-    media_type = "model/vnd.dwfx+xps"
-    extension = "dwfx"
-    kind = Model
-
-    format = DigiboosterProModule
-    name = "DigiBooster Pro Module"
-    short_name = "DBM"
-    media_type = "audio/x-dbm"
-    extension = "dbm"
-    kind = Audio
-    signature = b"\x44\x42\x4D\x30\x02"
-    signature = b"\x44\x42\x4D\x30\x03"
-
-    format = DigitalImagingAndCommunicationsInMedicine
-    name = "Digital Imaging and Communications in Medicine"
-    short_name = "DICOM"
-    media_type = "application/dicom"
-    extension = "dcm"
-    kind = Image
-    signature = b"DICM" offset = 128
-
-    format = DigitalNegative
-    name = "Digital Negative"
-    short_name = "DNG"
-    media_type = "image/x-adobe-dng"
-    extension = "dng"
-    kind = Image
-
-    format = DigitalPictureExchange
-    name = "Digital Picture Exchange"
-    short_name = "DPX"
-    media_type = "image/dpx"
-    extension = "dpx"
-    kind = Image
-    signature = b"SDPX"
-    signature = b"XPDS"
-
-    format = DigitalSpeechStandard
-    name = "Digital Speech Standard"
-    short_name = "DSS"
-    media_type = "audio/x-dss"
-    extension = "dss"
-    kind = Audio
-    signature = b"\x02dss"
-    signature = b"\x03dss"
-    signature = b"\x06dss"
-
-    format = DigitalSpeechStandardPro
-    name = "Digital Speech Standard Pro"
-    short_name = "DS2"
-    media_type = "audio/x-ds2"
-    extension = "ds2"
-    kind = Audio
-    signature = b"\x01ds2"
-    signature = b"\x03ds2"
-    signature = b"\x03enc"
-    signature = b"\x07ds2"
-    signature = b"\x11ds2"
-
-    format = DigitalTrackerModule
-    name = "Digital Tracker Module"
-    short_name = "DTM"
-    media_type = "audio/x-dtm"
-    extension = "dtm"
-    kind = Audio
-    signature = b"D.T.\0\0\0", b"\x00\x00" offset = 8
-
-    format = DigitalVideo
-    name = "Digital Video"
-    short_name = "DV"
-    media_type = "video/dv"
-    extension = "dv"
-    kind = Video
-    signature = b"\x1F\x07\x00", b"\x3F\x07\x00" offset = 80
-
-    format = DigitrakkerModule
-    name = "Digitrakker Module"
-    short_name = "MDL"
-    media_type = "audio/x-mdl"
-    extension = "mdl"
-    kind = Audio
-    signature = b"\x44\x4D\x44\x4C\x00"
-    signature = b"\x44\x4D\x44\x4C\x10"
-    signature = b"\x44\x4D\x44\x4C\x11"
-
-    format = Djvu
-    name = "DjVu"
-    media_type = "image/vnd.djvu"
-    extension = "djvu"
-    kind = Document
-    signature = b"AT&TFORM", b"DJVI" offset = 12
-    signature = b"AT&TFORM", b"DJVM" offset = 12
-    signature = b"AT&TFORM", b"DJVU" offset = 12
-    signature = b"AT&TFORM", b"THUM" offset = 12
-
-    format = DrawIo
-    name = "draw.io"
-    media_type = "application/vnd.jgraph.mxfile"
-    extension = "drawio"
-    kind = Diagram
-
-    format = DrawingInterchangeFormatAscii
-    name = "Drawing Interchange Format ASCII"
-    short_name = "DXF"
-    media_type = "image/vnd.dxf"
-    extension = "dxf"
-    kind = Model
-
-    format = DrawingInterchangeFormatBinary
-    name = "Drawing Interchange Format Binary"
-    short_name = "DXF"
-    media_type = "image/vnd.dxf"
-    extension = "dxf"
-    kind = Model
-    signature = b"AutoCAD Binary DXF"
-
-    format = DtsCoherentAcoustics
-    name = "DTS Coherent Acoustics"
-    short_name = "DTS"
-    media_type = "audio/vnd.dts"
-    extension = "dts"
-    kind = Audio
-    signature = b"\x7F\xFE\x80\x01"
-    signature = b"\xFE\x7F\x01\x80"
-    signature = b"\x1F\xFF\xE8\x00\x07"
-    signature = b"\xFF\x1F\x00\xE8"
-
-    format = DtsHd
-    name = "DTS-HD"
-    media_type = "audio/vnd.dts.hd"
-    extension = "dtshd"
-    kind = Audio
-    signature = b"DTSHDHDR"
-
-    format = Duckdb
-    name = "DuckDB"
-    media_type = "application/x-duckdb"
-    extension = "duckdb"
-    kind = Database
-    signature = b"DUCK" offset = 8
-
-    format = DynamicLinkLibrary
-    name = "Dynamic-Link Library"
-    short_name = "DLL"
-    media_type = "application/vnd.microsoft.portable-executable"
-    extension = "dll"
-    kind = Executable
-
-    format = E57
-    name = "E57"
-    media_type = "model/e57"
-    extension = "e57"
-    kind = Model
-    signature = b"ASTM-E57"
-
-    format = EightBitSampledVoice
-    name = "8-Bit Sampled Voice"
-    short_name = "8SVX"
-    media_type = "audio/x-8svx"
-    extension = "8svx"
-    kind = Audio
-    signature = b"FORM", b"8SVX" offset = 8
-
-    format = ElectronicPublication
-    name = "Electronic Publication"
-    short_name = "EPUB"
-    media_type = "application/epub+zip"
-    extension = "epub"
-    kind = Ebook
-
-    format = EmbeddedOpentype
-    name = "Embedded OpenType"
-    short_name = "EOT"
-    media_type = "application/vnd.ms-fontobject"
-    extension = "eot"
-    kind = Font
-    signature = b"\x00\x00\x01" offset = 8, b"LP" offset = 34
-    signature = b"\x01\x00\x02" offset = 8, b"LP" offset = 34
-    signature = b"\x02\x00\x02" offset = 8, b"LP" offset = 34
-
-    format = Empty
-    name = "Empty"
-    media_type = "application/x-empty"
-    extension = "empty"
-    kind = Other
-
-    format = EncapsulatedPostscript
-    name = "Encapsulated PostScript"
-    short_name = "EPS"
-    media_type = "image/x-eps"
-    extension = "eps"
-    kind = Image
-    signature = b"%!PS-Adobe-", b" EPSF-" offset = 14
-    signature = b"\xC5\xD0\xD3\xC6"
-
-    format = EnhancedMetafile
-    name = "Enhanced Metafile"
-    short_name = "EMF"
-    media_type = "image/emf"
-    extension = "emf"
-    kind = Image
-    signature = b"\x01\x00\x00\x00", b" EMF" offset = 40
-
-    format = EnterpriseApplicationArchive
-    name = "Enterprise Application Archive"
-    short_name = "EAR"
-    media_type = "application/java-archive"
-    extension = "ear"
-    kind = Package
-
-    format = ExecutableAndLinkingFormat
-    name = "Executable and Linking Format"
-    short_name = "ELF"
-    media_type = "application/x-executable"
-    extension = "elf"
-    kind = Executable
-    signature = b"\x7FELF"
-
-    format = Extensible3d
-    name = "Extensible 3D"
-    short_name = "X3D"
-    media_type = "model/x3d+xml"
-    extension = "x3d"
-    kind = Model
-
-    format = ExtensibleArchive
-    name = "eXtensible ARchive"
-    short_name = "XAR"
-    media_type = "application/x-xar"
-    extension = "xar"
-    kind = Archive
-    signature = b"xar!"
-
-    format = ExtensibleBinaryMetaLanguage
-    name = "Extensible Binary Meta Language"
-    short_name = "EBML"
-    media_type = "application/x-ebml"
-    extension = "ebml"
-    kind = Other
-    signature = b"\x1A\x45\xDF\xA3"
-
-    format = ExtensibleImageSerializationFormat
-    name = "Extensible Image Serialization Format"
-    short_name = "XISF"
-    media_type = "image/x-xisf"
-    extension = "xisf"
-    kind = Image
-    signature = b"XISF0100"
-
-    format = ExtensibleMarkupLanguage
-    name = "Extensible Markup Language"
-    short_name = "XML"
-    media_type = "text/xml"
-    extension = "xml"
-    kind = Other
-    signature = b"\xFE\xFF\0<\0?\0x\0m\0l"
-    signature = b"\xFF\xFE<\0?\0x\0m\0l\0"
-    signature = b"\xEF\xBB\xBF<?xml"
-    signature = b"<?xml"
-
-    format = FarandoleComposerModule
-    name = "Farandole Composer Module"
-    short_name = "FAR"
-    media_type = "audio/x-far"
-    extension = "far"
-    kind = Audio
-    signature = b"\x46\x41\x52\xFE", b"\x0D\x0A\x1A" offset = 44
-
-    format = Farbfeld
-    name = "farbfeld"
-    short_name = "FF"
-    media_type = "image/x-farbfeld"
-    extension = "ff"
-    kind = Image
-    signature = b"farbfeld"
-
-    format = Fasttracker2ExtendedModule
-    name = "FastTracker 2 Extended Module"
-    short_name = "XM"
-    media_type = "audio/x-xm"
-    extension = "xm"
-    kind = Audio
-    signature = b"Extended Module:"
-
-    format = Fictionbook
-    name = "FictionBook"
-    short_name = "FB2"
-    media_type = "application/x-fictionbook+xml"
-    extension = "fb2"
-    kind = Ebook
-
-    format = FictionbookZip
-    name = "FictionBook ZIP"
-    short_name = "FBZ"
-    media_type = "application/x-zip-compressed-fb2"
-    extension = "fbz"
-    kind = Ebook
-
-    format = Figfont
-    name = "FIGfont"
-    short_name = "FLF"
-    media_type = "application/x-figlet"
-    extension = "flf"
-    kind = Font
-    signature = b"flf2a"
-
-    format = FigmaDesign
-    name = "Figma Design"
-    short_name = "FIG"
-    media_type = "image/x-figma"
-    extension = "fig"
-    kind = Image
-    signature = b"fig-kiwi"
-
-    format = Filmbox
-    name = "Filmbox"
-    short_name = "FBX"
-    media_type = "application/vnd.autodesk.fbx"
-    extension = "fbx"
-    kind = Model
-    signature = b"Kaydara FBX Binary  \0"
-    signature = b"; FBX "
-
-    format = FlashCs5Document
-    name = "Flash CS5 Document"
-    short_name = "FLA"
-    media_type = "application/vnd.adobe.fla"
-    extension = "fla"
-    kind = Other
-
-    format = FlashDocument
-    name = "Flash Document"
-    short_name = "FLA"
-    media_type = "application/vnd.adobe.fla"
-    extension = "fla"
-    kind = Other
-
-    format = FlashMp4Audio
-    name = "Flash MP4 Audio"
-    short_name = "F4A"
-    media_type = "audio/mp4"
-    extension = "f4a"
-    kind = Audio
-    signature = b"ftypF4A" offset = 4
-    signature = b"ftypf4a" offset = 4
-
-    format = FlashMp4Audiobook
-    name = "Flash MP4 Audiobook"
-    short_name = "F4B"
-    media_type = "audio/mp4"
-    extension = "f4b"
-    kind = Audio
-    signature = b"ftypF4B" offset = 4
-    signature = b"ftypf4b" offset = 4
-
-    format = FlashMp4ProtectedVideo
-    name = "Flash MP4 Protected Video"
-    short_name = "F4P"
-    media_type = "video/mp4"
-    extension = "f4p"
-    kind = Video
-    signature = b"ftypF4P" offset = 4
-    signature = b"ftypf4p" offset = 4
-
-    format = FlashMp4Video
-    name = "Flash MP4 Video"
-    short_name = "F4V"
-    media_type = "video/mp4"
-    extension = "f4v"
-    kind = Video
-    signature = b"ftypF4V" offset = 4
-    signature = b"ftypf4v" offset = 4
-
-    format = FlashVideo
-    name = "Flash Video"
-    short_name = "FLV"
-    media_type = "video/x-flv"
-    extension = "flv"
-    kind = Video
-    signature = b"FLV\x01"
-
-    format = Flashpix
-    name = "FlashPix"
-    short_name = "FPX"
-    media_type = "image/vnd.fpx"
-    extension = "fpx"
-    kind = Image
-
-    format = Flatgeobuf
-    name = "FlatGeobuf"
-    short_name = "FGB"
-    media_type = "application/vnd.fgb"
-    extension = "fgb"
-    kind = Geospatial
-    signature = b"\x66\x67\x62\x03\x66\x67\x62"
-
-    format = FlexibleAndInteroperableDataTransfer
-    name = "Flexible and Interoperable Data Transfer"
-    short_name = "FIT"
-    media_type = "application/vnd.ant.fit"
-    extension = "fit"
-    kind = Geospatial
-    signature = b".FIT" offset = 8
-
-    format = FlexibleFileFormat
-    name = "Flexible File Format"
-    short_name = "3F"
-    media_type = "image/x-hasselblad-fff"
-    extension = "fff"
-    kind = Image
-
-    format = FlexibleImageTransportSystem
-    name = "Flexible Image Transport System"
-    short_name = "FITS"
-    media_type = "application/fits"
-    extension = "fits"
-    kind = Image
-    signature = b"SIMPLE  =                    T"
-
-    format = FourXMovie
-    name = "4X Movie"
-    short_name = "4XM"
-    media_type = "video/x-4xmv"
-    extension = "4xm"
-    kind = Video
-    signature = b"RIFF", b"4XMV" offset = 8
-
-    format = FreeLosslessAudioCodec
-    name = "Free Lossless Audio Codec"
-    short_name = "FLAC"
-    media_type = "audio/flac"
-    extension = "flac"
-    kind = Audio
-    signature = b"fLaC"
-
-    format = FreeLosslessImageFormat
-    name = "Free Lossless Image Format"
-    short_name = "FLIF"
-    media_type = "image/flif"
-    extension = "flif"
-    kind = Image
-    signature = b"FLIF"
-
-    format = FujifilmRaw
-    name = "Fujifilm RAW"
-    short_name = "RAF"
-    media_type = "image/x-fuji-raf"
-    extension = "raf"
-    kind = Image
-    signature = b"FUJIFILMCCD-RAW"
-
-    format = Fusion360
-    name = "Fusion 360"
-    short_name = "F3D"
-    media_type = "model/x-f3d"
-    extension = "f3d"
-    kind = Model
-
-    format = GalaxyMusicSystemModule
-    name = "Galaxy Music System Module"
-    short_name = "J2B"
-    media_type = "audio/x-j2b"
-    extension = "j2b"
-    kind = Audio
-    signature = b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE"
-    signature = b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF"
-
-    format = GameBoyAdvanceRom
-    name = "Game Boy Advance ROM"
-    short_name = "GBA"
-    media_type = "application/x-gba-rom"
-    extension = "gba"
-    kind = Rom
-    signature = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 4
-
-    format = GameBoyColorRom
-    name = "Game Boy Color ROM"
-    short_name = "GBC"
-    media_type = "application/x-gameboy-color-rom"
-    extension = "gbc"
-    kind = Rom
-    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\x80" offset = 323
-    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\xC0" offset = 323
-
-    format = GameBoyRom
-    name = "Game Boy ROM"
-    short_name = "GB"
-    media_type = "application/x-gameboy-rom"
-    extension = "gb"
-    kind = Rom
-    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260
-
-    format = GameGearRom
-    name = "Game Gear ROM"
-    short_name = "GG"
-    media_type = "application/x-gamegear-rom"
-    extension = "gg"
-    kind = Rom
-    signature = b"TMR SEGA" offset = 32752, b"\x50" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x51" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x5C" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x5E" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x5F" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x60" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x61" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x6C" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x6E" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x6F" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x70" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x71" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x7C" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x7E" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x7F" offset = 32767
-
-    format = GeneralDigitalMusic
-    name = "General Digital Music"
-    short_name = "GDM"
-    media_type = "audio/x-gdm"
-    extension = "gdm"
-    kind = Audio
-    signature = b"\x47\x44\x4D\xFE", b"\r\n\x1AGMFS" offset = 68
-
-    format = GeographyMarkupLanguage
-    name = "Geography Markup Language"
-    short_name = "GML"
-    media_type = "application/gml+xml"
-    extension = "gml"
-    kind = Geospatial
-
-    format = Geojson
-    name = "GeoJSON"
-    media_type = "application/geo+json"
-    extension = "geojson"
-    kind = Geospatial
-
-    format = Geopackage
-    name = "GeoPackage"
-    short_name = "GPKG"
-    media_type = "application/geopackage+sqlite3"
-    extension = "gpkg"
-    kind = Geospatial
-    signature = b"SQLite format 3\0", b"GPKG" offset = 68
-    signature = b"SQLite format 3\0", b"GP10" offset = 68
-    signature = b"SQLite format 3\0", b"GP11" offset = 68
-
-    format = GettextMachineObject
-    name = "gettext Machine Object"
-    short_name = "MO"
-    media_type = "application/x-gettext-translation"
-    extension = "mo"
-    kind = Other
-    signature = b"\x95\x04\x12\xDE"
-    signature = b"\xDE\x12\x04\x95"
-
-    format = GimpBrush
-    name = "GIMP Brush"
-    short_name = "GBR"
-    media_type = "image/x-gimp-gbr"
-    extension = "gbr"
-    kind = Image
-    signature = b"\x00\x00\x00\x02" offset = 4, b"GIMP" offset = 20
-    signature = b"\x00\x00\x00\x03" offset = 4, b"GIMP" offset = 20
-
-    format = GlTransmissionFormat
-    name = "GL Transmission Format"
-    short_name = "glTF"
-    media_type = "model/gltf+json"
-    extension = "gltf"
-    kind = Model
-
-    format = GlTransmissionFormatBinary
-    name = "GL Transmission Format Binary"
-    short_name = "GLB"
-    media_type = "model/gltf-binary"
-    extension = "glb"
-    kind = Model
-    signature = b"glTF", b"\x00" offset = 5
-
-    format = GlyphBitmapDistributionFormat
-    name = "Glyph Bitmap Distribution Format"
-    short_name = "BDF"
-    media_type = "application/x-font-bdf"
-    extension = "bdf"
-    kind = Font
-    signature = b"STARTFONT 2."
-
-    format = Glyphs
-    name = "Glyphs"
-    media_type = "font/x-glyphs"
-    extension = "glyphs"
-    kind = Font
-    signature = b"{\r\n.appVersion = \""
-    signature = b"{\n.appVersion = \""
-    signature = b"{\r.appVersion = \""
-
-    format = Gnumeric
-    name = "Gnumeric"
-    media_type = "application/x-gnumeric"
-    extension = "gnumeric"
-    kind = Spreadsheet
-
-    format = GoogleChromeExtension
-    name = "Google Chrome Extension"
-    short_name = "CRX"
-    media_type = "application/x-chrome-extension"
-    extension = "crx"
-    kind = Package
-    signature = b"Cr24"
-
-    format = GoogleDraco
-    name = "Google Draco"
-    short_name = "Draco"
-    media_type = "model/x-draco"
-    extension = "drc"
-    kind = Model
-    signature = b"DRACO\x01"
-    signature = b"DRACO\x02"
-
-    format = GpsExchangeFormat
-    name = "GPS Exchange Format"
-    short_name = "GPX"
-    media_type = "application/gpx+xml"
-    extension = "gpx"
-    kind = Geospatial
-
-    format = GraphicsInterchangeFormat
-    name = "Graphics Interchange Format"
-    short_name = "GIF"
-    media_type = "image/gif"
-    extension = "gif"
-    kind = Image
-    signature = b"GIF87a"
-    signature = b"GIF89a"
-
-    format = Grib
-    name = "GRIB"
-    media_type = "application/grib"
-    extension = "grib"
-    kind = Geospatial
-    signature = b"GRIB", b"\x01" offset = 7
-    signature = b"GRIB", b"\x02" offset = 7
-
-    format = Gzip
-    name = "gzip"
-    short_name = "GZ"
-    media_type = "application/gzip"
-    extension = "gz"
-    kind = Compressed
-    signature = b"\x1F\x8B"
-
-    format = HalfLifeModel
-    name = "Half-Life Model"
-    short_name = "MDL"
-    media_type = "model/x-half-life-mdl"
-    extension = "mdl"
-    kind = Model
-    signature = b"\x49\x44\x53\x51\x0A\x00\x00\x00"
-    signature = b"\x49\x44\x53\x54\x0A\x00\x00\x00"
-
-    format = HangulWordProcessor
-    name = "Hangul Word Processor"
-    short_name = "HWP"
-    media_type = "application/x-hwp"
-    extension = "hwp"
-    kind = Document
-    signature = b"HWP Document File"
-
-    format = Hasselblad3fRaw
-    name = "Hasselblad 3F RAW"
-    short_name = "3FR"
-    media_type = "image/x-hasselblad-3fr"
-    extension = "3fr"
-    kind = Image
-
-    format = HermesBytecode
-    name = "Hermes Bytecode"
-    short_name = "HBC"
-    media_type = "application/x-hermes-bytecode"
-    extension = "hbc"
-    kind = Executable
-    signature = b"\xC6\x1F\xBC\x03\xC1\x03\x19\x1F"
-
-    format = HierarchicalDataFormat4
-    name = "Hierarchical Data Format 4"
-    short_name = "HDF4"
-    media_type = "application/vnd.hdfgroup.hdf4"
-    extension = "hdf"
-    kind = Other
-    signature = b"\x0E\x03\x13\x01"
-
-    format = HierarchicalDataFormat5
-    name = "Hierarchical Data Format 5"
-    short_name = "HDF5"
-    media_type = "application/vnd.hdfgroup.hdf5"
-    extension = "h5"
-    kind = Other
-    signature = b"\x89HDF\r\n\x1A\n"
-    signature = b"\x89HDF\r\n\x1A\n" offset = 512
-    signature = b"\x89HDF\r\n\x1A\n" offset = 1024
-    signature = b"\x89HDF\r\n\x1A\n" offset = 2048
-
-    format = HighEfficiencyImageCoding
-    name = "High Efficiency Image Coding"
-    short_name = "HEIC"
-    media_type = "image/heic"
-    extension = "heic"
-    kind = Image
-    signature = b"ftypheic" offset = 4
-    signature = b"ftypheim" offset = 4
-    signature = b"ftypheis" offset = 4
-    signature = b"ftypheix" offset = 4
-
-    format = HighEfficiencyImageCodingSequence
-    name = "High Efficiency Image Coding Sequence"
-    short_name = "HEICS"
-    media_type = "image/heic-sequence"
-    extension = "heics"
-    kind = Image
-    signature = b"ftyphevc" offset = 4
-    signature = b"ftyphevm" offset = 4
-    signature = b"ftyphevs" offset = 4
-    signature = b"ftyphevx" offset = 4
-
-    format = HighEfficiencyImageFileFormat
-    name = "High Efficiency Image File Format"
-    short_name = "HEIF"
-    media_type = "image/heif"
-    extension = "heif"
-    kind = Image
-    signature = b"ftypavci" offset = 4
-    signature = b"ftypmif1" offset = 4
-
-    format = HighEfficiencyImageFileFormatSequence
-    name = "High Efficiency Image File Format Sequence"
-    short_name = "HEIFS"
-    media_type = "image/heif-sequence"
-    extension = "heifs"
-    kind = Image
-    signature = b"ftypavcs" offset = 4
-    signature = b"ftypmsf1" offset = 4
-
-    format = HypertextMarkupLanguage
-    name = "HyperText Markup Language"
-    short_name = "HTML"
-    media_type = "text/html"
-    extension = "html"
-    kind = Other
-    signature = b"\xEF\xBB\xBF<!DOCTYPE HTML"
-    signature = b"\xEF\xBB\xBF<!DOCTYPE html"
-    signature = b"\xEF\xBB\xBF<!doctype HTML"
-    signature = b"\xEF\xBB\xBF<!doctype html"
-    signature = b"\xEF\xBB\xBF<html"
-    signature = b"\xEF\xBB\xBF<HTML"
-    signature = b"<!DOCTYPE HTML"
-    signature = b"<!DOCTYPE html"
-    signature = b"<!doctype HTML"
-    signature = b"<!doctype html"
-    signature = b"<html"
-    signature = b"<HTML"
-
-    format = Icalendar
-    name = "iCalendar"
-    short_name = "ICS"
-    media_type = "text/calendar"
-    extension = "ics"
-    kind = Other
-    signature = b"BEGIN:VCALENDAR"
-
-    format = IccProfile
-    name = "ICC Profile"
-    short_name = "ICC"
-    media_type = "application/vnd.iccprofile"
-    extension = "icc"
-    kind = Other
-    signature = b"acsp" offset = 36
-
-    format = Id3v2
-    name = "ID3v2"
-    short_name = "ID3"
-    media_type = "application/x-id3v2"
-    extension = "mp3"
-    kind = Metadata
-    signature = b"ID3\x02"
-    signature = b"ID3\x03"
-    signature = b"ID3\x04"
-
-    format = ImagoOrpheusModule
-    name = "IMAGO Orpheus Module"
-    short_name = "IMF"
-    media_type = "audio/x-imf"
-    extension = "imf"
-    kind = Audio
-    signature = b"IM10" offset = 60
-
-    format = ImmersiveAudioModelAndFormats
-    name = "Immersive Audio Model and Formats"
-    short_name = "IAMF"
-    media_type = "audio/x-iamf"
-    extension = "iamf"
-    kind = Audio
-    signature = b"\xF8\x06\x69\x61\x6D\x66"
-    signature = b"\xFC\x06\x69\x61\x6D\x66"
-
-    format = ImpulseTrackerModule
-    name = "Impulse Tracker Module"
-    short_name = "IT"
-    media_type = "audio/x-it"
-    extension = "it"
-    kind = Audio
-    signature = b"IMPM"
-
-    format = IndesignInterchange
-    name = "InDesign Interchange"
-    short_name = "INX"
-    media_type = "application/x-adobe-indesign-interchange"
-    extension = "inx"
-    kind = Document
-
-    format = IndesignMarkupLanguage
-    name = "InDesign Markup Language"
-    short_name = "IDML"
-    media_type = "application/vnd.adobe.indesign-idml-package"
-    extension = "idml"
-    kind = Document
-
-    format = InitialGraphicsExchangeSpecification
-    name = "Initial Graphics Exchange Specification"
-    short_name = "IGES"
-    media_type = "model/iges"
-    extension = "igs"
-    kind = Model
-    signature = b"S      1\r\n" offset = 72
-    signature = b"S0000001\r\n" offset = 72
-    signature = b"S      1\n" offset = 72
-    signature = b"S      1\r" offset = 72
-    signature = b"S0000001\n" offset = 72
-    signature = b"S0000001\r" offset = 72
-
-    format = IntelligentImageQuality
-    name = "Intelligent Image Quality"
-    short_name = "IIQ"
-    media_type = "image/x-phaseone-iiq"
-    extension = "iiq"
-    kind = Image
-    signature = b"\x49\x49\x2A\x00", b"IIII" offset = 8
-    signature = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
-
-    format = InterQuakeExport
-    name = "Inter-Quake Export"
-    short_name = "IQE"
-    media_type = "model/x-iqe"
-    extension = "iqe"
-    kind = Model
-    signature = b"# Inter-Quake Export"
-
-    format = InterQuakeModel
-    name = "Inter-Quake Model"
-    short_name = "IQM"
-    media_type = "model/x-iqm"
-    extension = "iqm"
-    kind = Model
-    signature = b"INTERQUAKEMODEL\0"
-
-    format = InterleavedBitmap
-    name = "Interleaved Bitmap"
-    short_name = "ILBM"
-    media_type = "image/x-ilbm"
-    extension = "iff"
-    kind = Image
-    signature = b"FORM", b"ILBM" offset = 8
-    signature = b"FORM", b"PBM " offset = 8
-
-    format = IosAppStorePackage
-    name = "iOS App Store Package"
-    short_name = "IPA"
-    media_type = "application/x-ios-app"
-    extension = "ipa"
-    kind = Package
-
-    format = Iso9660
-    name = "ISO 9660"
-    short_name = "ISO"
-    media_type = "application/vnd.efi.iso"
-    extension = "iso"
-    kind = Disk
-    signature = b"CD001" offset = 32769
-    signature = b"CD001" offset = 34817
-    signature = b"CD001" offset = 36865
-
-    format = Ivf
-    name = "IVF"
-    media_type = "video/x-ivf"
-    extension = "ivf"
-    kind = Video
-    signature = b"DKIF\0\0 \0"
-
-    format = JavaArchive
-    name = "Java Archive"
-    short_name = "JAR"
-    media_type = "application/java-archive"
-    extension = "jar"
-    kind = Package
-
-    format = JavaClass
-    name = "Java Class"
-    media_type = "application/java-vm"
-    extension = "class"
-    kind = Executable
-    signature = b"\xCA\xFE\xBA\xBE"
-
-    format = JavaKeystore
-    name = "Java KeyStore"
-    short_name = "JKS"
-    media_type = "application/x-java-keystore"
-    extension = "jks"
-    kind = Other
-    signature = b"\xCE\xCE\xCE\xCE"
-    signature = b"\xFE\xED\xFE\xED"
-
-    format = JavascriptObjectNotation
-    name = "JavaScript Object Notation"
-    short_name = "JSON"
-    media_type = "application/json"
-    extension = "json"
-    kind = Other
-
-    format = JointPhotographicExpertsGroup
-    name = "Joint Photographic Experts Group"
-    short_name = "JPEG"
-    media_type = "image/jpeg"
-    extension = "jpg"
-    kind = Image
-    signature = b"\xFF\xD8\xFF"
-
-    format = Jpeg2000Codestream
-    name = "JPEG 2000 Codestream"
-    short_name = "J2C"
-    media_type = "image/j2c"
-    extension = "j2k"
-    kind = Image
-    signature = b"\xFF\x4F\xFF\x51"
-
-    format = Jpeg2000Part1
-    name = "JPEG 2000 Part 1"
-    short_name = "JP2"
-    media_type = "image/jp2"
-    extension = "jp2"
-    kind = Image
-    signature = b"ftypJP2 " offset = 16
-    signature = b"ftypjp2 " offset = 16
-
-    format = Jpeg2000Part2
-    name = "JPEG 2000 Part 2"
-    short_name = "JPX"
-    media_type = "image/jpx"
-    extension = "jpf"
-    kind = Image
-    signature = b"ftypjpx " offset = 16
-
-    format = Jpeg2000Part6
-    name = "JPEG 2000 Part 6"
-    short_name = "JPM"
-    media_type = "image/jpm"
-    extension = "jpm"
-    kind = Image
-    signature = b"ftypjpm " offset = 16
-
-    format = JpegLs
-    name = "JPEG-LS"
-    short_name = "JLS"
-    media_type = "image/jls"
-    extension = "jls"
-    kind = Image
-    signature = b"\xFF\xD8\xFF\xF7"
-
-    format = JpegNetworkGraphics
-    name = "JPEG Network Graphics"
-    short_name = "JNG"
-    media_type = "image/x-jng"
-    extension = "jng"
-    kind = Image
-    signature = b"\x8BJNG\r\n\x1A\n"
-
-    format = JpegXl
-    name = "JPEG XL"
-    short_name = "JXL"
-    media_type = "image/jxl"
-    extension = "jxl"
-    kind = Image
-    signature = b"\0\0\0\x0CJXL \r\n\x87\n"
-    signature = b"\xFF\n"
-
-    format = JpegXr
-    name = "JPEG XR"
-    short_name = "JXR"
-    media_type = "image/jxr"
-    extension = "jxr"
-    kind = Image
-    signature = b"\x49\x49\xBC"
-
-    format = JpegXs
-    name = "JPEG XS"
-    short_name = "JXS"
-    media_type = "image/jxs"
-    extension = "jxs"
-    kind = Image
-    signature = b"\x00\x00\x00\x0C\x4A\x58\x53\x20\x0D\x0A\x87\x0A"
-
-    format = JpegXsCodestream
-    name = "JPEG XS Codestream"
-    short_name = "JXSC"
-    media_type = "image/jxsc"
-    extension = "jxsc"
-    kind = Image
-    signature = b"\xFF\x10\xFF\x50"
-
-    format = JsonFeed
-    name = "JSON Feed"
-    media_type = "application/feed+json"
-    extension = "json"
-    kind = Other
-
-    format = JsonLines
-    name = "JSON Lines"
-    short_name = "JSONL"
-    media_type = "application/x-ndjson"
-    extension = "jsonl"
-    kind = Other
-
-    format = JupiterTessellation
-    name = "Jupiter Tessellation"
-    short_name = "JT"
-    media_type = "model/jt"
-    extension = "jt"
-    kind = Model
-    signature = b"Version ", b"\x00\x00\x00\x00\x00" offset = 80
-    signature = b"Version ", b"\x01\x00\x00\x00\x00" offset = 80
-
-    format = JupyterNotebook
-    name = "Jupyter Notebook"
-    short_name = "ipynb"
-    media_type = "application/vnd.jupyter"
-    extension = "ipynb"
-    kind = Document
-
-    format = KeepassDatabase
-    name = "KeePass Database"
-    short_name = "KDBX"
-    media_type = "application/x-keepass2"
-    extension = "kdbx"
-    kind = Database
-    signature = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
-
-    format = KeyholeMarkupLanguage
-    name = "Keyhole Markup Language"
-    short_name = "KML"
-    media_type = "application/vnd.google-earth.kml+xml"
-    extension = "kml"
-    kind = Geospatial
-
-    format = KeyholeMarkupLanguageZip
-    name = "Keyhole Markup Language ZIP"
-    short_name = "KMZ"
-    media_type = "application/vnd.google-earth.kmz"
-    extension = "kmz"
-    kind = Geospatial
-
-    format = KhronosTexture
-    name = "Khronos Texture"
-    short_name = "KTX"
-    media_type = "image/ktx"
-    extension = "ktx"
-    kind = Image
-    signature = b"\xABKTX 11\xBB\r\n\x1A\n"
-
-    format = KhronosTexture2
-    name = "Khronos Texture 2"
-    short_name = "KTX2"
-    media_type = "image/ktx2"
-    extension = "ktx2"
-    kind = Image
-    signature = b"\xABKTX 20\xBB\r\n\x1A\n"
-
-    format = KodakDigitalCamera
-    name = "Kodak Digital Camera"
-    short_name = "KDC"
-    media_type = "image/x-kodak-kdc"
-    extension = "kdc"
-    kind = Image
-
-    format = KodakDigitalCameraRaw
-    name = "Kodak Digital Camera Raw"
-    short_name = "DCR"
-    media_type = "image/x-kodak-dcr"
-    extension = "dcr"
-    kind = Image
-
-    format = KodakPhotoCd
-    name = "Kodak Photo CD"
-    short_name = "PCD"
-    media_type = "image/x-photo-cd"
-    extension = "pcd"
-    kind = Image
-    signature = b"PCD_OPA"
-    signature = b"PCD_IPI" offset = 2048
-
-    format = Larc
-    name = "LArc"
-    short_name = "LZS"
-    media_type = "application/x-lzh-compressed"
-    extension = "lzs"
-    kind = Archive
-    signature = b"-lz2-" offset = 2
-    signature = b"-lz3-" offset = 2
-    signature = b"-lz4-" offset = 2
-    signature = b"-lz5-" offset = 2
-    signature = b"-lz7-" offset = 2
-    signature = b"-lz8-" offset = 2
-    signature = b"-lzs-" offset = 2
-
-    format = Latex
-    name = "LaTeX"
-    media_type = "text/x-tex"
-    extension = "tex"
-    kind = Document
-    signature = b"\\documentclass"
-    signature = b"\\documentstyle"
-
-    format = LeafMosaic
-    name = "Leaf Mosaic"
-    short_name = "MOS"
-    media_type = "image/x-leaf-mos"
-    extension = "mos"
-    kind = Image
-
-    format = LempelZivFiniteStateEntropy
-    name = "Lempel-Ziv Finite State Entropy"
-    short_name = "LZFSE"
-    media_type = "application/x-lzfse"
-    extension = "lzfse"
-    kind = Compressed
-    signature = b"bvx-"
-    signature = b"bvx1"
-    signature = b"bvx2"
-    signature = b"bvxn"
-
-    format = LempelZivMarkovChainAlgorithm
-    name = "Lempel-Ziv-Markov chain algorithm"
-    short_name = "LZMA"
-    media_type = "application/x-lzma"
-    extension = "lzma"
-    kind = Compressed
-    signature = b"\x5D\x00\x00", b"\x00\x00" offset = 12
-    signature = b"\x5D\x00\x00", b"\xFF\x00" offset = 12
-
-    format = Lha
-    name = "LHA"
-    media_type = "application/x-lzh-compressed"
-    extension = "lzh"
-    kind = Archive
-    signature = b"-lh0-" offset = 2
-    signature = b"-lh1-" offset = 2
-    signature = b"-lh2-" offset = 2
-    signature = b"-lh3-" offset = 2
-    signature = b"-lh4-" offset = 2
-    signature = b"-lh5-" offset = 2
-    signature = b"-lh6-" offset = 2
-    signature = b"-lh7-" offset = 2
-    signature = b"-lh8-" offset = 2
-    signature = b"-lhd-" offset = 2
-
-    format = LightwaveObject
-    name = "LightWave Object"
-    short_name = "LWO"
-    media_type = "image/x-lwo"
-    extension = "lwo"
-    kind = Model
-    signature = b"FORM", b"LWLO" offset = 8
-    signature = b"FORM", b"LWO2" offset = 8
-    signature = b"FORM", b"LWO3" offset = 8
-    signature = b"FORM", b"LWOB" offset = 8
-
-    format = LinearExecutable
-    name = "Linear Executable"
-    short_name = "LE"
-    media_type = "application/x-dosexec"
-    extension = "exe"
-    kind = Executable
-
-    format = LiquidTrackerModule
-    name = "Liquid Tracker Module"
-    short_name = "LIQ"
-    media_type = "audio/x-liq"
-    extension = "liq"
-    kind = Audio
-    signature = b"Liquid Module:", b"\x1A" offset = 64
-    signature = b"NO\0\0"
-
-    format = LlvmBitcode
-    name = "LLVM Bitcode"
-    short_name = "BC"
-    media_type = "application/x-llvm"
-    extension = "bc"
-    kind = Executable
-    signature = b"BC\xC0\xDE"
-    signature = b"\xDE\xC0\x17\x0B"
-
-    format = LongRangeZip
-    name = "Long Range ZIP"
-    short_name = "lrzip"
-    media_type = "application/x-lrzip"
-    extension = "lrz"
-    kind = Compressed
-    signature = b"LRZI"
-
-    format = Lotus123Worksheet
-    name = "Lotus 1-2-3 Worksheet"
-    short_name = "WK1"
-    media_type = "application/vnd.lotus-1-2-3"
-    extension = "wk1"
-    kind = Spreadsheet
-    signature = b"\x00\x00\x02\x00\x04\x04"
-    signature = b"\x00\x00\x02\x00\x05\x04"
-    signature = b"\x00\x00\x02\x00\x06\x04"
-    signature = b"\x00\x00\x1A\x00\x00\x10\x04\x00"
-    signature = b"\x00\x00\x1A\x00\x02\x10\x04\x00"
-    signature = b"\x00\x00\x1A\x00\x03\x10\x04\x00"
-    signature = b"\x00\x00\x1A\x00\x05\x10\x04\x00"
-
-    format = LotusWordPro
-    name = "Lotus Word Pro"
-    short_name = "LWP"
-    media_type = "application/vnd.lotus-wordpro"
-    extension = "lwp"
-    kind = Document
-    signature = b"WordPro"
-
-    format = Lrc
-    name = "LRC"
-    media_type = "text/x-lrc"
-    extension = "lrc"
-    kind = Subtitle
-
-    format = LuaBytecode
-    name = "Lua Bytecode"
-    media_type = "application/x-lua-bytecode"
-    extension = "luac"
-    kind = Executable
-    signature = b"\x1BLua"
-
-    format = LuaScript
-    name = "Lua Script"
-    media_type = "text/x-lua"
-    extension = "lua"
-    kind = Other
-    signature = b"#!/usr/local/bin/lua"
-    signature = b"#!/usr/bin/env lua"
-    signature = b"#!/usr/bin/lua"
-
-    format = LytroLightFieldPicture
-    name = "Lytro Light Field Picture"
-    short_name = "LFP"
-    media_type = "image/x-lytro-lfp"
-    extension = "lfp"
-    kind = Image
-    signature = b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"
-
-    format = Lz4
-    name = "LZ4"
-    media_type = "application/x-lz4"
-    extension = "lz4"
-    kind = Compressed
-    signature = b"\x02\x21\x4C\x18"
-    signature = b"\x04\x22\x4D\x18"
-
-    format = Lzip
-    name = "lzip"
-    short_name = "LZ"
-    media_type = "application/x-lzip"
-    extension = "lz"
-    kind = Compressed
-    signature = b"LZIP"
-
-    format = Lzop
-    name = "lzop"
-    short_name = "LZO"
-    media_type = "application/x-lzop"
-    extension = "lzo"
-    kind = Compressed
-    signature = b"\x89LZO\0\r\n\x1A\n"
-
-    format = MaccaptionClosedCaption
-    name = "MacCaption Closed Caption"
-    short_name = "MCC"
-    media_type = "application/x-mcc"
-    extension = "mcc"
-    kind = Subtitle
-    signature = b"File Format=MacCaption_MCC V"
-
-    format = MachO
-    name = "Mach-O"
-    media_type = "application/x-mach-binary"
-    extension = "dylib"
-    kind = Executable
-    signature = b"\xCA\xFE\xBA\xBE", b"\x01" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x02" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x03" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x04" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x05" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x06" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x07" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x08" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x09" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0A" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0B" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0C" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0D" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0E" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x0F" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x10" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x11" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\x12" offset = 7
-    signature = b"\xCA\xFE\xBA\xBE", b"\xFF" offset = 7
-    signature = b"\xCA\xFE\xBA\xBF"
-    signature = b"\xCE\xFA\xED\xFE"
-    signature = b"\xCF\xFA\xED\xFE"
-    signature = b"\xFE\xED\xFA\xCE"
-    signature = b"\xFE\xED\xFA\xCF"
-
-    format = MacosAlias
-    name = "macOS Alias"
-    media_type = "application/x-apple-alias"
-    extension = "alias"
-    kind = Metadata
-    signature = b"book\0\0\0\0mark\0\0\0\0"
-
-    format = Magicavoxel
-    name = "MagicaVoxel"
-    short_name = "VOX"
-    media_type = "model/x-vox"
-    extension = "vox"
-    kind = Model
-    signature = b"VOX "
-
-    format = MagickImageFileFormat
-    name = "Magick Image File Format"
-    short_name = "MIFF"
-    media_type = "image/x-miff"
-    extension = "miff"
-    kind = Image
-    signature = b"id=ImageMagick"
-
-    format = MapinfoInterchangeFormat
-    name = "MapInfo Interchange Format"
-    short_name = "MIF"
-    media_type = "application/x-mapinfo-mif"
-    extension = "mif"
-    kind = Geospatial
-    signature = b"Version ", b"Charset" offset = 12
-    signature = b"Version ", b"Charset" offset = 13
-    signature = b"Version ", b"Charset" offset = 14
-    signature = b"Version ", b"Charset" offset = 15
-    signature = b"Version ", b"Charset" offset = 16
-
-    format = MapinfoTable
-    name = "MapInfo Table"
-    short_name = "TAB"
-    media_type = "application/x-mapinfo-tab"
-    extension = "tab"
-    kind = Geospatial
-    signature = b"!TABLE\r\n"
-    signature = b"!TABLE\n"
-    signature = b"!Table\r\n"
-    signature = b"!Table\n"
-    signature = b"!table\r\n"
-    signature = b"!table\n"
-
-    format = MaterialExchangeFormat
-    name = "Material Exchange Format"
-    short_name = "MXF"
-    media_type = "application/mxf"
-    extension = "mxf"
-    kind = Video
-    signature = b"\x06\x0E\x2B\x34\x02\x05\x01\x01\x0D\x01\x02\x01\x01\x02"
-
-    format = MathematicalMarkupLanguage
-    name = "Mathematical Markup Language"
-    short_name = "MathML"
-    media_type = "application/mathml+xml"
-    extension = "mml"
-    kind = Formula
-
-    format = MatlabMatFile
-    name = "MATLAB MAT-File"
-    short_name = "MAT"
-    media_type = "application/x-matlab-data"
-    extension = "mat"
-    kind = Other
-    signature = b"MATLAB 5.0 MAT-file", b"\x00\x01\x49\x4D" offset = 124
-    signature = b"MATLAB 5.0 MAT-file", b"\x01\x00\x4D\x49" offset = 124
-    signature = b"MATLAB 7.3 MAT-file", b"\x00\x02\x49\x4D" offset = 124
-
-    format = Matroska3dVideo
-    name = "Matroska 3D Video"
-    short_name = "MK3D"
-    media_type = "video/matroska-3d"
-    extension = "mk3d"
-    kind = Video
-
-    format = MatroskaAudio
-    name = "Matroska Audio"
-    short_name = "MKA"
-    media_type = "audio/matroska"
-    extension = "mka"
-    kind = Audio
-
-    format = MatroskaSubtitles
-    name = "Matroska Subtitles"
-    short_name = "MKS"
-    media_type = "application/x-matroska"
-    extension = "mks"
-    kind = Subtitle
-
-    format = MatroskaVideo
-    name = "Matroska Video"
-    short_name = "MKV"
-    media_type = "video/matroska"
-    extension = "mkv"
-    kind = Video
-
-    format = MayaAscii
-    name = "Maya ASCII"
-    short_name = "MA"
-    media_type = "application/x-maya-ascii"
-    extension = "ma"
-    kind = Model
-    signature = b"//Maya ASCII"
-
-    format = MayaBinary
-    name = "Maya Binary"
-    short_name = "MB"
-    media_type = "application/x-maya-binary"
-    extension = "mb"
-    kind = Model
-    signature = b"FOR4", b"MAYA" offset = 8
-    signature = b"FOR4", b"Maya" offset = 8
-    signature = b"FOR8", b"MAYA" offset = 16
-    signature = b"FOR8", b"Maya" offset = 16
-
-    format = Mbtiles
-    name = "MBTiles"
-    media_type = "application/x-mbtiles"
-    extension = "mbtiles"
-    kind = Geospatial
-    signature = b"SQLite format 3\0", b"MPBX" offset = 68
-
-    format = Md5Mesh
-    name = "MD5 Mesh"
-    media_type = "model/x-md5mesh"
-    extension = "md5mesh"
-    kind = Model
-
-    format = MegaDriveRom
-    name = "Mega Drive ROM"
-    short_name = "MD"
-    media_type = "application/x-genesis-rom"
-    extension = "md"
-    kind = Rom
-    signature = b"SEGA MEGA DRIVE" offset = 256
-    signature = b"SEGA MEGA DRIVE" offset = 257
-    signature = b"SEGA GENESIS" offset = 256
-    signature = b"SEGA GENESIS" offset = 257
-
-    format = MetaInformationEncapsulation
-    name = "Meta Information Encapsulation"
-    short_name = "MIE"
-    media_type = "application/x-mie"
-    extension = "mie"
-    kind = Metadata
-    signature = b"\x7E\x10\x04", b"0MIE" offset = 4
-    signature = b"\x7E\x18\x04", b"0MIE" offset = 4
-
-    format = MicrosoftAccess2007Database
-    name = "Microsoft Access 2007 Database"
-    short_name = "ACCDB"
-    media_type = "application/x-msaccess"
-    extension = "accdb"
-    kind = Database
-    signature = b"Standard ACE DB" offset = 4
-
-    format = MicrosoftAccessDatabase
-    name = "Microsoft Access Database"
-    short_name = "MDB"
-    media_type = "application/x-msaccess"
-    extension = "mdb"
-    kind = Database
-    signature = b"Standard Jet DB" offset = 4
-
-    format = MicrosoftCompiledHtmlHelp
-    name = "Microsoft Compiled HTML Help"
-    short_name = "CHM"
-    media_type = "application/vnd.ms-htmlhelp"
-    extension = "chm"
-    kind = Document
-    signature = b"ITSF"
-
-    format = MicrosoftDigitalVideoRecording
-    name = "Microsoft Digital Video Recording"
-    short_name = "DVR-MS"
-    media_type = "video/x-ms-dvr"
-    extension = "dvr-ms"
-    kind = Video
-
-    format = MicrosoftDirectdrawSurface
-    name = "Microsoft DirectDraw Surface"
-    short_name = "DDS"
-    media_type = "image/vnd.ms-dds"
-    extension = "dds"
-    kind = Image
-    signature = b"DDS "
-
-    format = MicrosoftExcelBinaryWorkbook
-    name = "Microsoft Excel Binary Workbook"
-    short_name = "XLSB"
-    media_type = "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
-    extension = "xlsb"
-    kind = Spreadsheet
-
-    format = MicrosoftExcelSpreadsheet
-    name = "Microsoft Excel Spreadsheet"
-    short_name = "XLS"
-    media_type = "application/vnd.ms-excel"
-    extension = "xls"
-    kind = Spreadsheet
-    signature = b"\x09\x00\x04\x00", b"\x10\x00" offset = 6
-    signature = b"\x09\x02\x06\x00", b"\x10\x00" offset = 6
-    signature = b"\x09\x04\x06\x00", b"\x10\x00" offset = 6
-
-    format = MicrosoftPaint
-    name = "Microsoft Paint"
-    short_name = "MSP"
-    media_type = "image/x-msp"
-    extension = "msp"
-    kind = Image
-    signature = b"DanM", b"\x00\x00\x00\x00\x00\x00" offset = 26
-    signature = b"LinS", b"\x00\x00\x00\x00\x00\x00" offset = 26
-
-    format = MicrosoftPowerpointPresentation
-    name = "Microsoft PowerPoint Presentation"
-    short_name = "PPT"
-    media_type = "application/vnd.ms-powerpoint"
-    extension = "ppt"
-    kind = Presentation
-
-    format = MicrosoftProjectPlan
-    name = "Microsoft Project Plan"
-    short_name = "MPP"
-    media_type = "application/vnd.ms-project"
-    extension = "mpp"
-    kind = Other
-
-    format = MicrosoftPublisherDocument
-    name = "Microsoft Publisher Document"
-    short_name = "PUB"
-    media_type = "application/vnd.ms-publisher"
-    extension = "pub"
-    kind = Document
-
-    format = MicrosoftReader
-    name = "Microsoft Reader"
-    short_name = "LIT"
-    media_type = "application/x-ms-reader"
-    extension = "lit"
-    kind = Ebook
-    signature = b"ITOLITLS\x01\0\0\0(\0\0\0", b"\xC1\x07\x90\x0A\x76\x40\xD3\x11\x87\x89\x00\x00\xF8\x10\x57\x54" offset = 24
-
-    format = MicrosoftVirtualHardDisk
-    name = "Microsoft Virtual Hard Disk"
-    short_name = "VHD"
-    media_type = "application/x-virtualbox-vhd"
-    extension = "vhd"
-    kind = Disk
-    signature = b"conectix"
-
-    format = MicrosoftVirtualHardDisk2
-    name = "Microsoft Virtual Hard Disk 2"
-    short_name = "VHDX"
-    media_type = "application/x-virtualbox-vhdx"
-    extension = "vhdx"
-    kind = Disk
-    signature = b"vhdxfile"
-
-    format = MicrosoftVisio2013Drawing
-    name = "Microsoft Visio 2013 Drawing"
-    short_name = "VSDX"
-    media_type = "application/vnd.ms-visio.drawing.main+xml"
-    extension = "vsdx"
-    kind = Diagram
-
-    format = MicrosoftVisioDrawing
-    name = "Microsoft Visio Drawing"
-    short_name = "VSD"
-    media_type = "application/vnd.visio"
-    extension = "vsd"
-    kind = Diagram
-    signature = b"Visio (TM) Drawing\r\n"
-
-    format = MicrosoftVisualStudioExtension
-    name = "Microsoft Visual Studio Extension"
-    short_name = "VSIX"
-    media_type = "application/vsix"
-    extension = "vsix"
-    kind = Package
-
-    format = MicrosoftVisualStudioSolution
-    name = "Microsoft Visual Studio Solution"
-    short_name = "SLN"
-    media_type = "text/x-sln"
-    extension = "sln"
-    kind = Other
-    signature = b"\xEF\xBB\xBF\r\nMicrosoft Visual Studio Solution File, Format Version "
-    signature = b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version "
-    signature = b"Microsoft Visual Studio Solution File, Format Version "
-
-    format = MicrosoftWordDocument
-    name = "Microsoft Word Document"
-    short_name = "DOC"
-    media_type = "application/msword"
-    extension = "doc"
-    kind = Document
-    signature = b"\x9B\xA5\x21\x00"
-    signature = b"\xDB\xA5\x2D\x00"
-
-    format = MicrosoftWorks6Spreadsheet
-    name = "Microsoft Works 6 Spreadsheet"
-    short_name = "XLR"
-    media_type = "application/vnd.ms-works"
-    extension = "xlr"
-    kind = Spreadsheet
-
-    format = MicrosoftWorksDatabase
-    name = "Microsoft Works Database"
-    short_name = "WDB"
-    media_type = "application/vnd.ms-works"
-    extension = "wdb"
-    kind = Database
-    signature = b"\x20\x54\x02\x00\x00\x00\x05\x54\x02\x00"
-    signature = b"\xFF\x54\x02\x00\x00\x00\x05\x54\x02\x00"
-
-    format = MicrosoftWorksSpreadsheet
-    name = "Microsoft Works Spreadsheet"
-    short_name = "WKS"
-    media_type = "application/vnd.ms-works"
-    extension = "wks"
-    kind = Spreadsheet
-    signature = b"\x00\x00\x02\x00\x04\x04\x05\x54\x02\x00"
-    signature = b"\xFF\x00\x02\x00\x04\x04\x05\x54\x02\x00"
-
-    format = MicrosoftWorksWordProcessor
-    name = "Microsoft Works Word Processor"
-    short_name = "WPS"
-    media_type = "application/vnd.ms-works"
-    extension = "wps"
-    kind = Document
-    signature = b"\x01\xFE", b"\x01\x00" offset = 112
-
-    format = MicrosoftWrite
-    name = "Microsoft Write"
-    short_name = "WRI"
-    media_type = "application/x-mswrite"
-    extension = "wri"
-    kind = Document
-    signature = b"\x31\xBE\x00\x00\x00\xAB"
-    signature = b"\x32\xBE\x00\x00\x00\xAB"
-
-    format = MicrostationDesign
-    name = "MicroStation Design"
-    short_name = "DGN"
-    media_type = "image/vnd.dgn"
-    extension = "dgn"
-    kind = Model
-    signature = b"\x08\x09\xFE\x02"
-    signature = b"\xC8\x09\xFE\x02"
-
-    format = Milkshape3d
-    name = "MilkShape 3D"
-    short_name = "MS3D"
-    media_type = "model/x-ms3d"
-    extension = "ms3d"
-    kind = Model
-    signature = b"MS3D000000"
-
-    format = MinoltaRaw
-    name = "Minolta RAW"
-    short_name = "MRW"
-    media_type = "image/x-minolta-mrw"
-    extension = "mrw"
-    kind = Image
-    signature = b"\0MRM"
-
-    format = Mobipocket
-    name = "Mobipocket"
-    short_name = "MOBI"
-    media_type = "application/x-mobipocket-ebook"
-    extension = "mobi"
-    kind = Ebook
-    signature = b"BOOKMOBI" offset = 60
-
-    format = Model3dAscii
-    name = "Model 3D ASCII"
-    short_name = "A3D"
-    media_type = "text/x-3d-model"
-    extension = "a3d"
-    kind = Model
-    signature = b"3dmodel"
-
-    format = Model3dBinary
-    name = "Model 3D Binary"
-    short_name = "M3D"
-    media_type = "model/x-3d-model"
-    extension = "m3d"
-    kind = Model
-    signature = b"3DMO"
-
-    format = ModoScene
-    name = "Modo Scene"
-    short_name = "LXO"
-    media_type = "model/x-lxo"
-    extension = "lxo"
-    kind = Model
-    signature = b"FORM", b"LXOB" offset = 8
-
-    format = Moflex
-    name = "Moflex"
-    media_type = "video/x-moflex"
-    extension = "moflex"
-    kind = Video
-
-    format = MonkeysAudio
-    name = "Monkey's Audio"
-    short_name = "APE"
-    media_type = "audio/x-ape"
-    extension = "ape"
-    kind = Audio
-    signature = b"MAC ", b"\x00" offset = 11
-    signature = b"MACF", b"\x00" offset = 11
-
-    format = MotionJpeg2000
-    name = "Motion JPEG 2000"
-    short_name = "MJ2"
-    media_type = "video/mj2"
-    extension = "mj2"
-    kind = Video
-    signature = b"ftypmjp2" offset = 16
-
-    format = MozillaArchive
-    name = "Mozilla ARchive"
-    short_name = "MAR"
-    media_type = "application/x-mozilla-archive"
-    extension = "mar"
-    kind = Package
-    signature = b"MAR1"
-
-    format = Mp3Url
-    name = "MP3 URL"
-    short_name = "M3U"
-    media_type = "audio/x-mpegurl"
-    extension = "m3u"
-    kind = Playlist
-    signature = b"\xEF\xBB\xBF#EXTM3U"
-    signature = b"#EXTM3U"
-
-    format = Mpeg12AudioLayer2
-    name = "MPEG-1/2 Audio Layer II"
-    short_name = "MP2"
-    media_type = "audio/mpeg"
-    extension = "mp2"
-    kind = Audio
-    signature = b"\xFF\xF4"
-    signature = b"\xFF\xF5"
-    signature = b"\xFF\xFC"
-    signature = b"\xFF\xFD"
-
-    format = Mpeg12AudioLayer3
-    name = "MPEG-1/2 Audio Layer III"
-    short_name = "MP3"
-    media_type = "audio/mpeg"
-    extension = "mp3"
-    kind = Audio
-    signature = b"\xFF\xE2"
-    signature = b"\xFF\xE3"
-    signature = b"\xFF\xF2"
-    signature = b"\xFF\xF3"
-    signature = b"\xFF\xFA"
-    signature = b"\xFF\xFB"
-
-    format = Mpeg12Video
-    name = "MPEG-1/2 Video"
-    short_name = "MPG"
-    media_type = "video/mpeg"
-    extension = "mpg"
-    kind = Video
-    signature = b"\x00\x00\x01\xB3"
-    signature = b"\x00\x00\x01\xBA"
-
-    format = Mpeg2TransportStream
-    name = "MPEG-2 Transport Stream"
-    short_name = "TS"
-    media_type = "video/mp2t"
-    extension = "ts"
-    kind = Video
-    signature = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
-    signature = b"\x47", b"\x47" offset = 204, b"\x47" offset = 408
-
-    format = Mpeg4Part14
-    name = "MPEG-4 Part 14"
-    short_name = "MP4"
-    media_type = "application/mp4"
-    extension = "mp4"
-    kind = Other
-    signature = b"ftypARRI" offset = 4
-    signature = b"ftypFACE" offset = 4
-    signature = b"ftypMSNV" offset = 4
-    signature = b"ftypNDAS" offset = 4
-    signature = b"ftypNDSC" offset = 4
-    signature = b"ftypNDSH" offset = 4
-    signature = b"ftypNDSM" offset = 4
-    signature = b"ftypNDSP" offset = 4
-    signature = b"ftypNDSS" offset = 4
-    signature = b"ftypNDXC" offset = 4
-    signature = b"ftypNDXH" offset = 4
-    signature = b"ftypNDXM" offset = 4
-    signature = b"ftypNDXP" offset = 4
-    signature = b"ftypNDXS" offset = 4
-    signature = b"ftypXAVC" offset = 4
-    signature = b"ftypav01" offset = 4
-    signature = b"ftypavc1" offset = 4
-    signature = b"ftypcaqv" offset = 4
-    signature = b"ftypccff" offset = 4
-    signature = b"ftypcmf2" offset = 4
-    signature = b"ftypcmfc" offset = 4
-    signature = b"ftypdash" offset = 4
-    signature = b"ftypdby1" offset = 4
-    signature = b"ftypisml" offset = 4
-    signature = b"ftypiso2" offset = 4
-    signature = b"ftypiso3" offset = 4
-    signature = b"ftypiso4" offset = 4
-    signature = b"ftypiso5" offset = 4
-    signature = b"ftypiso6" offset = 4
-    signature = b"ftypiso7" offset = 4
-    signature = b"ftypiso8" offset = 4
-    signature = b"ftypiso9" offset = 4
-    signature = b"ftypisoa" offset = 4
-    signature = b"ftypisob" offset = 4
-    signature = b"ftypisoc" offset = 4
-    signature = b"ftypisod" offset = 4
-    signature = b"ftypisom" offset = 4
-    signature = b"ftypmmp4" offset = 4
-    signature = b"ftypmobi" offset = 4
-    signature = b"ftypmp21" offset = 4
-    signature = b"ftypmp41" offset = 4
-    signature = b"ftypmp42" offset = 4
-    signature = b"ftypmp4v" offset = 4
-    signature = b"ftypmp71" offset = 4
-    signature = b"ftypmsdh" offset = 4
-    signature = b"ftypmsix" offset = 4
-    signature = b"ftypnvr1" offset = 4
-    signature = b"ftyppiff" offset = 4
-
-    format = Mpeg4Part14Audio
-    name = "MPEG-4 Part 14 Audio"
-    short_name = "MP4"
-    media_type = "audio/mp4"
-    extension = "mp4"
-    kind = Audio
-
-    format = Mpeg4Part14Subtitles
-    name = "MPEG-4 Part 14 Subtitles"
-    short_name = "MP4"
-    media_type = "application/mp4"
-    extension = "mp4"
-    kind = Subtitle
-
-    format = Mpeg4Part14Video
-    name = "MPEG-4 Part 14 Video"
-    short_name = "MP4"
-    media_type = "video/mp4"
-    extension = "mp4"
-    kind = Video
-
-    format = MpegDashMediaPresentationDescription
-    name = "MPEG-DASH Media Presentation Description"
-    short_name = "MPD"
-    media_type = "application/dash+xml"
-    extension = "mpd"
-    kind = Playlist
-
-    format = MsDosBatch
-    name = "MS-DOS Batch"
-    short_name = "BAT"
-    media_type = "text/x-msdos-batch"
-    extension = "bat"
-    kind = Other
-    signature = b"@ECHO OFF"
-    signature = b"@Echo Off"
-    signature = b"@Echo off"
-    signature = b"@echo off"
-
-    format = MsDosExecutable
-    name = "MS-DOS Executable"
-    short_name = "EXE"
-    media_type = "application/x-dosexec"
-    extension = "exe"
-    kind = Executable
-    signature = b"MZ"
-    signature = b"ZM"
-
-    format = Mtv
-    name = "MTV"
-    media_type = "video/x-mtv"
-    extension = "mtv"
-    kind = Video
-    signature = b"AMV", b"MP3" offset = 43
-
-    format = MultiLayerArchive
-    name = "Multi Layer Archive"
-    short_name = "MLA"
-    media_type = "application/x-mla"
-    extension = "mla"
-    kind = Archive
-    signature = b"MLA\x01\x00\x00\x00"
-    signature = b"MLAFAAAA"
-
-    format = MultiPictureFormat
-    name = "Multi-Picture Format"
-    short_name = "MPO"
-    media_type = "image/x-mpo"
-    extension = "mpo"
-    kind = Image
-
-    format = MultipleImageNetworkGraphics
-    name = "Multiple-image Network Graphics"
-    short_name = "MNG"
-    media_type = "video/x-mng"
-    extension = "mng"
-    kind = Image
-    signature = b"\x8AMNG\r\n\x1A\n"
-
-    format = MultitrackerModule
-    name = "MultiTracker Module"
-    short_name = "MTM"
-    media_type = "audio/x-mtm"
-    extension = "mtm"
-    kind = Audio
-    signature = b"\x4D\x54\x4D\x10"
-
-    format = Musepack
-    name = "Musepack"
-    short_name = "MPC"
-    media_type = "audio/x-musepack"
-    extension = "mpc"
-    kind = Audio
-    signature = b"MPCK"
-    signature = b"MP+"
-
-    format = MusicalInstrumentDigitalInterface
-    name = "Musical Instrument Digital Interface"
-    short_name = "MIDI"
-    media_type = "audio/midi"
-    extension = "mid"
-    kind = Audio
-    signature = b"MThd"
-
-    format = Musicxml
-    name = "MusicXML"
-    media_type = "application/vnd.recordare.musicxml+xml"
-    extension = "musicxml"
-    kind = Other
-
-    format = MusicxmlZip
-    name = "MusicXML ZIP"
-    short_name = "MXL"
-    media_type = "application/vnd.recordare.musicxml"
-    extension = "mxl"
-    kind = Other
-
-    format = NationalImageryTransmissionFormat
-    name = "National Imagery Transmission Format"
-    short_name = "NITF"
-    media_type = "application/vnd.nitf"
-    extension = "ntf"
-    kind = Geospatial
-    signature = b"NITF0"
-    signature = b"NSIF0"
-
-    format = NeogeoPocketColorRom
-    name = "NEOGEO Pocket Color ROM"
-    short_name = "NGPC"
-    media_type = "application/x-neo-geo-pocket-color-rom"
-    extension = "ngc"
-    kind = Rom
-    signature = b" LICENSED BY SNK CORPORATION", b"\x10" offset = 35
-    signature = b"COPYRIGHT BY SNK CORPORATION", b"\x10" offset = 35
-
-    format = NeogeoPocketRom
-    name = "NEOGEO Pocket ROM"
-    short_name = "NGP"
-    media_type = "application/x-neo-geo-pocket-rom"
-    extension = "ngp"
-    kind = Rom
-    signature = b" LICENSED BY SNK CORPORATION"
-    signature = b"COPYRIGHT BY SNK CORPORATION"
-
-    format = NetworkCommonDataForm
-    name = "Network Common Data Form"
-    short_name = "netCDF"
-    media_type = "application/x-netcdf"
-    extension = "nc"
-    kind = Other
-    signature = b"CDF\x01"
-    signature = b"CDF\x02"
-    signature = b"CDF\x05"
-
-    format = NewExecutable
-    name = "New Executable"
-    short_name = "NE"
-    media_type = "application/x-ms-ne-executable"
-    extension = "exe"
-    kind = Executable
-
-    format = NikonElectronicFormat
-    name = "Nikon Electronic Format"
-    short_name = "NEF"
-    media_type = "image/x-nikon-nef"
-    extension = "nef"
-    kind = Image
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 10
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0E\x01\x02\x00\x0B\x00\x00\x00" offset = 82, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 94, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 166
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 82, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 154
-    signature = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 82, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
-    signature = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 94, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
-
-    format = Nintendo64Rom
-    name = "Nintendo 64 ROM"
-    short_name = "N64"
-    media_type = "application/x-n64-rom"
-    extension = "z64"
-    kind = Rom
-    signature = b"\x12\x40\x80\x37"
-    signature = b"\x37\x80\x40\x12"
-    signature = b"\x40\x12\x37\x80"
-    signature = b"\x80\x37\x12\x40"
-
-    format = NintendoDsRom
-    name = "Nintendo DS ROM"
-    short_name = "NDS"
-    media_type = "application/vnd.nintendo.nitro.rom"
-    extension = "nds"
-    kind = Rom
-    signature = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 192
-    signature = b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" offset = 192
-
-    format = NintendoEntertainmentSystemRom
-    name = "Nintendo Entertainment System ROM"
-    short_name = "NES"
-    media_type = "application/x-nes-rom"
-    extension = "nes"
-    kind = Rom
-    signature = b"NES\x1A"
-
-    format = NintendoRelocatableObject
-    name = "Nintendo Relocatable Object"
-    short_name = "NRO"
-    media_type = "application/x-nintendo-switch-nro"
-    extension = "nro"
-    kind = Executable
-    signature = b"NRO0" offset = 16
-
-    format = NintendoSharedObject
-    name = "Nintendo Shared Object"
-    short_name = "NSO"
-    media_type = "application/x-nintendo-switch-nso"
-    extension = "nso"
-    kind = Executable
-    signature = b"NSO0"
-
-    format = NintendoSubmissionPackage
-    name = "Nintendo Submission Package"
-    short_name = "NSP"
-    media_type = "application/x-nintendo-switch-nsp"
-    extension = "nsp"
-    kind = Package
-    signature = b"PFS0"
-
-    format = NintendoSwitchRom
-    name = "Nintendo Switch ROM"
-    short_name = "XCI"
-    media_type = "application/x-nintendo-switch-xci"
-    extension = "xci"
-    kind = Rom
-    signature = b"HEAD" offset = 256, b"\xE0" offset = 269
-    signature = b"HEAD" offset = 256, b"\xE1" offset = 269
-    signature = b"HEAD" offset = 256, b"\xE2" offset = 269
-    signature = b"HEAD" offset = 256, b"\xF0" offset = 269
-    signature = b"HEAD" offset = 256, b"\xF8" offset = 269
-    signature = b"HEAD" offset = 256, b"\xFA" offset = 269
-
-    format = NullsoftVideo
-    name = "Nullsoft Video"
-    short_name = "NSV"
-    media_type = "video/x-nsv"
-    extension = "nsv"
-    kind = Video
-    signature = b"NSVf"
-    signature = b"NSVs"
-
-    format = Nuppelvideo
-    name = "NuppelVideo"
-    short_name = "NUV"
-    media_type = "video/x-nuv"
-    extension = "nuv"
-    kind = Video
-    signature = b"MythTVVideo\0"
-    signature = b"NuppelVideo\0"
-
-    format = Nut
-    name = "NUT"
-    media_type = "video/x-nut"
-    extension = "nut"
-    kind = Video
-    signature = b"nut/multimedia container\0"
-
-    format = ObjectFileFormat
-    name = "Object File Format"
-    short_name = "OFF"
-    media_type = "model/x-off"
-    extension = "off"
-    kind = Model
-
-    format = OctamedModule
-    name = "OctaMED Module"
-    short_name = "MED"
-    media_type = "audio/x-med"
-    extension = "med"
-    kind = Audio
-    signature = b"MED\x02"
-    signature = b"MED\x03"
-    signature = b"MED\x04"
-    signature = b"MMD0\0"
-    signature = b"MMD1\0"
-    signature = b"MMD2\0"
-    signature = b"MMD3\0"
-
-    format = OfficeOpenXmlDocument
-    name = "Office Open XML Document"
-    short_name = "DOCX"
-    media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    extension = "docx"
-    kind = Document
-
-    format = OfficeOpenXmlPresentation
-    name = "Office Open XML Presentation"
-    short_name = "PPTX"
-    media_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    extension = "pptx"
-    kind = Presentation
-
-    format = OfficeOpenXmlSpreadsheet
-    name = "Office Open XML Spreadsheet"
-    short_name = "XLSX"
-    media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    extension = "xlsx"
-    kind = Spreadsheet
-
-    format = OggFlac
-    name = "Ogg FLAC"
-    short_name = "OGA"
-    media_type = "audio/ogg"
-    extension = "oga"
-    kind = Audio
-    signature = b"OggS", b"\x7FFLAC" offset = 28
-
-    format = OggMedia
-    name = "Ogg Media"
-    short_name = "OGM"
-    media_type = "video/ogg"
-    extension = "ogm"
-    kind = Video
-    signature = b"OggS", b"\x01video" offset = 28
-
-    format = OggMultiplexProfile
-    name = "Ogg Multiplex Profile"
-    short_name = "OGX"
-    media_type = "application/ogg"
-    extension = "ogx"
-    kind = Other
-    signature = b"OggS"
-
-    format = OggOpus
-    name = "Ogg Opus"
-    short_name = "Opus"
-    media_type = "audio/ogg"
-    extension = "opus"
-    kind = Audio
-    signature = b"OggS", b"OpusHead" offset = 28
-
-    format = OggSpeex
-    name = "Ogg Speex"
-    short_name = "Speex"
-    media_type = "audio/ogg"
-    extension = "spx"
-    kind = Audio
-    signature = b"OggS", b"Speex  " offset = 28
-
-    format = OggTheora
-    name = "Ogg Theora"
-    short_name = "Theora"
-    media_type = "video/ogg"
-    extension = "ogv"
-    kind = Video
-    signature = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 120
-    signature = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 136
-    signature = b"OggS", b"\x80theora" offset = 28
-
-    format = OggVorbis
-    name = "Ogg Vorbis"
-    short_name = "Vorbis"
-    media_type = "audio/ogg"
-    extension = "ogg"
-    kind = Audio
-    signature = b"OggS", b"\x01vorbis" offset = 28
-
-    format = OktalyzerModule
-    name = "Oktalyzer Module"
-    short_name = "OKT"
-    media_type = "audio/x-okt"
-    extension = "okt"
-    kind = Audio
-    signature = b"OKTASONG"
-
-    format = OlympusRawFormat
-    name = "Olympus RAW Format"
-    short_name = "ORF"
-    media_type = "image/x-olympus-orf"
-    extension = "orf"
-    kind = Image
-    signature = b"\x49\x49\x52\x4F"
-    signature = b"\x49\x49\x52\x53"
-    signature = b"\x4D\x4D\x4F\x52"
-
-    format = OpenWordProcessorMarkupLanguage
-    name = "Open Word-Processor Markup Language"
-    short_name = "HWPX"
-    media_type = "application/hwp+zip"
-    extension = "hwpx"
-    kind = Document
-
-    format = OpenXmlPaperSpecification
-    name = "Open XML Paper Specification"
-    short_name = "OpenXPS"
-    media_type = "application/oxps"
-    extension = "oxps"
-    kind = Document
-
-    format = OpendocumentDatabase
-    name = "OpenDocument Database"
-    short_name = "ODB"
-    media_type = "application/vnd.oasis.opendocument.base"
-    extension = "odb"
-    kind = Database
-
-    format = OpendocumentFormula
-    name = "OpenDocument Formula"
-    short_name = "ODF"
-    media_type = "application/vnd.oasis.opendocument.formula"
-    extension = "odf"
-    kind = Formula
-
-    format = OpendocumentFormulaTemplate
-    name = "OpenDocument Formula Template"
-    short_name = "OTF"
-    media_type = "application/vnd.oasis.opendocument.formula-template"
-    extension = "otf"
-    kind = Formula
-
-    format = OpendocumentGlobalText
-    name = "OpenDocument Global Text"
-    short_name = "ODM"
-    media_type = "application/vnd.oasis.opendocument.text-master"
-    extension = "odm"
-    kind = Document
-
-    format = OpendocumentGlobalTextTemplate
-    name = "OpenDocument Global Text Template"
-    short_name = "OTM"
-    media_type = "application/vnd.oasis.opendocument.text-master-template"
-    extension = "otm"
-    kind = Document
-
-    format = OpendocumentGraphics
-    name = "OpenDocument Graphics"
-    short_name = "ODG"
-    media_type = "application/vnd.oasis.opendocument.graphics"
-    extension = "odg"
-    kind = Image
-
-    format = OpendocumentGraphicsFlatXml
-    name = "OpenDocument Graphics Flat XML"
-    short_name = "FODG"
-    media_type = "application/vnd.oasis.opendocument.graphics-flat-xml"
-    extension = "fodg"
-    kind = Image
-
-    format = OpendocumentGraphicsTemplate
-    name = "OpenDocument Graphics Template"
-    short_name = "OTG"
-    media_type = "application/vnd.oasis.opendocument.graphics-template"
-    extension = "otg"
-    kind = Image
-
-    format = OpendocumentPresentation
-    name = "OpenDocument Presentation"
-    short_name = "ODP"
-    media_type = "application/vnd.oasis.opendocument.presentation"
-    extension = "odp"
-    kind = Presentation
-
-    format = OpendocumentPresentationFlatXml
-    name = "OpenDocument Presentation Flat XML"
-    short_name = "FODP"
-    media_type = "application/vnd.oasis.opendocument.presentation-flat-xml"
-    extension = "fodp"
-    kind = Presentation
-
-    format = OpendocumentPresentationTemplate
-    name = "OpenDocument Presentation Template"
-    short_name = "OTP"
-    media_type = "application/vnd.oasis.opendocument.presentation-template"
-    extension = "otp"
-    kind = Presentation
-
-    format = OpendocumentSpreadsheet
-    name = "OpenDocument Spreadsheet"
-    short_name = "ODS"
-    media_type = "application/vnd.oasis.opendocument.spreadsheet"
-    extension = "ods"
-    kind = Spreadsheet
-
-    format = OpendocumentSpreadsheetFlatXml
-    name = "OpenDocument Spreadsheet Flat XML"
-    short_name = "FODS"
-    media_type = "application/vnd.oasis.opendocument.spreadsheet-flat-xml"
-    extension = "fods"
-    kind = Spreadsheet
-
-    format = OpendocumentSpreadsheetTemplate
-    name = "OpenDocument Spreadsheet Template"
-    short_name = "OTS"
-    media_type = "application/vnd.oasis.opendocument.spreadsheet-template"
-    extension = "ots"
-    kind = Spreadsheet
-
-    format = OpendocumentText
-    name = "OpenDocument Text"
-    short_name = "ODT"
-    media_type = "application/vnd.oasis.opendocument.text"
-    extension = "odt"
-    kind = Document
-
-    format = OpendocumentTextFlatXml
-    name = "OpenDocument Text Flat XML"
-    short_name = "FODT"
-    media_type = "application/vnd.oasis.opendocument.text-flat-xml"
-    extension = "fodt"
-    kind = Document
-
-    format = OpendocumentTextTemplate
-    name = "OpenDocument Text Template"
-    short_name = "OTT"
-    media_type = "application/vnd.oasis.opendocument.text-template"
-    extension = "ott"
-    kind = Document
-
-    format = Openexr
-    name = "OpenEXR"
-    short_name = "EXR"
-    media_type = "image/x-exr"
-    extension = "exr"
-    kind = Image
-    signature = b"\x76\x2F\x31\x01"
-
-    format = OpenmgAudio
-    name = "OpenMG Audio"
-    short_name = "OMA"
-    media_type = "audio/x-oma"
-    extension = "oma"
-    kind = Audio
-    signature = b"EA3\x01\0"
-    signature = b"ea3\x03"
-
-    format = Opennurbs
-    name = "openNURBS"
-    short_name = "3DM"
-    media_type = "model/x-3dm"
-    extension = "3dm"
-    kind = Model
-    signature = b"3D Geometry File Format"
-
-    format = OpenofficeOrgXmlDrawing
-    name = "OpenOffice.org XML Drawing"
-    short_name = "SXD"
-    media_type = "application/vnd.sun.xml.draw"
-    extension = "sxd"
-    kind = Image
-
-    format = OpenofficeOrgXmlDrawingTemplate
-    name = "OpenOffice.org XML Drawing Template"
-    short_name = "STD"
-    media_type = "application/vnd.sun.xml.draw.template"
-    extension = "std"
-    kind = Image
-
-    format = OpenofficeOrgXmlFormula
-    name = "OpenOffice.org XML Formula"
-    short_name = "SXM"
-    media_type = "application/vnd.sun.xml.math"
-    extension = "sxm"
-    kind = Formula
-
-    format = OpenofficeOrgXmlMasterDocument
-    name = "OpenOffice.org XML Master Document"
-    short_name = "SXG"
-    media_type = "application/vnd.sun.xml.writer.global"
-    extension = "sxg"
-    kind = Document
-
-    format = OpenofficeOrgXmlPresentation
-    name = "OpenOffice.org XML Presentation"
-    short_name = "SXI"
-    media_type = "application/vnd.sun.xml.impress"
-    extension = "sxi"
-    kind = Presentation
-
-    format = OpenofficeOrgXmlPresentationTemplate
-    name = "OpenOffice.org XML Presentation Template"
-    short_name = "STI"
-    media_type = "application/vnd.sun.xml.impress.template"
-    extension = "sti"
-    kind = Presentation
-
-    format = OpenofficeOrgXmlSpreadsheet
-    name = "OpenOffice.org XML Spreadsheet"
-    short_name = "SXC"
-    media_type = "application/vnd.sun.xml.calc"
-    extension = "sxc"
-    kind = Spreadsheet
-
-    format = OpenofficeOrgXmlSpreadsheetTemplate
-    name = "OpenOffice.org XML Spreadsheet Template"
-    short_name = "STC"
-    media_type = "application/vnd.sun.xml.calc.template"
-    extension = "stc"
-    kind = Spreadsheet
-
-    format = OpenofficeOrgXmlTextDocument
-    name = "OpenOffice.org XML Text Document"
-    short_name = "SXW"
-    media_type = "application/vnd.sun.xml.writer"
-    extension = "sxw"
-    kind = Document
-
-    format = OpenofficeOrgXmlTextDocumentTemplate
-    name = "OpenOffice.org XML Text Document Template"
-    short_name = "STW"
-    media_type = "application/vnd.sun.xml.writer.template"
-    extension = "stw"
-    kind = Document
-
-    format = Openraster
-    name = "OpenRaster"
-    short_name = "ORA"
-    media_type = "image/openraster"
-    extension = "ora"
-    kind = Image
-
-    format = OpenstreetmapProtocolbufferBinaryFormat
-    name = "OpenStreetMap Protocolbuffer Binary Format"
-    short_name = "PBF"
-    media_type = "application/x-osm-pbf"
-    extension = "pbf"
-    kind = Geospatial
-    signature = b"\n\tOSMHeader" offset = 4
-
-    format = OpenstreetmapXml
-    name = "OpenStreetMap XML"
-    short_name = "OSM"
-    media_type = "application/vnd.openstreetmap.data+xml"
-    extension = "osm"
-    kind = Geospatial
-
-    format = Opentype
-    name = "OpenType"
-    short_name = "OTF"
-    media_type = "font/otf"
-    extension = "otf"
-    kind = Font
-    signature = b"OTTO\0"
-
-    format = OptimizedDalvikExecutable
-    name = "Optimized Dalvik Executable"
-    short_name = "ODEX"
-    media_type = "application/x-odex"
-    extension = "odex"
-    kind = Executable
-    signature = b"dey\n"
-
-    format = PaintshopProImage
-    name = "PaintShop Pro Image"
-    short_name = "PSP"
-    media_type = "image/x-paintshoppro"
-    extension = "pspimage"
-    kind = Image
-    signature = b"Paint Shop Pro Image File\n\x1A"
-
-    format = PanasonicRaw
-    name = "Panasonic RAW"
-    short_name = "RW2"
-    media_type = "image/x-panasonic-rw2"
-    extension = "rw2"
-    kind = Image
-    signature = b"\x49\x49\x55\x00\x18\x00\x00\x00\x88\xE7\x74\xD8"
-    signature = b"\x49\x49\x55\x00\x08\x00\x00\x00"
-
-    format = PcapCapture
-    name = "PCAP Capture"
-    short_name = "pcap"
-    media_type = "application/vnd.tcpdump.pcap"
-    extension = "pcap"
-    kind = Other
-    signature = b"\x4D\x3C\xB2\xA1"
-    signature = b"\xA1\xB2\x3C\x4D"
-    signature = b"\xA1\xB2\xC3\xD4"
-    signature = b"\xD4\xC3\xB2\xA1"
-
-    format = PcapNowGenericCapture
-    name = "PCAP Now Generic Capture"
-    short_name = "pcapng"
-    media_type = "application/x-pcapng"
-    extension = "pcapng"
-    kind = Other
-    signature = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
-    signature = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
-
-    format = PemCertificate
-    name = "PEM Certificate"
-    short_name = "PEM"
-    media_type = "application/pem-certificate-chain"
-    extension = "crt"
-    kind = Other
-    signature = b"-----BEGIN CERTIFICATE-----"
-
-    format = PemCertificateSigningRequest
-    name = "PEM Certificate Signing Request"
-    short_name = "CSR"
-    media_type = "application/x-pem-file"
-    extension = "csr"
-    kind = Other
-    signature = b"-----BEGIN NEW CERTIFICATE REQUEST-----"
-    signature = b"-----BEGIN CERTIFICATE REQUEST-----"
-
-    format = PemPrivateKey
-    name = "PEM Private Key"
-    short_name = "PEM"
-    media_type = "application/x-pem-file"
-    extension = "key"
-    kind = Other
-    signature = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
-    signature = b"-----BEGIN OPENSSH PRIVATE KEY-----"
-    signature = b"-----BEGIN ECDSA PRIVATE KEY-----"
-    signature = b"-----BEGIN DSA PRIVATE KEY-----"
-    signature = b"-----BEGIN RSA PRIVATE KEY-----"
-    signature = b"-----BEGIN EC PRIVATE KEY-----"
-    signature = b"-----BEGIN PRIVATE KEY-----"
-
-    format = PemPublicKey
-    name = "PEM Public Key"
-    short_name = "PEM"
-    media_type = "application/x-pem-file"
-    extension = "pub"
-    kind = Other
-    signature = b"-----BEGIN ECDSA PUBLIC KEY-----"
-    signature = b"-----BEGIN DSA PUBLIC KEY-----"
-    signature = b"-----BEGIN RSA PUBLIC KEY-----"
-    signature = b"-----BEGIN EC PUBLIC KEY-----"
-    signature = b"-----BEGIN PUBLIC KEY-----"
-
-    format = PentaxElectronicFile
-    name = "Pentax Electronic File"
-    short_name = "PEF"
-    media_type = "image/x-pentax-pef"
-    extension = "pef"
-    kind = Image
-
-    format = PerlScript
-    name = "Perl Script"
-    media_type = "text/x-perl"
-    extension = "pl"
-    kind = Other
-    signature = b"#!/usr/bin/env perl"
-    signature = b"#!/usr/bin/perl"
-
-    format = PersonalStorageTable
-    name = "Personal Storage Table"
-    short_name = "PST"
-    media_type = "application/vnd.ms-outlook"
-    extension = "pst"
-    kind = Other
-    signature = b"!BDN"
-
-    format = PgpMessage
-    name = "PGP Message"
-    short_name = "PGP"
-    media_type = "application/pgp-encrypted"
-    extension = "asc"
-    kind = Other
-    signature = b"-----BEGIN PGP MESSAGE-----"
-
-    format = PgpPrivateKeyBlock
-    name = "PGP Private Key Block"
-    short_name = "PGP"
-    media_type = "application/pgp-keys"
-    extension = "asc"
-    kind = Other
-    signature = b"-----BEGIN PGP PRIVATE KEY BLOCK-----"
-
-    format = PgpPublicKeyBlock
-    name = "PGP Public Key Block"
-    short_name = "PGP"
-    media_type = "application/pgp-keys"
-    extension = "asc"
-    kind = Other
-    signature = b"-----BEGIN PGP PUBLIC KEY BLOCK-----"
-
-    format = PgpSignature
-    name = "PGP Signature"
-    short_name = "PGP"
-    media_type = "application/pgp-signature"
-    extension = "asc"
-    kind = Other
-    signature = b"-----BEGIN PGP SIGNATURE-----"
-
-    format = PgpSignedMessage
-    name = "PGP Signed Message"
-    short_name = "PGP"
-    media_type = "application/pgp"
-    extension = "asc"
-    kind = Other
-    signature = b"-----BEGIN PGP SIGNED MESSAGE-----"
-
-    format = PhantomCine
-    name = "Phantom Cine"
-    short_name = "Cine"
-    media_type = "video/x-cine"
-    extension = "cine"
-    kind = Video
-    signature = b"\x43\x49\x2C\x00", b"\x00" offset = 5, b"\x00" offset = 7, b"\x2C\x00\x00\x00" offset = 24
-
-    format = PictureExchange
-    name = "Picture Exchange"
-    short_name = "PCX"
-    media_type = "image/vnd.zbrush.pcx"
-    extension = "pcx"
-    kind = Image
-    signature = b"\x0A\x00\x00", b"\x00" offset = 64
-    signature = b"\x0A\x00\x01", b"\x00" offset = 64
-    signature = b"\x0A\x02\x00", b"\x00" offset = 64
-    signature = b"\x0A\x02\x01", b"\x00" offset = 64
-    signature = b"\x0A\x03\x00", b"\x00" offset = 64
-    signature = b"\x0A\x03\x01", b"\x00" offset = 64
-    signature = b"\x0A\x04\x00", b"\x00" offset = 64
-    signature = b"\x0A\x04\x01", b"\x00" offset = 64
-    signature = b"\x0A\x05\x00", b"\x00" offset = 64
-    signature = b"\x0A\x05\x01", b"\x00" offset = 64
-
-    format = PlainText
-    name = "Plain Text"
-    short_name = "TXT"
-    media_type = "text/plain"
-    extension = "txt"
-    kind = Other
-
-    format = PlaystationVag
-    name = "PlayStation VAG"
-    short_name = "VAG"
-    media_type = "audio/x-vag"
-    extension = "vag"
-    kind = Audio
-    signature = b"VAGp\0"
-
-    format = Pmarc
-    name = "PMarc"
-    short_name = "PMA"
-    media_type = "application/x-lzh-compressed"
-    extension = "pma"
-    kind = Archive
-    signature = b"-pc1-" offset = 2
-    signature = b"-pm0-" offset = 2
-    signature = b"-pm1-" offset = 2
-    signature = b"-pm2-" offset = 2
-    signature = b"-pms-" offset = 2
-
-    format = Pmtiles
-    name = "PMTiles"
-    media_type = "application/vnd.pmtiles"
-    extension = "pmtiles"
-    kind = Geospatial
-    signature = b"PMTiles"
-
-    format = PolyTrackerModule
-    name = "Poly Tracker Module"
-    short_name = "PTM"
-    media_type = "audio/x-ptm"
-    extension = "ptm"
-    kind = Audio
-    signature = b"\x1A" offset = 28, b"PTMF" offset = 44
-
-    format = PolygonFileFormatAscii
-    name = "Polygon File Format ASCII"
-    short_name = "PLY"
-    media_type = "model/x-ply"
-    extension = "ply"
-    kind = Model
-    signature = b"ply\r\nformat ascii"
-    signature = b"ply\nformat ascii"
-    signature = b"ply\rformat ascii"
-
-    format = PolygonFileFormatBinary
-    name = "Polygon File Format Binary"
-    short_name = "PLY"
-    media_type = "model/x-ply"
-    extension = "ply"
-    kind = Model
-    signature = b"ply\r\nformat binary_little_endian"
-    signature = b"ply\nformat binary_little_endian"
-    signature = b"ply\rformat binary_little_endian"
-    signature = b"ply\r\nformat binary_big_endian"
-    signature = b"ply\nformat binary_big_endian"
-    signature = b"ply\rformat binary_big_endian"
-
-    format = PolygonModelData
-    name = "Polygon Model Data"
-    short_name = "PMD"
-    media_type = "model/x-pmd"
-    extension = "pmd"
-    kind = Model
-    signature = b"\x50\x6D\x64\x00\x00\x80\x3F"
-
-    format = PolygonModelExtended
-    name = "Polygon Model eXtended"
-    short_name = "PMX"
-    media_type = "model/x-pmx"
-    extension = "pmx"
-    kind = Model
-    signature = b"\x50\x4D\x58\x20\x00\x00\x00\x40"
-    signature = b"\x50\x4D\x58\x20\x66\x66\x06\x40"
-
-    format = PortableArbitraryMap
-    name = "Portable Arbitrary Map"
-    short_name = "PAM"
-    media_type = "image/x-portable-arbitrarymap"
-    extension = "pam"
-    kind = Image
-    signature = b"P7\n"
-    signature = b"P7\r"
-    signature = b"P7\t"
-
-    format = PortableBitMap
-    name = "Portable Bit Map"
-    short_name = "PBM"
-    media_type = "image/x-portable-bitmap"
-    extension = "pbm"
-    kind = Image
-    signature = b"P1 "
-    signature = b"P1\n"
-    signature = b"P1\r"
-    signature = b"P1\t"
-    signature = b"P4 "
-    signature = b"P4\n"
-    signature = b"P4\r"
-    signature = b"P4\t"
-
-    format = PortableCompiledFormat
-    name = "Portable Compiled Format"
-    short_name = "PCF"
-    media_type = "application/x-font-pcf"
-    extension = "pcf"
-    kind = Font
-    signature = b"\x01\x66\x63\x70"
-
-    format = PortableDocumentFormat
-    name = "Portable Document Format"
-    short_name = "PDF"
-    media_type = "application/pdf"
-    extension = "pdf"
-    kind = Document
-    signature = b"%PDF-"
-
-    format = PortableExecutable
-    name = "Portable Executable"
-    short_name = "PE"
-    media_type = "application/vnd.microsoft.portable-executable"
-    extension = "exe"
-    kind = Executable
-
-    format = PortableFloatmap
-    name = "Portable FloatMap"
-    short_name = "PFM"
-    media_type = "image/x-pfm"
-    extension = "pfm"
-    kind = Image
-    signature = b"PF "
-    signature = b"PF\n"
-    signature = b"PF\r"
-    signature = b"PF\t"
-    signature = b"Pf "
-    signature = b"Pf\n"
-    signature = b"Pf\r"
-    signature = b"Pf\t"
-
-    format = PortableGrayMap
-    name = "Portable Gray Map"
-    short_name = "PGM"
-    media_type = "image/x-portable-graymap"
-    extension = "pgm"
-    kind = Image
-    signature = b"P2 "
-    signature = b"P2\n"
-    signature = b"P2\r"
-    signature = b"P2\t"
-    signature = b"P5 "
-    signature = b"P5\n"
-    signature = b"P5\r"
-    signature = b"P5\t"
-
-    format = PortableNetworkGraphics
-    name = "Portable Network Graphics"
-    short_name = "PNG"
-    media_type = "image/png"
-    extension = "png"
-    kind = Image
-    signature = b"\x89PNG\r\n\x1A\n"
-
-    format = PortablePixelMap
-    name = "Portable Pixel Map"
-    short_name = "PPM"
-    media_type = "image/x-portable-pixmap"
-    extension = "ppm"
-    kind = Image
-    signature = b"P3 "
-    signature = b"P3\n"
-    signature = b"P3\r"
-    signature = b"P3\t"
-    signature = b"P6 "
-    signature = b"P6\n"
-    signature = b"P6\r"
-    signature = b"P6\t"
-
-    format = Postscript
-    name = "PostScript"
-    short_name = "PS"
-    media_type = "application/postscript"
-    extension = "ps"
-    kind = Document
-    signature = b"\x04%!"
-    signature = b"%!"
-
-    format = PrinterFontAscii
-    name = "Printer Font ASCII"
-    short_name = "PFA"
-    media_type = "application/x-font-type1"
-    extension = "pfa"
-    kind = Font
-    signature = b"%!FontType1"
-    signature = b"%!PS-Adobe-3.0 Resource-Font"
-    signature = b"%!PS-AdobeFont"
-
-    format = PrinterFontBinary
-    name = "Printer Font Binary"
-    short_name = "PFB"
-    media_type = "application/x-font-type1"
-    extension = "pfb"
-    kind = Font
-    signature = b"\x80\x01", b"%!" offset = 6
-    signature = b"\x80\x01", b"%PS-AdobeFont" offset = 6
-
-    format = PrinterFontMetrics
-    name = "Printer Font Metrics"
-    short_name = "PFM"
-    media_type = "application/x-font-pfm"
-    extension = "pfm"
-    kind = Font
-
-    format = ProgramDatabase
-    name = "Program Database"
-    short_name = "PDB"
-    media_type = "application/x-ms-pdb"
-    extension = "pdb"
-    kind = Metadata
-    signature = b"Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0"
-    signature = b"Microsoft C/C++ program database 2.00\r\n\x1AJG\0\0"
-    signature = b"BSJB", b"PDB v1.0" offset = 16
-
-    format = ProgressiveGraphicsFile
-    name = "Progressive Graphics File"
-    short_name = "PGF"
-    media_type = "image/x-pgf"
-    extension = "pgf"
-    kind = Image
-    signature = b"\x50\x47\x46\x06"
-    signature = b"\x50\x47\x46\x0E"
-    signature = b"\x50\x47\x46\x16"
-    signature = b"\x50\x47\x46\x1E"
-    signature = b"\x50\x47\x46\x36", b"\x00" offset = 7
-    signature = b"\x50\x47\x46\x3E", b"\x00" offset = 7
-    signature = b"\x50\x47\x46\x76", b"\x00" offset = 7
-    signature = b"\x50\x47\x46\x7E", b"\x00" offset = 7
-
-    format = PropertyListBinary
-    name = "Property List Binary"
-    short_name = "plist"
-    media_type = "application/x-bplist"
-    extension = "plist"
-    kind = Other
-    signature = b"bplist"
-
-    format = PropertyListXml
-    name = "Property List XML"
-    short_name = "plist"
-    media_type = "application/x-plist"
-    extension = "plist"
-    kind = Other
-
-    format = ProtrackerStudioModule
-    name = "Protracker Studio Module"
-    short_name = "PSM"
-    media_type = "audio/x-psm"
-    extension = "psm"
-    kind = Audio
-    signature = b"PSM ", b"FILE" offset = 8
-    signature = b"\x50\x53\x4D\xFE", b"\x1A" offset = 63
-
-    format = PythonBytecode
-    name = "Python Bytecode"
-    short_name = "PYC"
-    media_type = "application/x-python-bytecode"
-    extension = "pyc"
-    kind = Executable
-
-    format = PythonPickle
-    name = "Python Pickle"
-    short_name = "Pickle"
-    media_type = "application/x-python-pickle"
-    extension = "pkl"
-    kind = Other
-
-    format = PythonScript
-    name = "Python Script"
-    media_type = "text/x-python"
-    extension = "py"
-    kind = Other
-    signature = b"#!/usr/local/bin/python"
-    signature = b"#!/usr/bin/env python"
-    signature = b"#!/usr/bin/python"
-
-    format = QemuCopyOnWrite
-    name = "QEMU Copy On Write"
-    short_name = "qcow"
-    media_type = "application/x-qemu-disk"
-    extension = "qcow2"
-    kind = Disk
-    signature = b"QFI\xFB"
-
-    format = Quake2Model
-    name = "Quake II Model"
-    short_name = "MD2"
-    media_type = "model/x-md2"
-    extension = "md2"
-    kind = Model
-    signature = b"\x49\x44\x50\x32\x08\x00\x00\x00"
-
-    format = Quake3Model
-    name = "Quake III Model"
-    short_name = "MD3"
-    media_type = "model/x-md3"
-    extension = "md3"
-    kind = Model
-    signature = b"\x49\x44\x50\x33\x0F\x00\x00\x00"
-
-    format = QuakeModel
-    name = "Quake Model"
-    short_name = "MDL"
-    media_type = "model/x-quake-mdl"
-    extension = "mdl"
-    kind = Model
-    signature = b"\x49\x44\x50\x4F\x06\x00\x00\x00"
-
-    format = QualcommPurevoice
-    name = "Qualcomm PureVoice"
-    short_name = "QCP"
-    media_type = "audio/qcelp"
-    extension = "qcp"
-    kind = Audio
-    signature = b"RIFF", b"QLCM" offset = 8
-
-    format = QuattroProSpreadsheet
-    name = "Quattro Pro Spreadsheet"
-    short_name = "QPW"
-    media_type = "application/x-quattropro"
-    extension = "qpw"
-    kind = Spreadsheet
-    signature = b"\x00\x00\x02\x00\x20\x51"
-    signature = b"\x00\x00\x02\x00\x21\x51"
-    signature = b"\x00\x00\x02\x00\x01\x10"
-    signature = b"\x00\x00\x02\x00\x02\x10"
-
-    format = Quick3d
-    name = "quick3D"
-    short_name = "Q3O"
-    media_type = "model/x-q3o"
-    extension = "q3o"
-    kind = Model
-    signature = b"quick3Do"
-    signature = b"quick3Ds"
-
-    format = QuickdrawPicture
-    name = "QuickDraw Picture"
-    short_name = "PICT"
-    media_type = "image/x-pict"
-    extension = "pct"
-    kind = Image
-    signature = b"\x00\x11\x02\xFF\x0C\x00" offset = 10
-    signature = b"\x00\x11\x02\xFF\x0C\x00" offset = 522
-    signature = b"\x11\x01\x01\x00\x0A" offset = 522
-
-    format = QuiteOkAudio
-    name = "Quite OK Audio"
-    short_name = "QOA"
-    media_type = "audio/x-qoa"
-    extension = "qoa"
-    kind = Audio
-    signature = b"qoaf"
-
-    format = QuiteOkImage
-    name = "Quite OK Image"
-    short_name = "QOI"
-    media_type = "image/x-qoi"
-    extension = "qoi"
-    kind = Image
-    signature = b"qoif"
-
-    format = RadianceHdr
-    name = "Radiance HDR"
-    short_name = "HDR"
-    media_type = "image/vnd.radiance"
-    extension = "hdr"
-    kind = Image
-    signature = b"#?RADIANCE\n"
-    signature = b"#?RGBE\n"
-
-    format = RealTrackerModule
-    name = "Real Tracker Module"
-    short_name = "RTM"
-    media_type = "audio/x-rtm"
-    extension = "rtm"
-    kind = Audio
-    signature = b"RTMM ", b"\x1A" offset = 37
-
-    format = Realaudio
-    name = "RealAudio"
-    short_name = "RA"
-    media_type = "audio/x-pn-realaudio"
-    extension = "ra"
-    kind = Audio
-    signature = b".ra\xFD"
-
-    format = ReallySimpleSyndication
-    name = "Really Simple Syndication"
-    short_name = "RSS"
-    media_type = "application/rss+xml"
-    extension = "rss"
-    kind = Other
-
-    format = Realmedia
-    name = "RealMedia"
-    short_name = "RM"
-    media_type = "application/vnd.rn-realmedia"
-    extension = "rm"
-    kind = Other
-    signature = b".RMF\0\0\0\x12"
-
-    format = Realvideo
-    name = "RealVideo"
-    short_name = "RV"
-    media_type = "video/vnd.rn-realvideo"
-    extension = "rv"
-    kind = Video
-
-    format = RedcodeRaw
-    name = "REDCODE RAW"
-    short_name = "R3D"
-    media_type = "video/x-red-r3d"
-    extension = "r3d"
-    kind = Video
-    signature = b"\x00\x00", b"RED1" offset = 4
-    signature = b"\x00\x00", b"RED2" offset = 4
-
-    format = RichTextFormat
-    name = "Rich Text Format"
-    short_name = "RTF"
-    media_type = "application/rtf"
-    extension = "rtf"
-    kind = Document
-    signature = b"{\\rtf"
-
-    format = RoshalArchive
-    name = "Roshal ARchive"
-    short_name = "RAR"
-    media_type = "application/vnd.rar"
-    extension = "rar"
-    kind = Archive
-    signature = b"Rar!\x1A\x07\x01\0"
-    signature = b"Rar!\x1A\x07\0"
-
-    format = RpmPackageManager
-    name = "RPM Package Manager"
-    short_name = "RPM"
-    media_type = "application/x-rpm"
-    extension = "rpm"
-    kind = Package
-    signature = b"\xED\xAB\xEE\xDB"
-
-    format = RubyScript
-    name = "Ruby Script"
-    media_type = "text/x-ruby"
-    extension = "rb"
-    kind = Other
-    signature = b"#!/usr/local/bin/ruby"
-    signature = b"#!/usr/bin/env ruby"
-    signature = b"#!/usr/bin/ruby"
-
-    format = Rzip
-    name = "rzip"
-    short_name = "RZ"
-    media_type = "application/x-rzip"
-    extension = "rz"
-    kind = Compressed
-    signature = b"RZIP"
-
-    format = SamsungRaw
-    name = "Samsung RAW"
-    short_name = "SRW"
-    media_type = "image/x-samsung-srw"
-    extension = "srw"
-    kind = Image
-
-    format = SasDataSet
-    name = "SAS Data Set"
-    short_name = "SAS7BDAT"
-    media_type = "application/x-sas-data"
-    extension = "sas7bdat"
-    kind = Database
-    signature = b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11", b"DATA" offset = 156
-
-    format = SasTransportFile
-    name = "SAS Transport File"
-    short_name = "XPT"
-    media_type = "application/x-sas-xport"
-    extension = "xpt"
-    kind = Database
-    signature = b"HEADER RECORD*******LIB"
-
-    format = ScalableVectorGraphics
-    name = "Scalable Vector Graphics"
-    short_name = "SVG"
-    media_type = "image/svg+xml"
-    extension = "svg"
-    kind = Image
-
-    format = ScalableVectorGraphicsGzip
-    name = "Scalable Vector Graphics GZIP"
-    short_name = "SVGZ"
-    media_type = "image/svg+xml"
-    extension = "svgz"
-    kind = Image
-
-    format = ScenaristClosedCaption
-    name = "Scenarist Closed Caption"
-    short_name = "SCC"
-    media_type = "application/x-scc"
-    extension = "scc"
-    kind = Subtitle
-    signature = b"Scenarist_SCC V1.0"
-
-    format = ScreamTracker2Module
-    name = "Scream Tracker 2 Module"
-    short_name = "STM"
-    media_type = "audio/x-stm"
-    extension = "stm"
-    kind = Audio
-    signature = b"\x1A\x02\x02" offset = 28
-
-    format = ScreamTracker3Module
-    name = "Scream Tracker 3 Module"
-    short_name = "S3M"
-    media_type = "audio/x-s3m"
-    extension = "s3m"
-    kind = Audio
-    signature = b"SCRM" offset = 44
-
-    format = SegaMasterSystemRom
-    name = "Sega Master System ROM"
-    short_name = "SMS"
-    media_type = "application/x-sms-rom"
-    extension = "sms"
-    kind = Rom
-    signature = b"TMR SEGA" offset = 32752, b"\x30" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x31" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x3C" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x3E" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x3F" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x40" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x41" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x4C" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x4E" offset = 32767
-    signature = b"TMR SEGA" offset = 32752, b"\x4F" offset = 32767
-
-    format = Seqbox
-    name = "SeqBox"
-    short_name = "SBX"
-    media_type = "application/x-sbx"
-    extension = "sbx"
-    kind = Archive
-    signature = b"SBx"
-
-    format = SevenZ
-    name = "7z"
-    media_type = "application/x-7z-compressed"
-    extension = "7z"
-    kind = Archive
-    signature = b"7z\xBC\xAF\x27\x1C"
-
-    format = Shapefile
-    name = "Shapefile"
-    short_name = "SHP"
-    media_type = "application/vnd.shp"
-    extension = "shp"
-    kind = Geospatial
-    signature = b"\0\0'\n"
-
-    format = ShellScript
-    name = "Shell Script"
-    media_type = "text/x-shellscript"
-    extension = "sh"
-    kind = Other
-    signature = b"#!/usr/local/bin/bash"
-    signature = b"#!/usr/local/bin/fish"
-    signature = b"#!/usr/local/bin/tcsh"
-    signature = b"#!/usr/local/bin/ash"
-    signature = b"#!/usr/local/bin/zsh"
-    signature = b"#!/usr/bin/env bash"
-    signature = b"#!/usr/bin/env dash"
-    signature = b"#!/usr/bin/env fish"
-    signature = b"#!/usr/bin/env ksh"
-    signature = b"#!/usr/bin/env zsh"
-    signature = b"#!/usr/bin/env sh"
-    signature = b"#!/usr/local/bash"
-    signature = b"#!/usr/local/tcsh"
-    signature = b"#!/usr/bin/bash"
-    signature = b"#!/usr/bin/dash"
-    signature = b"#!/usr/bin/fish"
-    signature = b"#!/usr/bin/tcsh"
-    signature = b"#!/usr/bin/ksh"
-    signature = b"#!/usr/bin/zsh"
-    signature = b"#!/usr/bin/sh"
-    signature = b"#! /bin/bash"
-    signature = b"#!/bin/bash"
-    signature = b"#!/bin/dash"
-    signature = b"#!/bin/tcsh"
-    signature = b"#!/bin/ash"
-    signature = b"#!/bin/csh"
-    signature = b"#!/bin/ksh"
-    signature = b"#!/bin/zsh"
-    signature = b"#! /bin/sh"
-    signature = b"#!/bin/sh"
-
-    format = ShoutcastPlaylist
-    name = "SHOUTcast Playlist"
-    short_name = "PLS"
-    media_type = "audio/x-scpls"
-    extension = "pls"
-    kind = Playlist
-    signature = b"[PLAYLIST]\r\n"
-    signature = b"[Playlist]\r\n"
-    signature = b"[playlist]\r\n"
-    signature = b"[PLAYLIST]\n"
-    signature = b"[Playlist]\n"
-    signature = b"[playlist]\n"
-    signature = b"[PLAYLIST]\r"
-    signature = b"[Playlist]\r"
-    signature = b"[playlist]\r"
-
-    format = SigmaRaw
-    name = "Sigma RAW"
-    short_name = "X3F"
-    media_type = "image/x-sigma-x3f"
-    extension = "x3f"
-    kind = Image
-    signature = b"FOVb"
-
-    format = SiliconGraphicsImage
-    name = "Silicon Graphics Image"
-    short_name = "SGI"
-    media_type = "image/x-sgi"
-    extension = "sgi"
-    kind = Image
-    signature = b"\x01\xDA"
-
-    format = SiliconGraphicsMovie
-    name = "Silicon Graphics Movie"
-    media_type = "video/x-sgi-movie"
-    extension = "movie"
-    kind = Video
-    signature = b"MOVI\x00"
-
-    format = SilverlightApplicationPackage
-    name = "Silverlight Application Package"
-    short_name = "XAP"
-    media_type = "application/x-silverlight-app"
-    extension = "xap"
-    kind = Package
-
-    format = SimpleObjectAccessProtocol
-    name = "Simple Object Access Protocol"
-    short_name = "SOAP"
-    media_type = "application/soap+xml"
-    extension = "soap"
-    kind = Other
-
-    format = Sketch
-    name = "Sketch"
-    media_type = "application/x-sketch"
-    extension = "sketch"
-    kind = Image
-
-    format = Sketch43
-    name = "Sketch 43"
-    media_type = "application/x-sketch"
-    extension = "sketch"
-    kind = Image
-
-    format = Sketchup
-    name = "SketchUp"
-    short_name = "SKP"
-    media_type = "application/vnd.sketchup.skp"
-    extension = "skp"
-    kind = Model
-    signature = b"\xFF\xFE\xFF\x0ES\0k\0e\0t\0c\0h\0U\0p\0 \0M\0o\0d\0e\0l\0"
-
-    format = SmackerVideo
-    name = "Smacker Video"
-    short_name = "SMK"
-    media_type = "video/vnd.radgamettools.smacker"
-    extension = "smk"
-    kind = Video
-    signature = b"SMK2"
-    signature = b"SMK4"
-
-    format = SmallWebFormat
-    name = "Small Web Format"
-    short_name = "SWF"
-    media_type = "application/vnd.adobe.flash.movie"
-    extension = "swf"
-    kind = Other
-    signature = b"CWS"
-    signature = b"FWS"
-    signature = b"ZWS"
-
-    format = Snappy
-    name = "Snappy"
-    media_type = "application/x-snappy-framed"
-    extension = "sz"
-    kind = Compressed
-    signature = b"\xFF\x06\0\0sNaPpY"
-
-    format = SnesSpc700SoundFile
-    name = "SNES-SPC700 Sound File"
-    short_name = "SPC"
-    media_type = "audio/x-spc"
-    extension = "spc"
-    kind = Audio
-    signature = b"SNES-SPC700 Sound File Data"
-
-    format = SolidworksAssembly
-    name = "SOLIDWORKS Assembly"
-    short_name = "SLDASM"
-    media_type = "application/sldworks"
-    extension = "sldasm"
-    kind = Model
-
-    format = SolidworksDrawing
-    name = "SOLIDWORKS Drawing"
-    short_name = "SLDDRW"
-    media_type = "application/sldworks"
-    extension = "slddrw"
-    kind = Model
-
-    format = SolidworksPart
-    name = "SOLIDWORKS Part"
-    short_name = "SLDPRT"
-    media_type = "application/sldworks"
-    extension = "sldprt"
-    kind = Model
-
-    format = SonyAlphaRaw
-    name = "Sony Alpha Raw"
-    short_name = "ARW"
-    media_type = "image/x-sony-arw"
-    extension = "arw"
-    kind = Image
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x09\x00\x00\x00" offset = 10, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 46
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00" offset = 10, b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x20\x00\x00\x00" offset = 46, b"\x0F\x01\x02\x00\x10\x00\x00\x00" offset = 70
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x05\x00\x00\x00" offset = 46
-    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x0B\x00\x00\x00" offset = 46
-
-    format = SonyDsdStreamFile
-    name = "Sony DSD Stream File"
-    short_name = "DSF"
-    media_type = "audio/x-dsf"
-    extension = "dsf"
-    kind = Audio
-    signature = b"DSD "
-
-    format = SonyMovie
-    name = "Sony Movie"
-    short_name = "MQV"
-    media_type = "video/quicktime"
-    extension = "mqv"
-    kind = Video
-    signature = b"ftypmqt" offset = 4
-
-    format = SonyWave64
-    name = "Sony Wave64"
-    short_name = "W64"
-    media_type = "audio/x-w64"
-    extension = "w64"
-    kind = Audio
-    signature = b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"
-
-    format = Soundfont2
-    name = "SoundFont 2"
-    short_name = "SF2"
-    media_type = "audio/soundfont"
-    extension = "sf2"
-    kind = Audio
-    signature = b"RIFF", b"sfbk" offset = 8
-
-    format = SpaceclaimDocument
-    name = "SpaceClaim Document"
-    short_name = "SCDOC"
-    media_type = "model/x-scdoc"
-    extension = "scdoc"
-    kind = Model
-
-    format = SpssDataFile
-    name = "SPSS Data File"
-    short_name = "SAV"
-    media_type = "application/x-spss-sav"
-    extension = "sav"
-    kind = Database
-    signature = b"$FL2"
-    signature = b"$FL3"
-
-    format = Sqlite3
-    name = "SQLite 3"
-    media_type = "application/vnd.sqlite3"
-    extension = "sqlite"
-    kind = Database
-    signature = b"SQLite format 3\0"
-
-    format = Squashfs
-    name = "Squashfs"
-    media_type = "application/vnd.squashfs"
-    extension = "squashfs"
-    kind = Disk
-    signature = b"hsqs"
-    signature = b"sqsh", b"\x00" offset = 28
-
-    format = StandardForTheExchangeOfProductModelData
-    name = "Standard for the Exchange of Product model data"
-    short_name = "STEP"
-    media_type = "model/step"
-    extension = "step"
-    kind = Model
-    signature = b"ISO-10303-21;"
-
-    format = Starcalc
-    name = "StarCalc"
-    short_name = "SDC"
-    media_type = "application/vnd.stardivision.calc"
-    extension = "sdc"
-    kind = Spreadsheet
-
-    format = Starchart
-    name = "StarChart"
-    short_name = "SDS"
-    media_type = "application/vnd.stardivision.chart"
-    extension = "sds"
-    kind = Diagram
-
-    format = Stardraw
-    name = "StarDraw"
-    short_name = "SDA"
-    media_type = "application/vnd.stardivision.draw"
-    extension = "sda"
-    kind = Image
-
-    format = Starimpress
-    name = "StarImpress"
-    short_name = "SDD"
-    media_type = "application/vnd.stardivision.impress"
-    extension = "sdd"
-    kind = Presentation
-
-    format = Starmath
-    name = "StarMath"
-    short_name = "SMF"
-    media_type = "application/vnd.stardivision.math"
-    extension = "smf"
-    kind = Formula
-
-    format = StarviewMetafile
-    name = "StarView Metafile"
-    short_name = "SVM"
-    media_type = "image/x-svm"
-    extension = "svm"
-    kind = Image
-    signature = b"VCLMTF"
-
-    format = Starwriter
-    name = "StarWriter"
-    short_name = "SDW"
-    media_type = "application/vnd.stardivision.writer"
-    extension = "sdw"
-    kind = Document
-
-    format = StataDataFile
-    name = "Stata Data File"
-    short_name = "DTA"
-    media_type = "application/x-stata-dta"
-    extension = "dta"
-    kind = Database
-    signature = b"<stata_dta><header><release>"
-    signature = b"\x67\x01\x01\x00"
-    signature = b"\x67\x02\x01\x00"
-    signature = b"\x68\x01\x01\x00"
-    signature = b"\x68\x02\x01\x00"
-    signature = b"\x69\x01\x01\x00"
-    signature = b"\x69\x02\x01\x00"
-    signature = b"\x6A\x01\x01\x00"
-    signature = b"\x6A\x02\x01\x00"
-    signature = b"\x6B\x01\x01\x00"
-    signature = b"\x6B\x02\x01\x00"
-    signature = b"\x6C\x01\x01\x00"
-    signature = b"\x6C\x02\x01\x00"
-    signature = b"\x6D\x01\x01\x00"
-    signature = b"\x6D\x02\x01\x00"
-    signature = b"\x6E\x01\x01\x00"
-    signature = b"\x6E\x02\x01\x00"
-    signature = b"\x6F\x01\x01\x00"
-    signature = b"\x6F\x02\x01\x00"
-    signature = b"\x70\x01\x01\x00"
-    signature = b"\x70\x02\x01\x00"
-    signature = b"\x71\x01\x01\x00"
-    signature = b"\x71\x02\x01\x00"
-    signature = b"\x72\x01\x01\x00"
-    signature = b"\x72\x02\x01\x00"
-    signature = b"\x73\x01\x01\x00"
-    signature = b"\x73\x02\x01\x00"
-    signature = b"\x66\x00\x01\x00"
-
-    format = StereolithographyAscii
-    name = "StereoLithography ASCII"
-    short_name = "STL"
-    media_type = "model/stl"
-    extension = "stl"
-    kind = Model
-    signature = b"solid\r\n"
-    signature = b"solid\n"
-    signature = b"solid "
-    signature = b"solid\t"
-
-    format = StereolithographyBinary
-    name = "StereoLithography Binary"
-    short_name = "STL"
-    media_type = "model/stl"
-    extension = "stl"
-    kind = Model
-
-    format = Stuffit
-    name = "StuffIt"
-    short_name = "SIT"
-    media_type = "application/x-stuffit"
-    extension = "sit"
-    kind = Archive
-    signature = b"StuffIt (c)1997", b"\x05" offset = 82
-    signature = b"StuffIt (c)1997" offset = 128, b"\x05" offset = 210
-    signature = b"SIT!" offset = 128, b"rLau" offset = 138
-    signature = b"SIT!", b"rLau" offset = 10
-
-    format = StuffitX
-    name = "StuffIt X"
-    short_name = "SITX"
-    media_type = "application/x-stuffitx"
-    extension = "sitx"
-    kind = Archive
-    signature = b"StuffIt!"
-    signature = b"StuffIt?"
-
-    format = SubStationAlpha
-    name = "Sub Station Alpha"
-    short_name = "SSA"
-    media_type = "text/x-ssa"
-    extension = "ass"
-    kind = Subtitle
-    signature = b"[Script Info]"
-    signature = b"\xEF\xBB\xBF[Script Info]"
-
-    format = SubripText
-    name = "SubRip Text"
-    short_name = "SRT"
-    media_type = "application/x-subrip"
-    extension = "srt"
-    kind = Subtitle
-
-    format = SunRaster
-    name = "Sun Raster"
-    short_name = "RAS"
-    media_type = "image/x-sun-raster"
-    extension = "ras"
-    kind = Image
-    signature = b"\x59\xA6\x6A\x95"
-
-    format = SymbolicLink
-    name = "Symbolic Link"
-    short_name = "SYLK"
-    media_type = "application/x-sylk"
-    extension = "slk"
-    kind = Spreadsheet
-
-    format = SynchronizedAccessibleMediaInterchange
-    name = "Synchronized Accessible Media Interchange"
-    short_name = "SAMI"
-    media_type = "application/x-sami"
-    extension = "smi"
-    kind = Subtitle
-
-    format = TagImageFileFormat
-    name = "Tag Image File Format"
-    short_name = "TIFF"
-    media_type = "image/tiff"
-    extension = "tif"
-    kind = Image
-    signature = b"\x49\x49\x2A\x00"
-    signature = b"\x49\x49\x2B\x00"
-    signature = b"\x4D\x4D\x00\x2A"
-    signature = b"\x4D\x4D\x00\x2B"
-
-    format = TapeArchive
-    name = "Tape Archive"
-    short_name = "tar"
-    media_type = "application/x-tar"
-    extension = "tar"
-    kind = Archive
-    signature = b"ustar\0\x30\x30" offset = 257
-    signature = b"ustar  \0" offset = 257
-
-    format = Tasty
-    name = "TASTy"
-    media_type = "application/x-tasty"
-    extension = "tasty"
-    kind = Metadata
-    signature = b"\x5C\xA1\xAB\x1F"
-
-    format = ThirdGenerationPartnershipProject
-    name = "3rd Generation Partnership Project"
-    short_name = "3GP"
-    media_type = "video/3gpp"
-    extension = "3gp"
-    kind = Video
-    signature = b"ftyp3ge" offset = 4
-    signature = b"ftyp3gf" offset = 4
-    signature = b"ftyp3gg" offset = 4
-    signature = b"ftyp3gh" offset = 4
-    signature = b"ftyp3gm" offset = 4
-    signature = b"ftyp3gp" offset = 4
-    signature = b"ftyp3gr" offset = 4
-    signature = b"ftyp3gs" offset = 4
-    signature = b"ftyp3gt" offset = 4
-
-    format = ThirdGenerationPartnershipProject2
-    name = "3rd Generation Partnership Project 2"
-    short_name = "3G2"
-    media_type = "video/3gpp2"
-    extension = "3g2"
-    kind = Video
-    signature = b"ftypKDDI" offset = 4
-    signature = b"ftypkddi" offset = 4
-    signature = b"ftyp3g2" offset = 4
-
-    format = ThreeDimensionalManufacturingFormat
-    name = "3D Manufacturing Format"
-    short_name = "3MF"
-    media_type = "model/3mf"
-    extension = "3mf"
-    kind = Model
-
-    format = ThreeDimensionalStudio
-    name = "3D Studio"
-    short_name = "3DS"
-    media_type = "image/x-3ds"
-    extension = "3ds"
-    kind = Model
-    signature = b"MM", not b"\x00\x2A" offset = 2, b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
-    signature = b"MM", not b"\x00\x2A" offset = 2, b"==" offset = 6
-
-    format = ThreeDsMax
-    name = "3ds Max"
-    short_name = "MAX"
-    media_type = "application/x-max"
-    extension = "max"
-    kind = Model
-
-    format = TileMapXml
-    name = "Tile Map XML"
-    short_name = "TMX"
-    media_type = "application/x-tiled-tmx"
-    extension = "tmx"
-    kind = Other
-
-    format = TileSetXml
-    name = "Tile Set XML"
-    short_name = "TSX"
-    media_type = "application/x-tiled-tsx"
-    extension = "tsx"
-    kind = Other
-
-    format = TimedTextMarkupLanguage
-    name = "Timed Text Markup Language"
-    short_name = "TTML"
-    media_type = "application/ttml+xml"
-    extension = "ttml"
-    kind = Subtitle
-
-    format = ToolCommandLanguageScript
-    name = "Tool Command Language Script"
-    short_name = "Tcl"
-    media_type = "text/x-tcl"
-    extension = "tcl"
-    kind = Other
-    signature = b"#!/usr/local/bin/tclsh"
-    signature = b"#!/usr/local/bin/wish"
-    signature = b"#!/usr/bin/env tclsh"
-    signature = b"#!/usr/local/bin/tcl"
-    signature = b"#!/usr/bin/env wish"
-    signature = b"#!/usr/bin/env tcl"
-    signature = b"#!/usr/bin/tclsh"
-    signature = b"#!/usr/bin/wish"
-    signature = b"#!/usr/bin/tcl"
-
-    format = Topojson
-    name = "TopoJSON"
-    media_type = "application/x-topojson"
-    extension = "topojson"
-    kind = Geospatial
-
-    format = TrainingCenterXml
-    name = "Training Center XML"
-    short_name = "TCX"
-    media_type = "application/vnd.garmin.tcx+xml"
-    extension = "tcx"
-    kind = Geospatial
-
-    format = TransportNeutralEncapsulationFormat
-    name = "Transport Neutral Encapsulation Format"
-    short_name = "TNEF"
-    media_type = "application/vnd.ms-tnef"
-    extension = "tnef"
-    kind = Other
-    signature = b"\x78\x9F\x3E\x22"
-
-    format = TrueAudio
-    name = "True Audio"
-    short_name = "TTA"
-    media_type = "audio/x-tta"
-    extension = "tta"
-    kind = Audio
-    signature = b"TTA1"
-
-    format = Truetype
-    name = "TrueType"
-    short_name = "TTF"
-    media_type = "font/ttf"
-    extension = "ttf"
-    kind = Font
-    signature = b"\x00\x01\x00\x00\x00"
-    signature = b"true\x00"
-
-    format = TruetypeCollection
-    name = "TrueType Collection"
-    short_name = "TTC"
-    media_type = "font/collection"
-    extension = "ttc"
-    kind = Font
-    signature = b"ttcf\x00"
-
-    format = TruevisionTga
-    name = "Truevision TGA"
-    short_name = "TGA"
-    media_type = "image/x-tga"
-    extension = "tga"
-    kind = Image
-
-    format = Twinvq
-    name = "TwinVQ"
-    short_name = "VQF"
-    media_type = "audio/x-twinvq"
-    extension = "vqf"
-    kind = Audio
-    signature = b"TWIN97012000"
-
-    format = UltimateSoundtrackerModule
-    name = "Ultimate Soundtracker Module"
-    short_name = "MOD"
-    media_type = "audio/x-mod"
-    extension = "mod"
-    kind = Audio
-    signature = b"16CH" offset = 1080
-    signature = b"16CN" offset = 1080
-    signature = b"32CH" offset = 1080
-    signature = b"32CN" offset = 1080
-    signature = b"4CHN" offset = 1080
-    signature = b"6CHN" offset = 1080
-    signature = b"8CHN" offset = 1080
-    signature = b"CD81" offset = 1080
-    signature = b"FLT4" offset = 1080
-    signature = b"FLT8" offset = 1080
-    signature = b"M!K!" offset = 1080
-    signature = b"M.K." offset = 1080
-    signature = b"OKTA" offset = 1080
-    signature = b"CD61" offset = 1080
-
-    format = UltraTrackerModule
-    name = "Ultra Tracker Module"
-    short_name = "ULT"
-    media_type = "audio/x-ult"
-    extension = "ult"
-    kind = Audio
-    signature = b"MAS_UTrack_V00"
-
-    format = UniformOfficeFormatPresentation
-    name = "Uniform Office Format Presentation"
-    short_name = "UOP"
-    media_type = "application/vnd.uof.presentation"
-    extension = "uop"
-    kind = Presentation
-
-    format = UniformOfficeFormatSpreadsheet
-    name = "Uniform Office Format Spreadsheet"
-    short_name = "UOS"
-    media_type = "application/vnd.uof.spreadsheet"
-    extension = "uos"
-    kind = Spreadsheet
-
-    format = UniformOfficeFormatText
-    name = "Uniform Office Format Text"
-    short_name = "UOT"
-    media_type = "application/vnd.uof.text"
-    extension = "uot"
-    kind = Document
-
-    format = Universal3d
-    name = "Universal 3D"
-    short_name = "U3D"
-    media_type = "model/u3d"
-    extension = "u3d"
-    kind = Model
-    signature = b"U3D\0"
-
-    format = UniversalSceneDescriptionAscii
-    name = "Universal Scene Description ASCII"
-    short_name = "USDA"
-    media_type = "model/vnd.usda"
-    extension = "usda"
-    kind = Model
-    signature = b"#usda "
-
-    format = UniversalSceneDescriptionBinary
-    name = "Universal Scene Description Binary"
-    short_name = "USDC"
-    media_type = "model/x-usd"
-    extension = "usdc"
-    kind = Model
-    signature = b"PXR-USDC"
-
-    format = UniversalSceneDescriptionZip
-    name = "Universal Scene Description ZIP"
-    short_name = "USDZ"
-    media_type = "model/vnd.usdz+zip"
-    extension = "usdz"
-    kind = Model
-
-    format = UniversalSubtitleFormat
-    name = "Universal Subtitle Format"
-    short_name = "USF"
-    media_type = "application/x-usf"
-    extension = "usf"
-    kind = Subtitle
-
-    format = UnixCompress
-    name = "UNIX compress"
-    media_type = "application/x-compress"
-    extension = "Z"
-    kind = Compressed
-    signature = b"\x1F\x9D"
-    signature = b"\x1F\xA0"
-
-    format = Vcalendar
-    name = "vCalendar"
-    short_name = "VCS"
-    media_type = "text/x-vcalendar"
-    extension = "vcs"
-    kind = Other
-    signature = b"BEGIN:VCALENDAR\r\nVERSION:1.0"
-    signature = b"BEGIN:VCALENDAR\nVERSION:1.0"
-    signature = b"BEGIN:VCALENDAR\rVERSION:1.0"
-
-    format = Vcard
-    name = "vCard"
-    short_name = "VCF"
-    media_type = "text/vcard"
-    extension = "vcf"
-    kind = Other
-    signature = b"BEGIN:VCARD"
-
-    format = VectorQuantizedAnimation
-    name = "Vector Quantized Animation"
-    short_name = "VQA"
-    media_type = "video/x-vqa"
-    extension = "vqa"
-    kind = Video
-    signature = b"FORM", b"WVQA" offset = 8
-
-    format = VirtualMachineDisk
-    name = "Virtual Machine Disk"
-    short_name = "VMDK"
-    media_type = "application/x-virtualbox-vmdk"
-    extension = "vmdk"
-    kind = Disk
-    signature = b"# Disk DescriptorFile"
-    signature = b"COWD\x01"
-    signature = b"KDMV\x01"
-    signature = b"KDMV\x02"
-    signature = b"KDMV\x03"
-
-    format = VirtualRealityModelingLanguage
-    name = "Virtual Reality Modeling Language"
-    short_name = "VRML"
-    media_type = "model/vrml"
-    extension = "wrl"
-    kind = Model
-    signature = b"#VRML V1.0 ascii"
-    signature = b"#VRML V2.0 utf8"
-
-    format = VirtualboxVirtualDiskImage
-    name = "VirtualBox Virtual Disk Image"
-    short_name = "VDI"
-    media_type = "application/x-virtualbox-vdi"
-    extension = "vdi"
-    kind = Disk
-    signature = b"\x7F\x10\xDA\xBE" offset = 64
-
-    format = WaveformAudio
-    name = "Waveform Audio"
-    short_name = "WAV"
-    media_type = "audio/vnd.wave"
-    extension = "wav"
-    kind = Audio
-    signature = b"BW64", b"WAVE" offset = 8
-    signature = b"RF64", b"WAVE" offset = 8
-    signature = b"RIFF", b"WAVE" offset = 8
-    signature = b"RIFX", b"WAVE" offset = 8
-
-    format = WavefrontObject
-    name = "Wavefront Object"
-    short_name = "OBJ"
-    media_type = "model/obj"
-    extension = "obj"
-    kind = Model
-
-    format = Wavpack
-    name = "WavPack"
-    short_name = "WV"
-    media_type = "audio/x-wavpack"
-    extension = "wv"
-    kind = Audio
-    signature = b"wvpk"
-
-    format = WebApplicationArchive
-    name = "Web Application Archive"
-    short_name = "WAR"
-    media_type = "application/java-archive"
-    extension = "war"
-    kind = Package
-
-    format = WebArchive
-    name = "Web ARChive"
-    short_name = "WARC"
-    media_type = "application/warc"
-    extension = "warc"
-    kind = Archive
-    signature = b"WARC/0."
-    signature = b"WARC/1."
-
-    format = WebOpenFontFormat
-    name = "Web Open Font Format"
-    short_name = "WOFF"
-    media_type = "font/woff"
-    extension = "woff"
-    kind = Font
-    signature = b"wOFF"
-
-    format = WebOpenFontFormat2
-    name = "Web Open Font Format 2"
-    short_name = "WOFF2"
-    media_type = "font/woff2"
-    extension = "woff2"
-    kind = Font
-    signature = b"wOF2"
-
-    format = WebVideoTextTracks
-    name = "Web Video Text Tracks"
-    short_name = "WebVTT"
-    media_type = "text/vtt"
-    extension = "vtt"
-    kind = Subtitle
-    signature = b"\xEF\xBB\xBFWEBVTT"
-    signature = b"WEBVTT"
-
-    format = WebassemblyBinary
-    name = "WebAssembly Binary"
-    short_name = "Wasm"
-    media_type = "application/wasm"
-    extension = "wasm"
-    kind = Executable
-    signature = b"\0asm"
-
-    format = WebassemblyText
-    name = "WebAssembly Text"
-    short_name = "WAT"
-    media_type = "text/x-wat"
-    extension = "wat"
-    kind = Other
-    signature = b"(module"
-
-    format = Webm
-    name = "WebM"
-    media_type = "video/webm"
-    extension = "webm"
-    kind = Video
-
-    format = Webp
-    name = "WebP"
-    media_type = "image/webp"
-    extension = "webp"
-    kind = Image
-    signature = b"RIFF", b"WEBP" offset = 8
-
-    format = WindowsAnimatedCursor
-    name = "Windows Animated Cursor"
-    short_name = "ANI"
-    media_type = "application/x-navi-animation"
-    extension = "ani"
-    kind = Image
-    signature = b"RIFF", b"ACON" offset = 8
-
-    format = WindowsAppBundle
-    name = "Windows App Bundle"
-    short_name = "APPXBUNDLE"
-    media_type = "application/appxbundle"
-    extension = "appxbundle"
-    kind = Package
-
-    format = WindowsAppPackage
-    name = "Windows App Package"
-    short_name = "APPX"
-    media_type = "application/appx"
-    extension = "appx"
-    kind = Package
-
-    format = WindowsBitmap
-    name = "Windows Bitmap"
-    short_name = "BMP"
-    media_type = "image/bmp"
-    extension = "bmp"
-    kind = Image
-    signature = b"BM", b"\0\0" offset = 12, b"\0\0\0" offset = 15, b"\x01\x00" offset = 26
-    signature = b"BM", b"\x0C\x00\x00\x00" offset = 14, b"\x01\x00" offset = 22
-
-    format = WindowsCursor
-    name = "Windows Cursor"
-    short_name = "CUR"
-    media_type = "image/x-win-bitmap"
-    extension = "cur"
-    kind = Image
-    signature = b"\x00\x00\x02\x00", not b"\x00" offset = 4, b"\x00" offset = 5
-
-    format = WindowsIcon
-    name = "Windows Icon"
-    short_name = "ICO"
-    media_type = "image/vnd.microsoft.icon"
-    extension = "ico"
-    kind = Image
-    signature = b"\x00\x00\x01\x00", not b"\x00" offset = 4, b"\x00" offset = 5
-
-    format = WindowsImagingFormat
-    name = "Windows Imaging Format"
-    short_name = "WIM"
-    media_type = "application/x-ms-wim"
-    extension = "wim"
-    kind = Disk
-    signature = b"MSWIM\0\0\0"
-    signature = b"WLPWM\0\0\0"
-
-    format = WindowsInstallerPackage
-    name = "Windows Installer Package"
-    short_name = "MSI"
-    media_type = "application/x-msi"
-    extension = "msi"
-    kind = Package
-
-    format = WindowsMediaAudio
-    name = "Windows Media Audio"
-    short_name = "WMA"
-    media_type = "audio/x-ms-wma"
-    extension = "wma"
-    kind = Audio
-
-    format = WindowsMediaPlaylist
-    name = "Windows Media Playlist"
-    short_name = "WPL"
-    media_type = "application/vnd.ms-wpl"
-    extension = "wpl"
-    kind = Playlist
-    signature = b"<?wpl version=\"1.0\"?>"
-
-    format = WindowsMediaVideo
-    name = "Windows Media Video"
-    short_name = "WMV"
-    media_type = "video/x-ms-wmv"
-    extension = "wmv"
-    kind = Video
-
-    format = WindowsMetafile
-    name = "Windows Metafile"
-    short_name = "WMF"
-    media_type = "image/wmf"
-    extension = "wmf"
-    kind = Image
-    signature = b"\x01\x00\x09\x00"
-    signature = b"\x02\x00\x09\x00"
-    signature = b"\xD7\xCD\xC6\x9A"
-
-    format = WindowsRecordedTvShow
-    name = "Windows Recorded TV Show"
-    short_name = "WTV"
-    media_type = "video/x-ms-wtv"
-    extension = "wtv"
-    kind = Video
-    signature = b"\xB7\xD8\x00\x20\x37\x49\xDA\x11\xA6\x4E\x00\x07\xE9\x5E\xAD\x8D"
-
-    format = WindowsShortcut
-    name = "Windows Shortcut"
-    short_name = "LNK"
-    media_type = "application/x-ms-shortcut"
-    extension = "lnk"
-    kind = Metadata
-    signature = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
-
-    format = WordperfectDocument
-    name = "WordPerfect Document"
-    short_name = "WPD"
-    media_type = "application/vnd.wordperfect"
-    extension = "wpd"
-    kind = Document
-    signature = b"\xFFWPC"
-
-    format = WordperfectGraphics
-    name = "WordPerfect Graphics"
-    short_name = "WPG"
-    media_type = "application/x-wpg"
-    extension = "wpg"
-    kind = Image
-    signature = b"\xFFWPC", b"\x01\x16" offset = 8
-
-    format = WordperfectMacro
-    name = "WordPerfect Macro"
-    short_name = "WPM"
-    media_type = "application/vnd.wordperfect"
-    extension = "wpm"
-    kind = Other
-    signature = b"\xFFWPC", b"\x01\x01" offset = 8
-
-    format = WordperfectPresentations
-    name = "WordPerfect Presentations"
-    short_name = "SHW"
-    media_type = "application/vnd.wordperfect"
-    extension = "shw"
-    kind = Presentation
-    signature = b"\xFFWPC", b"\x0F\x0A" offset = 8
-
-    format = XBitmap
-    name = "X BitMap"
-    short_name = "XBM"
-    media_type = "image/x-xbitmap"
-    extension = "xbm"
-    kind = Image
-
-    format = XFile
-    name = "X File"
-    media_type = "application/directx"
-    extension = "x"
-    kind = Model
-    signature = b"xof 0302"
-    signature = b"xof 0303"
-
-    format = XPixmap
-    name = "X PixMap"
-    short_name = "XPM"
-    media_type = "image/x-xpixmap"
-    extension = "xpm"
-    kind = Image
-    signature = b"/* XPM */"
-    signature = b"! XPM2"
-
-    format = Xbox360Executable
-    name = "Xbox 360 Executable"
-    short_name = "XEX"
-    media_type = "application/x-xbox360-executable"
-    extension = "xex"
-    kind = Executable
-    signature = b"XEX1"
-    signature = b"XEX2"
-
-    format = XboxExecutable
-    name = "Xbox Executable"
-    short_name = "XBE"
-    media_type = "application/x-xbox-executable"
-    extension = "xbe"
-    kind = Executable
-    signature = b"XBEH"
-
-    format = Xcf
-    name = "XCF"
-    media_type = "image/x-xcf"
-    extension = "xcf"
-    kind = Image
-    signature = b"gimp xcf"
-
-    format = XmlLocalizationInterchangeFileFormat
-    name = "XML Localization Interchange File Format"
-    short_name = "XLIFF"
-    media_type = "application/xliff+xml"
-    extension = "xlf"
-    kind = Other
-
-    format = XmlSchemaDefinition
-    name = "XML Schema Definition"
-    short_name = "XSD"
-    media_type = "application/xml"
-    extension = "xsd"
-    kind = Other
-
-    format = XmlShareablePlaylistFormat
-    name = "XML Shareable Playlist Format"
-    short_name = "XSPF"
-    media_type = "application/xspf+xml"
-    extension = "xspf"
-    kind = Playlist
-
-    format = Xpinstall
-    name = "XPInstall"
-    short_name = "XPI"
-    media_type = "application/x-xpinstall"
-    extension = "xpi"
-    kind = Package
-
-    format = XslTransformations
-    name = "XSL Transformations"
-    short_name = "XSLT"
-    media_type = "application/xslt+xml"
-    extension = "xsl"
-    kind = Other
-
-    format = Xwma
-    name = "xWMA"
-    media_type = "audio/x-xwma"
-    extension = "xwma"
-    kind = Audio
-    signature = b"RIFF", b"XWMA" offset = 8
-
-    format = Xz
-    name = "XZ"
-    media_type = "application/x-xz"
-    extension = "xz"
-    kind = Compressed
-    signature = b"\xFD7zXZ\0"
-
-    format = Zip
-    name = "ZIP"
-    media_type = "application/zip"
-    extension = "zip"
-    kind = Archive
-    signature = b"PK\x03\x04"
-    signature = b"PK\x05\x06"
-    signature = b"PK\x07\x08"
-    signature = b"PK\x30\x30"
-
-    format = Zoo
-    name = "zoo"
-    media_type = "application/x-zoo"
-    extension = "zoo"
-    kind = Archive
-    signature = b"\xDC\xA7\xC4\xFD" offset = 20
-
-    format = Zpaq
-    name = "ZPAQ"
-    media_type = "application/x-zpaq"
-    extension = "zpaq"
-    kind = Archive
-    signature = b"7kSt"
-    signature = b"zPQ"
-
-    format = Zstandard
-    name = "Zstandard"
-    short_name = "zstd"
-    media_type = "application/zstd"
-    extension = "zst"
-    kind = Compressed
-    signature = b"\x28\xB5\x2F\xFD"
+    Abiword: (
+        name: "AbiWord",
+        short_name: "ABW",
+        media_type: "application/x-abiword",
+        extension: "abw",
+        kind: Document,
+    ),
+
+    AbiwordTemplate: (
+        name: "AbiWord Template",
+        short_name: "AWT",
+        media_type: "application/x-abiword-template",
+        extension: "awt",
+        kind: Document,
+    ),
+
+    Ac3d: (
+        name: "AC3D",
+        media_type: "model/x-ac3d",
+        extension: "ac",
+        kind: Model,
+        signatures: [
+            b"AC3Db\n",
+            b"AC3Db\r\n",
+            b"AC3Dc\n",
+            b"AC3Dc\r\n",
+        ],
+    ),
+
+    Ace: (
+        name: "ACE",
+        media_type: "application/x-ace-compressed",
+        extension: "ace",
+        kind: Archive,
+        signatures: [{ 7: b"**ACE**" }],
+    ),
+
+    ActionsMediaVideo: (
+        name: "Actions Media Video",
+        short_name: "AMV",
+        media_type: "video/x-amv",
+        extension: "amv",
+        kind: Video,
+        signatures: [{ 0: b"RIFF", 8: b"AMV " }],
+    ),
+
+    Activemime: (
+        name: "ActiveMime",
+        short_name: "MSO",
+        media_type: "application/x-mso",
+        extension: "mso",
+        kind: Other,
+        signatures: [b"ActiveMime\0\0"],
+    ),
+
+    AdaptiveMultiRate: (
+        name: "Adaptive Multi-Rate",
+        short_name: "AMR",
+        media_type: "audio/amr",
+        extension: "amr",
+        kind: Audio,
+        signatures: [b"#!AMR"],
+    ),
+
+    AdaptiveScalableTextureCompression: (
+        name: "Adaptive Scalable Texture Compression",
+        short_name: "ASTC",
+        media_type: "image/astc",
+        extension: "astc",
+        kind: Image,
+        signatures: [b"\x13\xAB\xA1\x5C"],
+    ),
+
+    AdditiveManufacturingFileFormat: (
+        name: "Additive Manufacturing File Format",
+        short_name: "AMF",
+        media_type: "application/x-amf",
+        extension: "amf",
+        kind: Model,
+    ),
+
+    AdobeFontMetrics: (
+        name: "Adobe Font Metrics",
+        short_name: "AFM",
+        media_type: "application/x-font-afm",
+        extension: "afm",
+        kind: Font,
+        signatures: [
+            b"StartFontMetrics ",
+            b"StartFontMetrics\t",
+        ],
+    ),
+
+    AdobeIllustratorArtwork: (
+        name: "Adobe Illustrator Artwork",
+        short_name: "AI",
+        media_type: "application/vnd.adobe.illustrator",
+        extension: "ai",
+        kind: Image,
+    ),
+
+    AdobeIndesignDocument: (
+        name: "Adobe InDesign Document",
+        short_name: "INDD",
+        media_type: "application/x-indesign",
+        extension: "indd",
+        kind: Document,
+        signatures: [b"\x06\x06\xED\xF5\xD8\x1D\x46\xE5\xBD\x31\xEF\xE7\xFE\x74\xB7\x1DDOCUMENT"],
+    ),
+
+    AdobeIntegratedRuntime: (
+        name: "Adobe Integrated Runtime",
+        short_name: "AIR",
+        media_type: "application/vnd.adobe.air-application-installer-package+zip",
+        extension: "air",
+        kind: Package,
+    ),
+
+    AdobePhotoshopDocument: (
+        name: "Adobe Photoshop Document",
+        short_name: "PSD",
+        media_type: "image/vnd.adobe.photoshop",
+        extension: "psd",
+        kind: Image,
+        signatures: [b"8BPS"],
+    ),
+
+    AdvancedAudioCoding: (
+        name: "Advanced Audio Coding",
+        short_name: "AAC",
+        media_type: "audio/aac",
+        extension: "aac",
+        kind: Audio,
+        signatures: [
+            b"\xFF\xF0",
+            b"\xFF\xF1",
+            b"\xFF\xF8",
+            b"\xFF\xF9",
+        ],
+    ),
+
+    AdvancedModuleFormat: (
+        name: "Advanced Module Format",
+        short_name: "AMF",
+        media_type: "audio/x-amf",
+        extension: "amf",
+        kind: Audio,
+        signatures: [
+            b"\x41\x4D\x46\x01",
+            b"\x41\x4D\x46\x08",
+            { 0: b"\x41\x4D\x46\x09", 35: b"\x00" },
+            { 0: b"\x41\x4D\x46\x0A", 35: b"\x00" },
+            b"\x41\x4D\x46\x0B",
+            b"\x41\x4D\x46\x0C",
+            { 0: b"\x41\x4D\x46\x0D", 35: b"\x00" },
+            b"\x41\x4D\x46\x0E",
+        ],
+    ),
+
+    AdvancedStreamRedirector: (
+        name: "Advanced Stream Redirector",
+        short_name: "ASX",
+        media_type: "application/x-ms-asx",
+        extension: "asx",
+        kind: Playlist,
+    ),
+
+    AdvancedSystemsFormat: (
+        name: "Advanced Systems Format",
+        short_name: "ASF",
+        media_type: "application/vnd.ms-asf",
+        extension: "asf",
+        kind: Other,
+        signatures: [b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"],
+    ),
+
+    Age: (
+        name: "age",
+        media_type: "application/vnd.age",
+        extension: "age",
+        kind: Other,
+        signatures: [
+            b"-----BEGIN AGE ENCRYPTED FILE-----",
+            b"age-encryption.org/",
+        ],
+    ),
+
+    Alz: (
+        name: "ALZ",
+        media_type: "application/x-alz",
+        extension: "alz",
+        kind: Archive,
+        signatures: [b"ALZ\x01"],
+    ),
+
+    AmiPro: (
+        name: "Ami Pro",
+        short_name: "SAM",
+        media_type: "application/x-amipro",
+        extension: "sam",
+        kind: Document,
+        signatures: [b"[ver]\r\n\t"],
+    ),
+
+    AmigaDiskFile: (
+        name: "Amiga Disk File",
+        short_name: "ADF",
+        media_type: "application/x-amiga-disk-format",
+        extension: "adf",
+        kind: Disk,
+        signatures: [
+            b"DOS\0",
+            b"DOS\x01",
+            b"DOS\x02",
+            b"DOS\x03",
+            b"DOS\x04",
+            b"DOS\x05",
+            b"DOS\x06",
+            b"DOS\x07",
+        ],
+    ),
+
+    AndroidAppBundle: (
+        name: "Android App Bundle",
+        short_name: "AAB",
+        media_type: "application/vnd.android.app-bundle",
+        extension: "aab",
+        kind: Package,
+    ),
+
+    AndroidBinaryXml: (
+        name: "Android Binary XML",
+        short_name: "AXML",
+        media_type: "application/vnd.android.axml",
+        extension: "xml",
+        kind: Other,
+        signatures: [b"\x03\x00\x08\x00"],
+    ),
+
+    AndroidPackage: (
+        name: "Android Package",
+        short_name: "APK",
+        media_type: "application/vnd.android.package-archive",
+        extension: "apk",
+        kind: Package,
+    ),
+
+    AndroidResourceTable: (
+        name: "Android Resource Table",
+        short_name: "ARSC",
+        media_type: "application/x-arsc",
+        extension: "arsc",
+        kind: Other,
+        signatures: [b"\x02\x00\x0C\x00"],
+    ),
+
+    AnimatedPortableNetworkGraphics: (
+        name: "Animated Portable Network Graphics",
+        short_name: "APNG",
+        media_type: "image/apng",
+        extension: "apng",
+        kind: Image,
+        signatures: [
+            { 0: b"\x89PNG\r\n\x1A\n", 37: b"acTL" },
+            { 0: b"\x89PNG\r\n\x1A\n", 58: b"acTL" },
+        ],
+    ),
+
+    ApacheArrowIpcFile: (
+        name: "Apache Arrow IPC File",
+        short_name: "Arrow",
+        media_type: "application/vnd.apache.arrow.file",
+        extension: "arrow",
+        kind: Database,
+        signatures: [b"ARROW1"],
+    ),
+
+    ApacheAvro: (
+        name: "Apache Avro",
+        short_name: "Avro",
+        media_type: "application/vnd.apache.avro",
+        extension: "avro",
+        kind: Database,
+        signatures: [b"Obj\x01"],
+    ),
+
+    ApacheOrc: (
+        name: "Apache ORC",
+        short_name: "ORC",
+        media_type: "application/x-orc",
+        extension: "orc",
+        kind: Database,
+    ),
+
+    ApacheParquet: (
+        name: "Apache Parquet",
+        short_name: "Parquet",
+        media_type: "application/vnd.apache.parquet",
+        extension: "parquet",
+        kind: Database,
+        signatures: [b"PAR1"],
+    ),
+
+    Appimage: (
+        name: "AppImage",
+        media_type: "application/vnd.appimage",
+        extension: "AppImage",
+        kind: Package,
+        signatures: [
+            { 0: b"\x7FELF", 8: b"AI\x01\x00\x00\x00\x00\x00" },
+            { 0: b"\x7FELF", 8: b"AI\x02\x00\x00\x00\x00\x00" },
+        ],
+    ),
+
+    AppleDiskImage: (
+        name: "Apple Disk Image",
+        short_name: "DMG",
+        media_type: "application/x-apple-diskimage",
+        extension: "dmg",
+        kind: Disk,
+        signatures: [b"encrcdsa"],
+    ),
+
+    AppleIbooks: (
+        name: "Apple iBooks",
+        short_name: "iBooks",
+        media_type: "application/x-ibooks+zip",
+        extension: "ibooks",
+        kind: Ebook,
+    ),
+
+    AppleIconImage: (
+        name: "Apple Icon Image",
+        short_name: "icns",
+        media_type: "image/x-icns",
+        extension: "icns",
+        kind: Image,
+        signatures: [b"icns"],
+    ),
+
+    AppleItunesAudio: (
+        name: "Apple iTunes Audio",
+        short_name: "M4A",
+        media_type: "audio/mp4",
+        extension: "m4a",
+        kind: Audio,
+        signatures: [{ 4: b"ftypM4A" }],
+    ),
+
+    AppleItunesAudiobook: (
+        name: "Apple iTunes Audiobook",
+        short_name: "M4B",
+        media_type: "audio/mp4",
+        extension: "m4b",
+        kind: Audio,
+        signatures: [{ 4: b"ftypM4B" }],
+    ),
+
+    AppleItunesProtectedAudio: (
+        name: "Apple iTunes Protected Audio",
+        short_name: "M4P",
+        media_type: "audio/mp4",
+        extension: "m4p",
+        kind: Audio,
+        signatures: [{ 4: b"ftypM4P" }],
+    ),
+
+    AppleItunesVideo: (
+        name: "Apple iTunes Video",
+        short_name: "M4V",
+        media_type: "video/mp4",
+        extension: "m4v",
+        kind: Video,
+        signatures: [{ 4: b"ftypM4V" }],
+    ),
+
+    AppleKeynote: (
+        name: "Apple Keynote",
+        short_name: "Keynote",
+        media_type: "application/vnd.apple.keynote",
+        extension: "key",
+        kind: Presentation,
+    ),
+
+    AppleNumbers: (
+        name: "Apple Numbers",
+        short_name: "Numbers",
+        media_type: "application/vnd.apple.numbers",
+        extension: "numbers",
+        kind: Spreadsheet,
+    ),
+
+    ApplePages: (
+        name: "Apple Pages",
+        short_name: "Pages",
+        media_type: "application/vnd.apple.pages",
+        extension: "pages",
+        kind: Document,
+    ),
+
+    AppleQuicktime: (
+        name: "Apple QuickTime",
+        short_name: "MOV",
+        media_type: "video/quicktime",
+        extension: "mov",
+        kind: Video,
+        signatures: [
+            { 4: b"ftypqt" },
+            { 0: b"\0", 4: b"free" },
+            { 4: b"mdat" },
+            { 4: b"moov" },
+            { 0: b"\0", 4: b"pnot" },
+            { 0: b"\0", 4: b"skip" },
+            { 0: b"\0", 4: b"wide" },
+        ],
+    ),
+
+    Appledouble: (
+        name: "AppleDouble",
+        media_type: "application/applefile",
+        extension: "adf",
+        kind: Metadata,
+        signatures: [
+            b"\x00\x05\x16\x07\x00\x01\x00\x00",
+            b"\x00\x05\x16\x07\x00\x02\x00\x00",
+        ],
+    ),
+
+    Applesingle: (
+        name: "AppleSingle",
+        media_type: "application/applefile",
+        extension: "as",
+        kind: Other,
+        signatures: [
+            b"\x00\x05\x16\x00\x00\x01\x00\x00",
+            b"\x00\x05\x16\x00\x00\x02\x00\x00",
+        ],
+    ),
+
+    Appleworks: (
+        name: "AppleWorks",
+        short_name: "CWK",
+        media_type: "application/x-appleworks",
+        extension: "cwk",
+        kind: Document,
+        signatures: [
+            { 0: b"\x01", 4: b"BOBO" },
+            { 0: b"\x02", 4: b"BOBO" },
+            { 0: b"\x03", 4: b"BOBO" },
+            { 0: b"\x04", 4: b"BOBO" },
+            { 0: b"\x05", 4: b"BOBO" },
+            { 0: b"\x06", 4: b"BOBO" },
+        ],
+    ),
+
+    Ar: (
+        name: "ar",
+        media_type: "application/x-archive",
+        extension: "a",
+        kind: Archive,
+        signatures: [
+            b"!<arch>",
+            b"!<thin>",
+        ],
+    ),
+
+    ArbitraryBinaryData: (
+        name: "Arbitrary Binary Data",
+        short_name: "BIN",
+        media_type: "application/octet-stream",
+        extension: "bin",
+        kind: Other,
+    ),
+
+    ArchivedByRobertJung: (
+        name: "Archived by Robert Jung",
+        short_name: "ARJ",
+        media_type: "application/x-arj",
+        extension: "arj",
+        kind: Archive,
+        signatures: [{ 0: b"\x60\xEA", 10: b"\x02" }],
+    ),
+
+    ArcinfoInterchangeFile: (
+        name: "ArcInfo Interchange File",
+        short_name: "E00",
+        media_type: "application/x-e00",
+        extension: "e00",
+        kind: Geospatial,
+        signatures: [
+            b"EXP  0 ",
+            b"EXP  1 ",
+        ],
+    ),
+
+    AsciiSceneExport: (
+        name: "ASCII Scene Export",
+        short_name: "ASE",
+        media_type: "model/x-ase",
+        extension: "ase",
+        kind: Model,
+        signatures: [b"*3DSMAX_ASCIIEXPORT"],
+    ),
+
+    AsylumMusicFormat: (
+        name: "ASYLUM Music Format",
+        short_name: "AMF",
+        media_type: "audio/x-amf",
+        extension: "amf",
+        kind: Audio,
+        signatures: [b"ASYLUM Music Format V1.0\0"],
+    ),
+
+    Atari7800Rom: (
+        name: "Atari 7800 ROM",
+        short_name: "A78",
+        media_type: "application/x-atari-7800-rom",
+        extension: "a78",
+        kind: Rom,
+        signatures: [{ 1: b"ATARI7800" }],
+    ),
+
+    Atom: (
+        name: "Atom",
+        media_type: "application/atom+xml",
+        extension: "atom",
+        kind: Other,
+    ),
+
+    Au: (
+        name: "AU",
+        media_type: "audio/basic",
+        extension: "au",
+        kind: Audio,
+        signatures: [b".snd"],
+    ),
+
+    AudibleAudio: (
+        name: "Audible Audio",
+        short_name: "AA",
+        media_type: "audio/x-pn-audibleaudio",
+        extension: "aa",
+        kind: Audio,
+        signatures: [{ 4: b"\x57\x90\x75\x36" }],
+    ),
+
+    AudioCodec3: (
+        name: "Audio Codec 3",
+        short_name: "AC-3",
+        media_type: "audio/ac3",
+        extension: "ac3",
+        kind: Audio,
+        signatures: [b"\x0B\x77"],
+    ),
+
+    AudioCodec4: (
+        name: "Audio Codec 4",
+        short_name: "AC-4",
+        media_type: "audio/ac4",
+        extension: "ac4",
+        kind: Audio,
+    ),
+
+    AudioInterchangeFileFormat: (
+        name: "Audio Interchange File Format",
+        short_name: "AIFF",
+        media_type: "audio/x-aiff",
+        extension: "aiff",
+        kind: Audio,
+        signatures: [
+            { 0: b"FORM", 8: b"AIFC" },
+            { 0: b"FORM", 8: b"AIFF" },
+        ],
+    ),
+
+    AudioVideoInterleave: (
+        name: "Audio Video Interleave",
+        short_name: "AVI",
+        media_type: "video/x-msvideo",
+        extension: "avi",
+        kind: Video,
+        signatures: [{ 0: b"RIFF", 8: b"AVI " }],
+    ),
+
+    AudioVisualResearch: (
+        name: "Audio Visual Research",
+        short_name: "AVR",
+        media_type: "audio/x-avr",
+        extension: "avr",
+        kind: Audio,
+        signatures: [b"2BIT"],
+    ),
+
+    AutocadDrawing: (
+        name: "AutoCAD Drawing",
+        short_name: "DWG",
+        media_type: "image/vnd.dwg",
+        extension: "dwg",
+        kind: Model,
+        signatures: [
+            b"AC1.",
+            b"AC10",
+            b"AC2.",
+            b"MC0.",
+        ],
+    ),
+
+    Autodesk123d: (
+        name: "Autodesk 123D",
+        short_name: "123DX",
+        media_type: "model/x-123dx",
+        extension: "123dx",
+        kind: Model,
+    ),
+
+    AutodeskAlias: (
+        name: "Autodesk Alias",
+        short_name: "WIRE",
+        media_type: "model/x-wire",
+        extension: "wire",
+        kind: Model,
+        signatures: [
+            { 12: b"Alias PowerAnimator" },
+            b"\x8FStudioPacketFile",
+            { 12: b"Alias Studio" },
+        ],
+    ),
+
+    AutodeskAnimator: (
+        name: "Autodesk Animator",
+        short_name: "FLI",
+        media_type: "video/x-fli",
+        extension: "fli",
+        kind: Video,
+        signatures: [{ 4: b"\x11\xAF" }],
+    ),
+
+    AutodeskAnimatorPro: (
+        name: "Autodesk Animator Pro",
+        short_name: "FLC",
+        media_type: "video/x-flc",
+        extension: "flc",
+        kind: Video,
+        signatures: [{ 4: b"\x12\xAF" }],
+    ),
+
+    AutodeskInventorAssembly: (
+        name: "Autodesk Inventor Assembly",
+        short_name: "IAM",
+        media_type: "model/x-autodesk-iam",
+        extension: "iam",
+        kind: Model,
+    ),
+
+    AutodeskInventorDrawing: (
+        name: "Autodesk Inventor Drawing",
+        short_name: "IDW",
+        media_type: "model/x-autodesk-idw",
+        extension: "idw",
+        kind: Model,
+    ),
+
+    AutodeskInventorPart: (
+        name: "Autodesk Inventor Part",
+        short_name: "IPT",
+        media_type: "model/x-autodesk-ipt",
+        extension: "ipt",
+        kind: Model,
+    ),
+
+    AutodeskInventorPresentation: (
+        name: "Autodesk Inventor Presentation",
+        short_name: "IPN",
+        media_type: "model/x-autodesk-ipn",
+        extension: "ipn",
+        kind: Model,
+    ),
+
+    Av1ImageFileFormat: (
+        name: "AV1 Image File Format",
+        short_name: "AVIF",
+        media_type: "image/avif",
+        extension: "avif",
+        kind: Image,
+        signatures: [
+            { 4: b"ftypavif" },
+            { 4: b"ftypmif3avif" },
+        ],
+    ),
+
+    Av1ImageFileFormatSequence: (
+        name: "AV1 Image File Format Sequence",
+        short_name: "AVIFS",
+        media_type: "image/avif",
+        extension: "avif",
+        kind: Image,
+        signatures: [{ 4: b"ftypavis" }],
+    ),
+
+    BasisUniversal: (
+        name: "Basis Universal",
+        short_name: "Basis",
+        media_type: "image/x-basis",
+        extension: "basis",
+        kind: Image,
+        signatures: [b"\x73\x42\x13\x00\x4D\x00"],
+    ),
+
+    BathymetricAttributedGrid: (
+        name: "Bathymetric Attributed Grid",
+        short_name: "BAG",
+        media_type: "application/x-bag",
+        extension: "bag",
+        kind: Geospatial,
+    ),
+
+    BdavMpeg2TransportStream: (
+        name: "BDAV MPEG-2 Transport Stream",
+        short_name: "M2TS",
+        media_type: "video/mp2t",
+        extension: "m2ts",
+        kind: Video,
+        signatures: [{ 4: b"\x47", 196: b"\x47", 388: b"\x47" }],
+    ),
+
+    BetterPortableGraphics: (
+        name: "Better Portable Graphics",
+        short_name: "BPG",
+        media_type: "image/bpg",
+        extension: "bpg",
+        kind: Image,
+        signatures: [b"BPG\xFB"],
+    ),
+
+    BinaryCafeStream: (
+        name: "Binary Cafe Stream",
+        short_name: "BFSTM",
+        media_type: "audio/x-bfstm",
+        extension: "bfstm",
+        kind: Audio,
+        signatures: [
+            b"\x46\x53\x54\x4D\xFE\xFF",
+            b"\x46\x53\x54\x4D\xFF\xFE",
+        ],
+    ),
+
+    BinaryCtrStream: (
+        name: "Binary CTR Stream",
+        short_name: "BCSTM",
+        media_type: "audio/x-bcstm",
+        extension: "bcstm",
+        kind: Audio,
+        signatures: [b"\x43\x53\x54\x4D\xFF\xFE"],
+    ),
+
+    BinaryRevolutionStream: (
+        name: "Binary Revolution Stream",
+        short_name: "BRSTM",
+        media_type: "audio/x-brstm",
+        extension: "brstm",
+        kind: Audio,
+        signatures: [b"\x52\x53\x54\x4D\xFE\xFF"],
+    ),
+
+    Binhex: (
+        name: "BinHex",
+        short_name: "HQX",
+        media_type: "application/mac-binhex40",
+        extension: "hqx",
+        kind: Archive,
+        signatures: [b"(This file must be converted with BinHex"],
+    ),
+
+    Bink2: (
+        name: "Bink 2",
+        short_name: "BK2",
+        media_type: "video/vnd.radgamettools.bink",
+        extension: "bk2",
+        kind: Video,
+        signatures: [
+            b"KB2a",
+            b"KB2d",
+            b"KB2f",
+            b"KB2g",
+            b"KB2h",
+            b"KB2i",
+            b"KB2j",
+            b"KB2k",
+            b"KB2m",
+            b"KB2n",
+        ],
+    ),
+
+    BinkVideo: (
+        name: "Bink Video",
+        short_name: "BIK",
+        media_type: "video/vnd.radgamettools.bink",
+        extension: "bik",
+        kind: Video,
+        signatures: [
+            b"BIKb",
+            b"BIKd",
+            b"BIKf",
+            b"BIKg",
+            b"BIKh",
+            b"BIKi",
+            b"BIKk",
+        ],
+    ),
+
+    BiovisionHierarchy: (
+        name: "Biovision Hierarchy",
+        short_name: "BVH",
+        media_type: "model/x-bvh",
+        extension: "bvh",
+        kind: Model,
+        signatures: [
+            b"HIERARCHY\nROOT",
+            b"HIERARCHY\r\nROOT",
+        ],
+    ),
+
+    Bittorrent: (
+        name: "BitTorrent",
+        short_name: "torrent",
+        media_type: "application/x-bittorrent",
+        extension: "torrent",
+        kind: Metadata,
+        signatures: [
+            b"d13:announce-list",
+            b"d13:creation date",
+            b"d10:created by",
+            b"d8:announce",
+            b"d8:encoding",
+            b"d8:url-list",
+            b"d7:comment",
+            b"d4:info",
+        ],
+    ),
+
+    Blender: (
+        name: "Blender",
+        short_name: "BLEND",
+        media_type: "application/x-blender",
+        extension: "blend",
+        kind: Model,
+        signatures: [b"BLENDER"],
+    ),
+
+    Blitz3d: (
+        name: "Blitz3D",
+        short_name: "B3D",
+        media_type: "model/x-b3d",
+        extension: "b3d",
+        kind: Model,
+        signatures: [{ 0: b"BB3D", 9: b"\x00\x00\x00" }],
+    ),
+
+    BlizzardPicture: (
+        name: "Blizzard Picture",
+        short_name: "BLP",
+        media_type: "image/x-blp",
+        extension: "blp",
+        kind: Image,
+        signatures: [
+            b"\x42\x4C\x50\x31\x00\x00\x00\x00",
+            b"\x42\x4C\x50\x31\x01\x00\x00\x00",
+            b"\x42\x4C\x50\x32\x01\x00\x00\x00",
+        ],
+    ),
+
+    BmfontAscii: (
+        name: "BMFont ASCII",
+        short_name: "FNT",
+        media_type: "application/x-angelcode-bmfont",
+        extension: "fnt",
+        kind: Font,
+        signatures: [b"info face="],
+    ),
+
+    BmfontBinary: (
+        name: "BMFont Binary",
+        short_name: "FNT",
+        media_type: "application/x-angelcode-bmfont",
+        extension: "fnt",
+        kind: Font,
+        signatures: [b"BMF\x03"],
+    ),
+
+    BroadBandEbook: (
+        name: "Broad Band eBook",
+        short_name: "BBeB",
+        media_type: "application/x-sony-bbeb",
+        extension: "lrf",
+        kind: Ebook,
+        signatures: [b"L\0R\0F\0\0\0"],
+    ),
+
+    BsbNauticalChart: (
+        name: "BSB Nautical Chart",
+        short_name: "KAP",
+        media_type: "application/x-bsb",
+        extension: "kap",
+        kind: Geospatial,
+    ),
+
+    Bzip: (
+        name: "bzip",
+        short_name: "BZ",
+        media_type: "application/x-bzip",
+        extension: "bz",
+        kind: Compressed,
+        signatures: [b"BZ0"],
+    ),
+
+    Bzip2: (
+        name: "bzip2",
+        short_name: "BZ2",
+        media_type: "application/x-bzip2",
+        extension: "bz2",
+        kind: Compressed,
+        signatures: [
+            { 0: b"BZh", 4: b"\x17\x72\x45\x38\x50\x90" },
+            { 0: b"BZh", 4: b"1AY&SY" },
+        ],
+    ),
+
+    Bzip3: (
+        name: "BZip3",
+        short_name: "BZ3",
+        media_type: "application/vnd.bzip3",
+        extension: "bz3",
+        kind: Compressed,
+        signatures: [b"BZ3v1"],
+    ),
+
+    Cabinet: (
+        name: "Cabinet",
+        short_name: "CAB",
+        media_type: "application/vnd.ms-cab-compressed",
+        extension: "cab",
+        kind: Archive,
+        signatures: [
+            b"ISc(",
+            b"MSCF",
+        ],
+    ),
+
+    CaligariTruespace: (
+        name: "Caligari trueSpace",
+        short_name: "COB",
+        media_type: "model/x-cob",
+        extension: "cob",
+        kind: Model,
+        signatures: [b"Caligari V00.01"],
+    ),
+
+    CanonRaw: (
+        name: "Canon RAW",
+        short_name: "CRW",
+        media_type: "image/x-canon-crw",
+        extension: "crw",
+        kind: Image,
+        signatures: [b"II\x1A\0\0\0HEAPCCDR"],
+    ),
+
+    CanonRaw2: (
+        name: "Canon RAW 2",
+        short_name: "CR2",
+        media_type: "image/x-canon-cr2",
+        extension: "cr2",
+        kind: Image,
+        signatures: [
+            { 0: b"\x49\x49\x2A\x00", 8: b"CR" },
+            { 0: b"\x4D\x4D\x00\x2A", 8: b"CR" },
+        ],
+    ),
+
+    CanonRaw3: (
+        name: "Canon RAW 3",
+        short_name: "CR3",
+        media_type: "image/x-canon-cr3",
+        extension: "cr3",
+        kind: Image,
+        signatures: [{ 4: b"ftypcrx" }],
+    ),
+
+    CdAudio: (
+        name: "CD Audio",
+        short_name: "CDA",
+        media_type: "application/x-cdf",
+        extension: "cda",
+        kind: Metadata,
+        signatures: [{ 0: b"RIFF", 8: b"CDDAfmt " }],
+    ),
+
+    Cinema4d: (
+        name: "Cinema 4D",
+        short_name: "C4D",
+        media_type: "model/x-c4d",
+        extension: "c4d",
+        kind: Model,
+        signatures: [{ 1: b"C4DC4D6" }],
+    ),
+
+    Cineon: (
+        name: "Cineon",
+        short_name: "CIN",
+        media_type: "image/x-cineon",
+        extension: "cin",
+        kind: Image,
+        signatures: [
+            b"\x80\x2A\x5F\xD7",
+            b"\xD7\x5F\x2A\x80",
+        ],
+    ),
+
+    CircuitDiagramDocument: (
+        name: "Circuit Diagram Document",
+        short_name: "CDDX",
+        media_type: "application/vnd.circuitdiagram.document.main+xml",
+        extension: "cddx",
+        kind: Diagram,
+    ),
+
+    ClojureScript: (
+        name: "Clojure Script",
+        media_type: "text/x-clojure",
+        extension: "clj",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/clojure",
+            b"#!/usr/bin/env clojure",
+            b"#!/usr/local/bin/clj",
+            b"#!/usr/bin/clojure",
+            b"#!/usr/bin/env clj",
+            b"#!/usr/bin/clj",
+        ],
+    ),
+
+    CollaborativeDesignActivity: (
+        name: "Collaborative Design Activity",
+        short_name: "COLLADA",
+        media_type: "model/vnd.collada+xml",
+        extension: "dae",
+        kind: Model,
+    ),
+
+    Commodore64Cartridge: (
+        name: "Commodore 64 Cartridge",
+        short_name: "CRT",
+        media_type: "application/x-commodore-crt",
+        extension: "crt",
+        kind: Rom,
+        signatures: [b"C64 CARTRIDGE"],
+    ),
+
+    Commodore64Program: (
+        name: "Commodore 64 Program",
+        short_name: "PRG",
+        media_type: "application/x-commodore-exec",
+        extension: "prg",
+        kind: Executable,
+        signatures: [{ 0: b"\x01\x08", 6: b"\x9E" }],
+    ),
+
+    CommonDataFormat: (
+        name: "Common Data Format",
+        short_name: "CDF",
+        media_type: "application/x-cdf",
+        extension: "cdf",
+        kind: Other,
+        signatures: [
+            b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF",
+            b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01",
+            b"\xCD\xF2\x60\x02\x00\x00\xFF\xFF",
+            b"\xCD\xF2\x60\x02\xCC\xCC\x00\x01",
+        ],
+    ),
+
+    CommonObjectFileFormat: (
+        name: "Common Object File Format",
+        short_name: "COFF",
+        media_type: "application/x-coff",
+        extension: "obj",
+        kind: Executable,
+        signatures: [
+            b"\x00\x02",
+            b"\x4C\x01",
+            b"\x64\x86",
+            b"\x64\xAA",
+        ],
+    ),
+
+    CompoundFileBinary: (
+        name: "Compound File Binary",
+        short_name: "CFB",
+        media_type: "application/x-cfb",
+        extension: "cfb",
+        kind: Other,
+        signatures: [b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"],
+    ),
+
+    ComputerGraphicsMetafile: (
+        name: "Computer Graphics Metafile",
+        short_name: "CGM",
+        media_type: "image/cgm",
+        extension: "cgm",
+        kind: Image,
+        signatures: [
+            b"BEGMF ",
+            b"BegMF ",
+            b"begmf ",
+        ],
+    ),
+
+    CoreAudioFormat: (
+        name: "Core Audio Format",
+        short_name: "CAF",
+        media_type: "audio/x-caf",
+        extension: "caf",
+        kind: Audio,
+        signatures: [b"caff\0\x01"],
+    ),
+
+    CorelPresentations: (
+        name: "Corel Presentations",
+        short_name: "SHW",
+        media_type: "application/x-corelpresentations",
+        extension: "shw",
+        kind: Presentation,
+        signatures: [
+            { 0: b"\xFFWPC", 8: b"\x0F\x0F" },
+            { 0: b"\xFFWPC", 8: b"\x0F\x10" },
+        ],
+    ),
+
+    CorelPresentations7: (
+        name: "Corel Presentations 7",
+        short_name: "SHW",
+        media_type: "application/x-corelpresentations",
+        extension: "shw",
+        kind: Presentation,
+    ),
+
+    CoreldrawDrawing: (
+        name: "CorelDRAW Drawing",
+        short_name: "CDR",
+        media_type: "application/vnd.corel-draw",
+        extension: "cdr",
+        kind: Image,
+        signatures: [
+            { 0: b"RIFF", 8: b"CDR", 11: Not(b"X") },
+            { 0: b"RIFF", 8: b"cdr" },
+        ],
+    ),
+
+    Cpio: (
+        name: "cpio",
+        media_type: "application/x-cpio",
+        extension: "cpio",
+        kind: Archive,
+        signatures: [
+            b"070701",
+            b"070702",
+            b"070707",
+            b"\x71\xC7",
+            b"\xC7\x71",
+        ],
+    ),
+
+    CreativeVoice: (
+        name: "Creative Voice",
+        short_name: "VOC",
+        media_type: "audio/x-voc",
+        extension: "voc",
+        kind: Audio,
+        signatures: [b"Creative Voice File\x1A\x1A\0"],
+    ),
+
+    DalvikExecutable: (
+        name: "Dalvik Executable",
+        short_name: "DEX",
+        media_type: "application/x-dex",
+        extension: "dex",
+        kind: Executable,
+        signatures: [{ 0: b"dex\n", 7: b"\0" }],
+    ),
+
+    DataForkSuitcase: (
+        name: "Data Fork Suitcase",
+        short_name: "DFONT",
+        media_type: "application/x-dfont",
+        extension: "dfont",
+        kind: Font,
+    ),
+
+    DataInterchangeFormat: (
+        name: "Data Interchange Format",
+        short_name: "DIF",
+        media_type: "application/x-dif",
+        extension: "dif",
+        kind: Spreadsheet,
+        signatures: [
+            b"TABLE\n0,1\n",
+            b"TABLE\r0,1\r",
+            b"TABLE\r\n0,1\r\n",
+        ],
+    ),
+
+    Dbase: (
+        name: "dBASE",
+        short_name: "DBF",
+        media_type: "application/vnd.dbf",
+        extension: "dbf",
+        kind: Database,
+    ),
+
+    Dcx: (
+        name: "DCX",
+        media_type: "image/x-dcx",
+        extension: "dcx",
+        kind: Image,
+        signatures: [b"\xB1\x68\xDE\x3A"],
+    ),
+
+    DebianPackage: (
+        name: "Debian Package",
+        short_name: "deb",
+        media_type: "application/vnd.debian.binary-package",
+        extension: "deb",
+        kind: Package,
+        signatures: [b"!<arch>\ndebian-binary"],
+    ),
+
+    DerCertificate: (
+        name: "DER Certificate",
+        short_name: "DER",
+        media_type: "application/pkix-cert",
+        extension: "der",
+        kind: Other,
+        signatures: [
+            { 0: b"\x30\x82", 4: b"\x30\x82", 8: b"\xA0\x03\x02\x01\x02\x02" },
+            { 0: b"\x30\x82", 4: b"\x30\x81", 7: b"\xA0\x03\x02\x01\x02\x02" },
+            { 0: b"\x30\x81", 3: b"\x30\x81", 6: b"\xA0\x03\x02\x01\x02\x02" },
+        ],
+    ),
+
+    DesignWebFormat: (
+        name: "Design Web Format",
+        short_name: "DWF",
+        media_type: "model/vnd.dwf",
+        extension: "dwf",
+        kind: Model,
+        signatures: [b"(DWF V"],
+    ),
+
+    DesignWebFormatXps: (
+        name: "Design Web Format XPS",
+        short_name: "DWFx",
+        media_type: "model/vnd.dwfx+xps",
+        extension: "dwfx",
+        kind: Model,
+    ),
+
+    DigiboosterProModule: (
+        name: "DigiBooster Pro Module",
+        short_name: "DBM",
+        media_type: "audio/x-dbm",
+        extension: "dbm",
+        kind: Audio,
+        signatures: [
+            b"\x44\x42\x4D\x30\x02",
+            b"\x44\x42\x4D\x30\x03",
+        ],
+    ),
+
+    DigitalImagingAndCommunicationsInMedicine: (
+        name: "Digital Imaging and Communications in Medicine",
+        short_name: "DICOM",
+        media_type: "application/dicom",
+        extension: "dcm",
+        kind: Image,
+        signatures: [{ 128: b"DICM" }],
+    ),
+
+    DigitalNegative: (
+        name: "Digital Negative",
+        short_name: "DNG",
+        media_type: "image/x-adobe-dng",
+        extension: "dng",
+        kind: Image,
+    ),
+
+    DigitalPictureExchange: (
+        name: "Digital Picture Exchange",
+        short_name: "DPX",
+        media_type: "image/dpx",
+        extension: "dpx",
+        kind: Image,
+        signatures: [
+            b"SDPX",
+            b"XPDS",
+        ],
+    ),
+
+    DigitalSpeechStandard: (
+        name: "Digital Speech Standard",
+        short_name: "DSS",
+        media_type: "audio/x-dss",
+        extension: "dss",
+        kind: Audio,
+        signatures: [
+            b"\x02dss",
+            b"\x03dss",
+            b"\x06dss",
+        ],
+    ),
+
+    DigitalSpeechStandardPro: (
+        name: "Digital Speech Standard Pro",
+        short_name: "DS2",
+        media_type: "audio/x-ds2",
+        extension: "ds2",
+        kind: Audio,
+        signatures: [
+            b"\x01ds2",
+            b"\x03ds2",
+            b"\x03enc",
+            b"\x07ds2",
+            b"\x11ds2",
+        ],
+    ),
+
+    DigitalTrackerModule: (
+        name: "Digital Tracker Module",
+        short_name: "DTM",
+        media_type: "audio/x-dtm",
+        extension: "dtm",
+        kind: Audio,
+        signatures: [{ 0: b"D.T.\0\0\0", 8: b"\x00\x00" }],
+    ),
+
+    DigitalVideo: (
+        name: "Digital Video",
+        short_name: "DV",
+        media_type: "video/dv",
+        extension: "dv",
+        kind: Video,
+        signatures: [{ 0: b"\x1F\x07\x00", 80: b"\x3F\x07\x00" }],
+    ),
+
+    DigitrakkerModule: (
+        name: "Digitrakker Module",
+        short_name: "MDL",
+        media_type: "audio/x-mdl",
+        extension: "mdl",
+        kind: Audio,
+        signatures: [
+            b"\x44\x4D\x44\x4C\x00",
+            b"\x44\x4D\x44\x4C\x10",
+            b"\x44\x4D\x44\x4C\x11",
+        ],
+    ),
+
+    Djvu: (
+        name: "DjVu",
+        media_type: "image/vnd.djvu",
+        extension: "djvu",
+        kind: Document,
+        signatures: [
+            { 0: b"AT&TFORM", 12: b"DJVI" },
+            { 0: b"AT&TFORM", 12: b"DJVM" },
+            { 0: b"AT&TFORM", 12: b"DJVU" },
+            { 0: b"AT&TFORM", 12: b"THUM" },
+        ],
+    ),
+
+    DrawIo: (
+        name: "draw.io",
+        media_type: "application/vnd.jgraph.mxfile",
+        extension: "drawio",
+        kind: Diagram,
+    ),
+
+    DrawingInterchangeFormatAscii: (
+        name: "Drawing Interchange Format ASCII",
+        short_name: "DXF",
+        media_type: "image/vnd.dxf",
+        extension: "dxf",
+        kind: Model,
+    ),
+
+    DrawingInterchangeFormatBinary: (
+        name: "Drawing Interchange Format Binary",
+        short_name: "DXF",
+        media_type: "image/vnd.dxf",
+        extension: "dxf",
+        kind: Model,
+        signatures: [b"AutoCAD Binary DXF"],
+    ),
+
+    DtsCoherentAcoustics: (
+        name: "DTS Coherent Acoustics",
+        short_name: "DTS",
+        media_type: "audio/vnd.dts",
+        extension: "dts",
+        kind: Audio,
+        signatures: [
+            b"\x7F\xFE\x80\x01",
+            b"\xFE\x7F\x01\x80",
+            b"\x1F\xFF\xE8\x00\x07",
+            b"\xFF\x1F\x00\xE8",
+        ],
+    ),
+
+    DtsHd: (
+        name: "DTS-HD",
+        media_type: "audio/vnd.dts.hd",
+        extension: "dtshd",
+        kind: Audio,
+        signatures: [b"DTSHDHDR"],
+    ),
+
+    Duckdb: (
+        name: "DuckDB",
+        media_type: "application/x-duckdb",
+        extension: "duckdb",
+        kind: Database,
+        signatures: [{ 8: b"DUCK" }],
+    ),
+
+    DynamicLinkLibrary: (
+        name: "Dynamic-Link Library",
+        short_name: "DLL",
+        media_type: "application/vnd.microsoft.portable-executable",
+        extension: "dll",
+        kind: Executable,
+    ),
+
+    E57: (
+        name: "E57",
+        media_type: "model/e57",
+        extension: "e57",
+        kind: Model,
+        signatures: [b"ASTM-E57"],
+    ),
+
+    EightBitSampledVoice: (
+        name: "8-Bit Sampled Voice",
+        short_name: "8SVX",
+        media_type: "audio/x-8svx",
+        extension: "8svx",
+        kind: Audio,
+        signatures: [{ 0: b"FORM", 8: b"8SVX" }],
+    ),
+
+    ElectronicPublication: (
+        name: "Electronic Publication",
+        short_name: "EPUB",
+        media_type: "application/epub+zip",
+        extension: "epub",
+        kind: Ebook,
+    ),
+
+    EmbeddedOpentype: (
+        name: "Embedded OpenType",
+        short_name: "EOT",
+        media_type: "application/vnd.ms-fontobject",
+        extension: "eot",
+        kind: Font,
+        signatures: [
+            { 8: b"\x00\x00\x01", 34: b"LP" },
+            { 8: b"\x01\x00\x02", 34: b"LP" },
+            { 8: b"\x02\x00\x02", 34: b"LP" },
+        ],
+    ),
+
+    Empty: (
+        name: "Empty",
+        media_type: "application/x-empty",
+        extension: "empty",
+        kind: Other,
+    ),
+
+    EncapsulatedPostscript: (
+        name: "Encapsulated PostScript",
+        short_name: "EPS",
+        media_type: "image/x-eps",
+        extension: "eps",
+        kind: Image,
+        signatures: [
+            { 0: b"%!PS-Adobe-", 14: b" EPSF-" },
+            b"\xC5\xD0\xD3\xC6",
+        ],
+    ),
+
+    EnhancedMetafile: (
+        name: "Enhanced Metafile",
+        short_name: "EMF",
+        media_type: "image/emf",
+        extension: "emf",
+        kind: Image,
+        signatures: [{ 0: b"\x01\x00\x00\x00", 40: b" EMF" }],
+    ),
+
+    EnterpriseApplicationArchive: (
+        name: "Enterprise Application Archive",
+        short_name: "EAR",
+        media_type: "application/java-archive",
+        extension: "ear",
+        kind: Package,
+    ),
+
+    ExecutableAndLinkingFormat: (
+        name: "Executable and Linking Format",
+        short_name: "ELF",
+        media_type: "application/x-executable",
+        extension: "elf",
+        kind: Executable,
+        signatures: [b"\x7FELF"],
+    ),
+
+    Extensible3d: (
+        name: "Extensible 3D",
+        short_name: "X3D",
+        media_type: "model/x3d+xml",
+        extension: "x3d",
+        kind: Model,
+    ),
+
+    ExtensibleArchive: (
+        name: "eXtensible ARchive",
+        short_name: "XAR",
+        media_type: "application/x-xar",
+        extension: "xar",
+        kind: Archive,
+        signatures: [b"xar!"],
+    ),
+
+    ExtensibleBinaryMetaLanguage: (
+        name: "Extensible Binary Meta Language",
+        short_name: "EBML",
+        media_type: "application/x-ebml",
+        extension: "ebml",
+        kind: Other,
+        signatures: [b"\x1A\x45\xDF\xA3"],
+    ),
+
+    ExtensibleImageSerializationFormat: (
+        name: "Extensible Image Serialization Format",
+        short_name: "XISF",
+        media_type: "image/x-xisf",
+        extension: "xisf",
+        kind: Image,
+        signatures: [b"XISF0100"],
+    ),
+
+    ExtensibleMarkupLanguage: (
+        name: "Extensible Markup Language",
+        short_name: "XML",
+        media_type: "text/xml",
+        extension: "xml",
+        kind: Other,
+        signatures: [
+            b"\xFE\xFF\0<\0?\0x\0m\0l",
+            b"\xFF\xFE<\0?\0x\0m\0l\0",
+            b"\xEF\xBB\xBF<?xml",
+            b"<?xml",
+        ],
+    ),
+
+    FarandoleComposerModule: (
+        name: "Farandole Composer Module",
+        short_name: "FAR",
+        media_type: "audio/x-far",
+        extension: "far",
+        kind: Audio,
+        signatures: [{ 0: b"\x46\x41\x52\xFE", 44: b"\x0D\x0A\x1A" }],
+    ),
+
+    Farbfeld: (
+        name: "farbfeld",
+        short_name: "FF",
+        media_type: "image/x-farbfeld",
+        extension: "ff",
+        kind: Image,
+        signatures: [b"farbfeld"],
+    ),
+
+    Fasttracker2ExtendedModule: (
+        name: "FastTracker 2 Extended Module",
+        short_name: "XM",
+        media_type: "audio/x-xm",
+        extension: "xm",
+        kind: Audio,
+        signatures: [b"Extended Module:"],
+    ),
+
+    Fictionbook: (
+        name: "FictionBook",
+        short_name: "FB2",
+        media_type: "application/x-fictionbook+xml",
+        extension: "fb2",
+        kind: Ebook,
+    ),
+
+    FictionbookZip: (
+        name: "FictionBook ZIP",
+        short_name: "FBZ",
+        media_type: "application/x-zip-compressed-fb2",
+        extension: "fbz",
+        kind: Ebook,
+    ),
+
+    Figfont: (
+        name: "FIGfont",
+        short_name: "FLF",
+        media_type: "application/x-figlet",
+        extension: "flf",
+        kind: Font,
+        signatures: [b"flf2a"],
+    ),
+
+    FigmaDesign: (
+        name: "Figma Design",
+        short_name: "FIG",
+        media_type: "image/x-figma",
+        extension: "fig",
+        kind: Image,
+        signatures: [b"fig-kiwi"],
+    ),
+
+    Filmbox: (
+        name: "Filmbox",
+        short_name: "FBX",
+        media_type: "application/vnd.autodesk.fbx",
+        extension: "fbx",
+        kind: Model,
+        signatures: [
+            b"Kaydara FBX Binary  \0",
+            b"; FBX ",
+        ],
+    ),
+
+    FlashCs5Document: (
+        name: "Flash CS5 Document",
+        short_name: "FLA",
+        media_type: "application/vnd.adobe.fla",
+        extension: "fla",
+        kind: Other,
+    ),
+
+    FlashDocument: (
+        name: "Flash Document",
+        short_name: "FLA",
+        media_type: "application/vnd.adobe.fla",
+        extension: "fla",
+        kind: Other,
+    ),
+
+    FlashMp4Audio: (
+        name: "Flash MP4 Audio",
+        short_name: "F4A",
+        media_type: "audio/mp4",
+        extension: "f4a",
+        kind: Audio,
+        signatures: [
+            { 4: b"ftypF4A" },
+            { 4: b"ftypf4a" },
+        ],
+    ),
+
+    FlashMp4Audiobook: (
+        name: "Flash MP4 Audiobook",
+        short_name: "F4B",
+        media_type: "audio/mp4",
+        extension: "f4b",
+        kind: Audio,
+        signatures: [
+            { 4: b"ftypF4B" },
+            { 4: b"ftypf4b" },
+        ],
+    ),
+
+    FlashMp4ProtectedVideo: (
+        name: "Flash MP4 Protected Video",
+        short_name: "F4P",
+        media_type: "video/mp4",
+        extension: "f4p",
+        kind: Video,
+        signatures: [
+            { 4: b"ftypF4P" },
+            { 4: b"ftypf4p" },
+        ],
+    ),
+
+    FlashMp4Video: (
+        name: "Flash MP4 Video",
+        short_name: "F4V",
+        media_type: "video/mp4",
+        extension: "f4v",
+        kind: Video,
+        signatures: [
+            { 4: b"ftypF4V" },
+            { 4: b"ftypf4v" },
+        ],
+    ),
+
+    FlashVideo: (
+        name: "Flash Video",
+        short_name: "FLV",
+        media_type: "video/x-flv",
+        extension: "flv",
+        kind: Video,
+        signatures: [b"FLV\x01"],
+    ),
+
+    Flashpix: (
+        name: "FlashPix",
+        short_name: "FPX",
+        media_type: "image/vnd.fpx",
+        extension: "fpx",
+        kind: Image,
+    ),
+
+    Flatgeobuf: (
+        name: "FlatGeobuf",
+        short_name: "FGB",
+        media_type: "application/vnd.fgb",
+        extension: "fgb",
+        kind: Geospatial,
+        signatures: [b"\x66\x67\x62\x03\x66\x67\x62"],
+    ),
+
+    FlexibleAndInteroperableDataTransfer: (
+        name: "Flexible and Interoperable Data Transfer",
+        short_name: "FIT",
+        media_type: "application/vnd.ant.fit",
+        extension: "fit",
+        kind: Geospatial,
+        signatures: [{ 8: b".FIT" }],
+    ),
+
+    FlexibleFileFormat: (
+        name: "Flexible File Format",
+        short_name: "3F",
+        media_type: "image/x-hasselblad-fff",
+        extension: "fff",
+        kind: Image,
+    ),
+
+    FlexibleImageTransportSystem: (
+        name: "Flexible Image Transport System",
+        short_name: "FITS",
+        media_type: "application/fits",
+        extension: "fits",
+        kind: Image,
+        signatures: [b"SIMPLE  =                    T"],
+    ),
+
+    FourXMovie: (
+        name: "4X Movie",
+        short_name: "4XM",
+        media_type: "video/x-4xmv",
+        extension: "4xm",
+        kind: Video,
+        signatures: [{ 0: b"RIFF", 8: b"4XMV" }],
+    ),
+
+    FreeLosslessAudioCodec: (
+        name: "Free Lossless Audio Codec",
+        short_name: "FLAC",
+        media_type: "audio/flac",
+        extension: "flac",
+        kind: Audio,
+        signatures: [b"fLaC"],
+    ),
+
+    FreeLosslessImageFormat: (
+        name: "Free Lossless Image Format",
+        short_name: "FLIF",
+        media_type: "image/flif",
+        extension: "flif",
+        kind: Image,
+        signatures: [b"FLIF"],
+    ),
+
+    FujifilmRaw: (
+        name: "Fujifilm RAW",
+        short_name: "RAF",
+        media_type: "image/x-fuji-raf",
+        extension: "raf",
+        kind: Image,
+        signatures: [b"FUJIFILMCCD-RAW"],
+    ),
+
+    Fusion360: (
+        name: "Fusion 360",
+        short_name: "F3D",
+        media_type: "model/x-f3d",
+        extension: "f3d",
+        kind: Model,
+    ),
+
+    GalaxyMusicSystemModule: (
+        name: "Galaxy Music System Module",
+        short_name: "J2B",
+        media_type: "audio/x-j2b",
+        extension: "j2b",
+        kind: Audio,
+        signatures: [
+            b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE",
+            b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF",
+        ],
+    ),
+
+    GameBoyAdvanceRom: (
+        name: "Game Boy Advance ROM",
+        short_name: "GBA",
+        media_type: "application/x-gba-rom",
+        extension: "gba",
+        kind: Rom,
+        signatures: [{ 4: b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" }],
+    ),
+
+    GameBoyColorRom: (
+        name: "Game Boy Color ROM",
+        short_name: "GBC",
+        media_type: "application/x-gameboy-color-rom",
+        extension: "gbc",
+        kind: Rom,
+        signatures: [
+            { 260: b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B", 323: b"\x80" },
+            { 260: b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B", 323: b"\xC0" },
+        ],
+    ),
+
+    GameBoyRom: (
+        name: "Game Boy ROM",
+        short_name: "GB",
+        media_type: "application/x-gameboy-rom",
+        extension: "gb",
+        kind: Rom,
+        signatures: [{ 260: b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" }],
+    ),
+
+    GameGearRom: (
+        name: "Game Gear ROM",
+        short_name: "GG",
+        media_type: "application/x-gamegear-rom",
+        extension: "gg",
+        kind: Rom,
+        signatures: [
+            { 32752: b"TMR SEGA", 32767: b"\x50" },
+            { 32752: b"TMR SEGA", 32767: b"\x51" },
+            { 32752: b"TMR SEGA", 32767: b"\x5C" },
+            { 32752: b"TMR SEGA", 32767: b"\x5E" },
+            { 32752: b"TMR SEGA", 32767: b"\x5F" },
+            { 32752: b"TMR SEGA", 32767: b"\x60" },
+            { 32752: b"TMR SEGA", 32767: b"\x61" },
+            { 32752: b"TMR SEGA", 32767: b"\x6C" },
+            { 32752: b"TMR SEGA", 32767: b"\x6E" },
+            { 32752: b"TMR SEGA", 32767: b"\x6F" },
+            { 32752: b"TMR SEGA", 32767: b"\x70" },
+            { 32752: b"TMR SEGA", 32767: b"\x71" },
+            { 32752: b"TMR SEGA", 32767: b"\x7C" },
+            { 32752: b"TMR SEGA", 32767: b"\x7E" },
+            { 32752: b"TMR SEGA", 32767: b"\x7F" },
+        ],
+    ),
+
+    GeneralDigitalMusic: (
+        name: "General Digital Music",
+        short_name: "GDM",
+        media_type: "audio/x-gdm",
+        extension: "gdm",
+        kind: Audio,
+        signatures: [{ 0: b"\x47\x44\x4D\xFE", 68: b"\r\n\x1AGMFS" }],
+    ),
+
+    GeographyMarkupLanguage: (
+        name: "Geography Markup Language",
+        short_name: "GML",
+        media_type: "application/gml+xml",
+        extension: "gml",
+        kind: Geospatial,
+    ),
+
+    Geojson: (
+        name: "GeoJSON",
+        media_type: "application/geo+json",
+        extension: "geojson",
+        kind: Geospatial,
+    ),
+
+    Geopackage: (
+        name: "GeoPackage",
+        short_name: "GPKG",
+        media_type: "application/geopackage+sqlite3",
+        extension: "gpkg",
+        kind: Geospatial,
+        signatures: [
+            { 0: b"SQLite format 3\0", 68: b"GPKG" },
+            { 0: b"SQLite format 3\0", 68: b"GP10" },
+            { 0: b"SQLite format 3\0", 68: b"GP11" },
+        ],
+    ),
+
+    GettextMachineObject: (
+        name: "gettext Machine Object",
+        short_name: "MO",
+        media_type: "application/x-gettext-translation",
+        extension: "mo",
+        kind: Other,
+        signatures: [
+            b"\x95\x04\x12\xDE",
+            b"\xDE\x12\x04\x95",
+        ],
+    ),
+
+    GimpBrush: (
+        name: "GIMP Brush",
+        short_name: "GBR",
+        media_type: "image/x-gimp-gbr",
+        extension: "gbr",
+        kind: Image,
+        signatures: [
+            { 4: b"\x00\x00\x00\x02", 20: b"GIMP" },
+            { 4: b"\x00\x00\x00\x03", 20: b"GIMP" },
+        ],
+    ),
+
+    GlTransmissionFormat: (
+        name: "GL Transmission Format",
+        short_name: "glTF",
+        media_type: "model/gltf+json",
+        extension: "gltf",
+        kind: Model,
+    ),
+
+    GlTransmissionFormatBinary: (
+        name: "GL Transmission Format Binary",
+        short_name: "GLB",
+        media_type: "model/gltf-binary",
+        extension: "glb",
+        kind: Model,
+        signatures: [{ 0: b"glTF", 5: b"\x00" }],
+    ),
+
+    GlyphBitmapDistributionFormat: (
+        name: "Glyph Bitmap Distribution Format",
+        short_name: "BDF",
+        media_type: "application/x-font-bdf",
+        extension: "bdf",
+        kind: Font,
+        signatures: [b"STARTFONT 2."],
+    ),
+
+    Glyphs: (
+        name: "Glyphs",
+        media_type: "font/x-glyphs",
+        extension: "glyphs",
+        kind: Font,
+        signatures: [
+            b"{\r\n.appVersion = \"",
+            b"{\n.appVersion = \"",
+            b"{\r.appVersion = \"",
+        ],
+    ),
+
+    Gnumeric: (
+        name: "Gnumeric",
+        media_type: "application/x-gnumeric",
+        extension: "gnumeric",
+        kind: Spreadsheet,
+    ),
+
+    GoogleChromeExtension: (
+        name: "Google Chrome Extension",
+        short_name: "CRX",
+        media_type: "application/x-chrome-extension",
+        extension: "crx",
+        kind: Package,
+        signatures: [b"Cr24"],
+    ),
+
+    GoogleDraco: (
+        name: "Google Draco",
+        short_name: "Draco",
+        media_type: "model/x-draco",
+        extension: "drc",
+        kind: Model,
+        signatures: [
+            b"DRACO\x01",
+            b"DRACO\x02",
+        ],
+    ),
+
+    GpsExchangeFormat: (
+        name: "GPS Exchange Format",
+        short_name: "GPX",
+        media_type: "application/gpx+xml",
+        extension: "gpx",
+        kind: Geospatial,
+    ),
+
+    GraphicsInterchangeFormat: (
+        name: "Graphics Interchange Format",
+        short_name: "GIF",
+        media_type: "image/gif",
+        extension: "gif",
+        kind: Image,
+        signatures: [
+            b"GIF87a",
+            b"GIF89a",
+        ],
+    ),
+
+    Grib: (
+        name: "GRIB",
+        media_type: "application/grib",
+        extension: "grib",
+        kind: Geospatial,
+        signatures: [
+            { 0: b"GRIB", 7: b"\x01" },
+            { 0: b"GRIB", 7: b"\x02" },
+        ],
+    ),
+
+    Gzip: (
+        name: "gzip",
+        short_name: "GZ",
+        media_type: "application/gzip",
+        extension: "gz",
+        kind: Compressed,
+        signatures: [b"\x1F\x8B"],
+    ),
+
+    HalfLifeModel: (
+        name: "Half-Life Model",
+        short_name: "MDL",
+        media_type: "model/x-half-life-mdl",
+        extension: "mdl",
+        kind: Model,
+        signatures: [
+            b"\x49\x44\x53\x51\x0A\x00\x00\x00",
+            b"\x49\x44\x53\x54\x0A\x00\x00\x00",
+        ],
+    ),
+
+    HangulWordProcessor: (
+        name: "Hangul Word Processor",
+        short_name: "HWP",
+        media_type: "application/x-hwp",
+        extension: "hwp",
+        kind: Document,
+        signatures: [b"HWP Document File"],
+    ),
+
+    Hasselblad3fRaw: (
+        name: "Hasselblad 3F RAW",
+        short_name: "3FR",
+        media_type: "image/x-hasselblad-3fr",
+        extension: "3fr",
+        kind: Image,
+    ),
+
+    HermesBytecode: (
+        name: "Hermes Bytecode",
+        short_name: "HBC",
+        media_type: "application/x-hermes-bytecode",
+        extension: "hbc",
+        kind: Executable,
+        signatures: [b"\xC6\x1F\xBC\x03\xC1\x03\x19\x1F"],
+    ),
+
+    HierarchicalDataFormat4: (
+        name: "Hierarchical Data Format 4",
+        short_name: "HDF4",
+        media_type: "application/vnd.hdfgroup.hdf4",
+        extension: "hdf",
+        kind: Other,
+        signatures: [b"\x0E\x03\x13\x01"],
+    ),
+
+    HierarchicalDataFormat5: (
+        name: "Hierarchical Data Format 5",
+        short_name: "HDF5",
+        media_type: "application/vnd.hdfgroup.hdf5",
+        extension: "h5",
+        kind: Other,
+        signatures: [
+            b"\x89HDF\r\n\x1A\n",
+            { 512: b"\x89HDF\r\n\x1A\n" },
+            { 1024: b"\x89HDF\r\n\x1A\n" },
+            { 2048: b"\x89HDF\r\n\x1A\n" },
+        ],
+    ),
+
+    HighEfficiencyImageCoding: (
+        name: "High Efficiency Image Coding",
+        short_name: "HEIC",
+        media_type: "image/heic",
+        extension: "heic",
+        kind: Image,
+        signatures: [
+            { 4: b"ftypheic" },
+            { 4: b"ftypheim" },
+            { 4: b"ftypheis" },
+            { 4: b"ftypheix" },
+        ],
+    ),
+
+    HighEfficiencyImageCodingSequence: (
+        name: "High Efficiency Image Coding Sequence",
+        short_name: "HEICS",
+        media_type: "image/heic-sequence",
+        extension: "heics",
+        kind: Image,
+        signatures: [
+            { 4: b"ftyphevc" },
+            { 4: b"ftyphevm" },
+            { 4: b"ftyphevs" },
+            { 4: b"ftyphevx" },
+        ],
+    ),
+
+    HighEfficiencyImageFileFormat: (
+        name: "High Efficiency Image File Format",
+        short_name: "HEIF",
+        media_type: "image/heif",
+        extension: "heif",
+        kind: Image,
+        signatures: [
+            { 4: b"ftypavci" },
+            { 4: b"ftypmif1" },
+        ],
+    ),
+
+    HighEfficiencyImageFileFormatSequence: (
+        name: "High Efficiency Image File Format Sequence",
+        short_name: "HEIFS",
+        media_type: "image/heif-sequence",
+        extension: "heifs",
+        kind: Image,
+        signatures: [
+            { 4: b"ftypavcs" },
+            { 4: b"ftypmsf1" },
+        ],
+    ),
+
+    HypertextMarkupLanguage: (
+        name: "HyperText Markup Language",
+        short_name: "HTML",
+        media_type: "text/html",
+        extension: "html",
+        kind: Other,
+        signatures: [
+            b"\xEF\xBB\xBF<!DOCTYPE HTML",
+            b"\xEF\xBB\xBF<!DOCTYPE html",
+            b"\xEF\xBB\xBF<!doctype HTML",
+            b"\xEF\xBB\xBF<!doctype html",
+            b"\xEF\xBB\xBF<html",
+            b"\xEF\xBB\xBF<HTML",
+            b"<!DOCTYPE HTML",
+            b"<!DOCTYPE html",
+            b"<!doctype HTML",
+            b"<!doctype html",
+            b"<html",
+            b"<HTML",
+        ],
+    ),
+
+    Icalendar: (
+        name: "iCalendar",
+        short_name: "ICS",
+        media_type: "text/calendar",
+        extension: "ics",
+        kind: Other,
+        signatures: [b"BEGIN:VCALENDAR"],
+    ),
+
+    IccProfile: (
+        name: "ICC Profile",
+        short_name: "ICC",
+        media_type: "application/vnd.iccprofile",
+        extension: "icc",
+        kind: Other,
+        signatures: [{ 36: b"acsp" }],
+    ),
+
+    Id3v2: (
+        name: "ID3v2",
+        short_name: "ID3",
+        media_type: "application/x-id3v2",
+        extension: "mp3",
+        kind: Metadata,
+        signatures: [
+            b"ID3\x02",
+            b"ID3\x03",
+            b"ID3\x04",
+        ],
+    ),
+
+    ImagoOrpheusModule: (
+        name: "IMAGO Orpheus Module",
+        short_name: "IMF",
+        media_type: "audio/x-imf",
+        extension: "imf",
+        kind: Audio,
+        signatures: [{ 60: b"IM10" }],
+    ),
+
+    ImmersiveAudioModelAndFormats: (
+        name: "Immersive Audio Model and Formats",
+        short_name: "IAMF",
+        media_type: "audio/x-iamf",
+        extension: "iamf",
+        kind: Audio,
+        signatures: [
+            b"\xF8\x06\x69\x61\x6D\x66",
+            b"\xFC\x06\x69\x61\x6D\x66",
+        ],
+    ),
+
+    ImpulseTrackerModule: (
+        name: "Impulse Tracker Module",
+        short_name: "IT",
+        media_type: "audio/x-it",
+        extension: "it",
+        kind: Audio,
+        signatures: [b"IMPM"],
+    ),
+
+    IndesignInterchange: (
+        name: "InDesign Interchange",
+        short_name: "INX",
+        media_type: "application/x-adobe-indesign-interchange",
+        extension: "inx",
+        kind: Document,
+    ),
+
+    IndesignMarkupLanguage: (
+        name: "InDesign Markup Language",
+        short_name: "IDML",
+        media_type: "application/vnd.adobe.indesign-idml-package",
+        extension: "idml",
+        kind: Document,
+    ),
+
+    InitialGraphicsExchangeSpecification: (
+        name: "Initial Graphics Exchange Specification",
+        short_name: "IGES",
+        media_type: "model/iges",
+        extension: "igs",
+        kind: Model,
+        signatures: [
+            { 72: b"S      1\r\n" },
+            { 72: b"S0000001\r\n" },
+            { 72: b"S      1\n" },
+            { 72: b"S      1\r" },
+            { 72: b"S0000001\n" },
+            { 72: b"S0000001\r" },
+        ],
+    ),
+
+    IntelligentImageQuality: (
+        name: "Intelligent Image Quality",
+        short_name: "IIQ",
+        media_type: "image/x-phaseone-iiq",
+        extension: "iiq",
+        kind: Image,
+        signatures: [
+            { 0: b"\x49\x49\x2A\x00", 8: b"IIII" },
+            { 0: b"\x4D\x4D\x00\x2A", 8: b"MMMM" },
+        ],
+    ),
+
+    InterQuakeExport: (
+        name: "Inter-Quake Export",
+        short_name: "IQE",
+        media_type: "model/x-iqe",
+        extension: "iqe",
+        kind: Model,
+        signatures: [b"# Inter-Quake Export"],
+    ),
+
+    InterQuakeModel: (
+        name: "Inter-Quake Model",
+        short_name: "IQM",
+        media_type: "model/x-iqm",
+        extension: "iqm",
+        kind: Model,
+        signatures: [b"INTERQUAKEMODEL\0"],
+    ),
+
+    InterleavedBitmap: (
+        name: "Interleaved Bitmap",
+        short_name: "ILBM",
+        media_type: "image/x-ilbm",
+        extension: "iff",
+        kind: Image,
+        signatures: [
+            { 0: b"FORM", 8: b"ILBM" },
+            { 0: b"FORM", 8: b"PBM " },
+        ],
+    ),
+
+    IosAppStorePackage: (
+        name: "iOS App Store Package",
+        short_name: "IPA",
+        media_type: "application/x-ios-app",
+        extension: "ipa",
+        kind: Package,
+    ),
+
+    Iso9660: (
+        name: "ISO 9660",
+        short_name: "ISO",
+        media_type: "application/vnd.efi.iso",
+        extension: "iso",
+        kind: Disk,
+        signatures: [
+            { 32769: b"CD001" },
+            { 34817: b"CD001" },
+            { 36865: b"CD001" },
+        ],
+    ),
+
+    Ivf: (
+        name: "IVF",
+        media_type: "video/x-ivf",
+        extension: "ivf",
+        kind: Video,
+        signatures: [b"DKIF\0\0 \0"],
+    ),
+
+    JavaArchive: (
+        name: "Java Archive",
+        short_name: "JAR",
+        media_type: "application/java-archive",
+        extension: "jar",
+        kind: Package,
+    ),
+
+    JavaClass: (
+        name: "Java Class",
+        media_type: "application/java-vm",
+        extension: "class",
+        kind: Executable,
+        signatures: [b"\xCA\xFE\xBA\xBE"],
+    ),
+
+    JavaKeystore: (
+        name: "Java KeyStore",
+        short_name: "JKS",
+        media_type: "application/x-java-keystore",
+        extension: "jks",
+        kind: Other,
+        signatures: [
+            b"\xCE\xCE\xCE\xCE",
+            b"\xFE\xED\xFE\xED",
+        ],
+    ),
+
+    JavascriptObjectNotation: (
+        name: "JavaScript Object Notation",
+        short_name: "JSON",
+        media_type: "application/json",
+        extension: "json",
+        kind: Other,
+    ),
+
+    JointPhotographicExpertsGroup: (
+        name: "Joint Photographic Experts Group",
+        short_name: "JPEG",
+        media_type: "image/jpeg",
+        extension: "jpg",
+        kind: Image,
+        signatures: [b"\xFF\xD8\xFF"],
+    ),
+
+    Jpeg2000Codestream: (
+        name: "JPEG 2000 Codestream",
+        short_name: "J2C",
+        media_type: "image/j2c",
+        extension: "j2k",
+        kind: Image,
+        signatures: [b"\xFF\x4F\xFF\x51"],
+    ),
+
+    Jpeg2000Part1: (
+        name: "JPEG 2000 Part 1",
+        short_name: "JP2",
+        media_type: "image/jp2",
+        extension: "jp2",
+        kind: Image,
+        signatures: [
+            { 16: b"ftypJP2 " },
+            { 16: b"ftypjp2 " },
+        ],
+    ),
+
+    Jpeg2000Part2: (
+        name: "JPEG 2000 Part 2",
+        short_name: "JPX",
+        media_type: "image/jpx",
+        extension: "jpf",
+        kind: Image,
+        signatures: [{ 16: b"ftypjpx " }],
+    ),
+
+    Jpeg2000Part6: (
+        name: "JPEG 2000 Part 6",
+        short_name: "JPM",
+        media_type: "image/jpm",
+        extension: "jpm",
+        kind: Image,
+        signatures: [{ 16: b"ftypjpm " }],
+    ),
+
+    JpegLs: (
+        name: "JPEG-LS",
+        short_name: "JLS",
+        media_type: "image/jls",
+        extension: "jls",
+        kind: Image,
+        signatures: [b"\xFF\xD8\xFF\xF7"],
+    ),
+
+    JpegNetworkGraphics: (
+        name: "JPEG Network Graphics",
+        short_name: "JNG",
+        media_type: "image/x-jng",
+        extension: "jng",
+        kind: Image,
+        signatures: [b"\x8BJNG\r\n\x1A\n"],
+    ),
+
+    JpegXl: (
+        name: "JPEG XL",
+        short_name: "JXL",
+        media_type: "image/jxl",
+        extension: "jxl",
+        kind: Image,
+        signatures: [
+            b"\0\0\0\x0CJXL \r\n\x87\n",
+            b"\xFF\n",
+        ],
+    ),
+
+    JpegXr: (
+        name: "JPEG XR",
+        short_name: "JXR",
+        media_type: "image/jxr",
+        extension: "jxr",
+        kind: Image,
+        signatures: [b"\x49\x49\xBC"],
+    ),
+
+    JpegXs: (
+        name: "JPEG XS",
+        short_name: "JXS",
+        media_type: "image/jxs",
+        extension: "jxs",
+        kind: Image,
+        signatures: [b"\x00\x00\x00\x0C\x4A\x58\x53\x20\x0D\x0A\x87\x0A"],
+    ),
+
+    JpegXsCodestream: (
+        name: "JPEG XS Codestream",
+        short_name: "JXSC",
+        media_type: "image/jxsc",
+        extension: "jxsc",
+        kind: Image,
+        signatures: [b"\xFF\x10\xFF\x50"],
+    ),
+
+    JsonFeed: (
+        name: "JSON Feed",
+        media_type: "application/feed+json",
+        extension: "json",
+        kind: Other,
+    ),
+
+    JsonLines: (
+        name: "JSON Lines",
+        short_name: "JSONL",
+        media_type: "application/x-ndjson",
+        extension: "jsonl",
+        kind: Other,
+    ),
+
+    JupiterTessellation: (
+        name: "Jupiter Tessellation",
+        short_name: "JT",
+        media_type: "model/jt",
+        extension: "jt",
+        kind: Model,
+        signatures: [
+            { 0: b"Version ", 80: b"\x00\x00\x00\x00\x00" },
+            { 0: b"Version ", 80: b"\x01\x00\x00\x00\x00" },
+        ],
+    ),
+
+    JupyterNotebook: (
+        name: "Jupyter Notebook",
+        short_name: "ipynb",
+        media_type: "application/vnd.jupyter",
+        extension: "ipynb",
+        kind: Document,
+    ),
+
+    KeepassDatabase: (
+        name: "KeePass Database",
+        short_name: "KDBX",
+        media_type: "application/x-keepass2",
+        extension: "kdbx",
+        kind: Database,
+        signatures: [b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"],
+    ),
+
+    KeyholeMarkupLanguage: (
+        name: "Keyhole Markup Language",
+        short_name: "KML",
+        media_type: "application/vnd.google-earth.kml+xml",
+        extension: "kml",
+        kind: Geospatial,
+    ),
+
+    KeyholeMarkupLanguageZip: (
+        name: "Keyhole Markup Language ZIP",
+        short_name: "KMZ",
+        media_type: "application/vnd.google-earth.kmz",
+        extension: "kmz",
+        kind: Geospatial,
+    ),
+
+    KhronosTexture: (
+        name: "Khronos Texture",
+        short_name: "KTX",
+        media_type: "image/ktx",
+        extension: "ktx",
+        kind: Image,
+        signatures: [b"\xABKTX 11\xBB\r\n\x1A\n"],
+    ),
+
+    KhronosTexture2: (
+        name: "Khronos Texture 2",
+        short_name: "KTX2",
+        media_type: "image/ktx2",
+        extension: "ktx2",
+        kind: Image,
+        signatures: [b"\xABKTX 20\xBB\r\n\x1A\n"],
+    ),
+
+    KodakDigitalCamera: (
+        name: "Kodak Digital Camera",
+        short_name: "KDC",
+        media_type: "image/x-kodak-kdc",
+        extension: "kdc",
+        kind: Image,
+    ),
+
+    KodakDigitalCameraRaw: (
+        name: "Kodak Digital Camera Raw",
+        short_name: "DCR",
+        media_type: "image/x-kodak-dcr",
+        extension: "dcr",
+        kind: Image,
+    ),
+
+    KodakPhotoCd: (
+        name: "Kodak Photo CD",
+        short_name: "PCD",
+        media_type: "image/x-photo-cd",
+        extension: "pcd",
+        kind: Image,
+        signatures: [
+            b"PCD_OPA",
+            { 2048: b"PCD_IPI" },
+        ],
+    ),
+
+    Larc: (
+        name: "LArc",
+        short_name: "LZS",
+        media_type: "application/x-lzh-compressed",
+        extension: "lzs",
+        kind: Archive,
+        signatures: [
+            { 2: b"-lz2-" },
+            { 2: b"-lz3-" },
+            { 2: b"-lz4-" },
+            { 2: b"-lz5-" },
+            { 2: b"-lz7-" },
+            { 2: b"-lz8-" },
+            { 2: b"-lzs-" },
+        ],
+    ),
+
+    Latex: (
+        name: "LaTeX",
+        media_type: "text/x-tex",
+        extension: "tex",
+        kind: Document,
+        signatures: [
+            b"\\documentclass",
+            b"\\documentstyle",
+        ],
+    ),
+
+    LeafMosaic: (
+        name: "Leaf Mosaic",
+        short_name: "MOS",
+        media_type: "image/x-leaf-mos",
+        extension: "mos",
+        kind: Image,
+    ),
+
+    LempelZivFiniteStateEntropy: (
+        name: "Lempel-Ziv Finite State Entropy",
+        short_name: "LZFSE",
+        media_type: "application/x-lzfse",
+        extension: "lzfse",
+        kind: Compressed,
+        signatures: [
+            b"bvx-",
+            b"bvx1",
+            b"bvx2",
+            b"bvxn",
+        ],
+    ),
+
+    LempelZivMarkovChainAlgorithm: (
+        name: "Lempel-Ziv-Markov chain algorithm",
+        short_name: "LZMA",
+        media_type: "application/x-lzma",
+        extension: "lzma",
+        kind: Compressed,
+        signatures: [
+            { 0: b"\x5D\x00\x00", 12: b"\x00\x00" },
+            { 0: b"\x5D\x00\x00", 12: b"\xFF\x00" },
+        ],
+    ),
+
+    Lha: (
+        name: "LHA",
+        media_type: "application/x-lzh-compressed",
+        extension: "lzh",
+        kind: Archive,
+        signatures: [
+            { 2: b"-lh0-" },
+            { 2: b"-lh1-" },
+            { 2: b"-lh2-" },
+            { 2: b"-lh3-" },
+            { 2: b"-lh4-" },
+            { 2: b"-lh5-" },
+            { 2: b"-lh6-" },
+            { 2: b"-lh7-" },
+            { 2: b"-lh8-" },
+            { 2: b"-lhd-" },
+        ],
+    ),
+
+    LightwaveObject: (
+        name: "LightWave Object",
+        short_name: "LWO",
+        media_type: "image/x-lwo",
+        extension: "lwo",
+        kind: Model,
+        signatures: [
+            { 0: b"FORM", 8: b"LWLO" },
+            { 0: b"FORM", 8: b"LWO2" },
+            { 0: b"FORM", 8: b"LWO3" },
+            { 0: b"FORM", 8: b"LWOB" },
+        ],
+    ),
+
+    LinearExecutable: (
+        name: "Linear Executable",
+        short_name: "LE",
+        media_type: "application/x-dosexec",
+        extension: "exe",
+        kind: Executable,
+    ),
+
+    LiquidTrackerModule: (
+        name: "Liquid Tracker Module",
+        short_name: "LIQ",
+        media_type: "audio/x-liq",
+        extension: "liq",
+        kind: Audio,
+        signatures: [
+            { 0: b"Liquid Module:", 64: b"\x1A" },
+            b"NO\0\0",
+        ],
+    ),
+
+    LlvmBitcode: (
+        name: "LLVM Bitcode",
+        short_name: "BC",
+        media_type: "application/x-llvm",
+        extension: "bc",
+        kind: Executable,
+        signatures: [
+            b"BC\xC0\xDE",
+            b"\xDE\xC0\x17\x0B",
+        ],
+    ),
+
+    LongRangeZip: (
+        name: "Long Range ZIP",
+        short_name: "lrzip",
+        media_type: "application/x-lrzip",
+        extension: "lrz",
+        kind: Compressed,
+        signatures: [b"LRZI"],
+    ),
+
+    Lotus123Worksheet: (
+        name: "Lotus 1-2-3 Worksheet",
+        short_name: "WK1",
+        media_type: "application/vnd.lotus-1-2-3",
+        extension: "wk1",
+        kind: Spreadsheet,
+        signatures: [
+            b"\x00\x00\x02\x00\x04\x04",
+            b"\x00\x00\x02\x00\x05\x04",
+            b"\x00\x00\x02\x00\x06\x04",
+            b"\x00\x00\x1A\x00\x00\x10\x04\x00",
+            b"\x00\x00\x1A\x00\x02\x10\x04\x00",
+            b"\x00\x00\x1A\x00\x03\x10\x04\x00",
+            b"\x00\x00\x1A\x00\x05\x10\x04\x00",
+        ],
+    ),
+
+    LotusWordPro: (
+        name: "Lotus Word Pro",
+        short_name: "LWP",
+        media_type: "application/vnd.lotus-wordpro",
+        extension: "lwp",
+        kind: Document,
+        signatures: [b"WordPro"],
+    ),
+
+    Lrc: (
+        name: "LRC",
+        media_type: "text/x-lrc",
+        extension: "lrc",
+        kind: Subtitle,
+    ),
+
+    LuaBytecode: (
+        name: "Lua Bytecode",
+        media_type: "application/x-lua-bytecode",
+        extension: "luac",
+        kind: Executable,
+        signatures: [b"\x1BLua"],
+    ),
+
+    LuaScript: (
+        name: "Lua Script",
+        media_type: "text/x-lua",
+        extension: "lua",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/lua",
+            b"#!/usr/bin/env lua",
+            b"#!/usr/bin/lua",
+        ],
+    ),
+
+    LytroLightFieldPicture: (
+        name: "Lytro Light Field Picture",
+        short_name: "LFP",
+        media_type: "image/x-lytro-lfp",
+        extension: "lfp",
+        kind: Image,
+        signatures: [b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"],
+    ),
+
+    Lz4: (
+        name: "LZ4",
+        media_type: "application/x-lz4",
+        extension: "lz4",
+        kind: Compressed,
+        signatures: [
+            b"\x02\x21\x4C\x18",
+            b"\x04\x22\x4D\x18",
+        ],
+    ),
+
+    Lzip: (
+        name: "lzip",
+        short_name: "LZ",
+        media_type: "application/x-lzip",
+        extension: "lz",
+        kind: Compressed,
+        signatures: [b"LZIP"],
+    ),
+
+    Lzop: (
+        name: "lzop",
+        short_name: "LZO",
+        media_type: "application/x-lzop",
+        extension: "lzo",
+        kind: Compressed,
+        signatures: [b"\x89LZO\0\r\n\x1A\n"],
+    ),
+
+    MaccaptionClosedCaption: (
+        name: "MacCaption Closed Caption",
+        short_name: "MCC",
+        media_type: "application/x-mcc",
+        extension: "mcc",
+        kind: Subtitle,
+        signatures: [b"File Format=MacCaption_MCC V"],
+    ),
+
+    MachO: (
+        name: "Mach-O",
+        media_type: "application/x-mach-binary",
+        extension: "dylib",
+        kind: Executable,
+        signatures: [
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x01" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x02" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x03" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x04" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x05" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x06" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x07" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x08" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x09" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0A" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0B" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0C" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0D" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0E" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x0F" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x10" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x11" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\x12" },
+            { 0: b"\xCA\xFE\xBA\xBE", 7: b"\xFF" },
+            b"\xCA\xFE\xBA\xBF",
+            b"\xCE\xFA\xED\xFE",
+            b"\xCF\xFA\xED\xFE",
+            b"\xFE\xED\xFA\xCE",
+            b"\xFE\xED\xFA\xCF",
+        ],
+    ),
+
+    MacosAlias: (
+        name: "macOS Alias",
+        media_type: "application/x-apple-alias",
+        extension: "alias",
+        kind: Metadata,
+        signatures: [b"book\0\0\0\0mark\0\0\0\0"],
+    ),
+
+    Magicavoxel: (
+        name: "MagicaVoxel",
+        short_name: "VOX",
+        media_type: "model/x-vox",
+        extension: "vox",
+        kind: Model,
+        signatures: [b"VOX "],
+    ),
+
+    MagickImageFileFormat: (
+        name: "Magick Image File Format",
+        short_name: "MIFF",
+        media_type: "image/x-miff",
+        extension: "miff",
+        kind: Image,
+        signatures: [b"id=ImageMagick"],
+    ),
+
+    MapinfoInterchangeFormat: (
+        name: "MapInfo Interchange Format",
+        short_name: "MIF",
+        media_type: "application/x-mapinfo-mif",
+        extension: "mif",
+        kind: Geospatial,
+        signatures: [
+            { 0: b"Version ", 12: b"Charset" },
+            { 0: b"Version ", 13: b"Charset" },
+            { 0: b"Version ", 14: b"Charset" },
+            { 0: b"Version ", 15: b"Charset" },
+            { 0: b"Version ", 16: b"Charset" },
+        ],
+    ),
+
+    MapinfoTable: (
+        name: "MapInfo Table",
+        short_name: "TAB",
+        media_type: "application/x-mapinfo-tab",
+        extension: "tab",
+        kind: Geospatial,
+        signatures: [
+            b"!TABLE\r\n",
+            b"!TABLE\n",
+            b"!Table\r\n",
+            b"!Table\n",
+            b"!table\r\n",
+            b"!table\n",
+        ],
+    ),
+
+    MaterialExchangeFormat: (
+        name: "Material Exchange Format",
+        short_name: "MXF",
+        media_type: "application/mxf",
+        extension: "mxf",
+        kind: Video,
+        signatures: [b"\x06\x0E\x2B\x34\x02\x05\x01\x01\x0D\x01\x02\x01\x01\x02"],
+    ),
+
+    MathematicalMarkupLanguage: (
+        name: "Mathematical Markup Language",
+        short_name: "MathML",
+        media_type: "application/mathml+xml",
+        extension: "mml",
+        kind: Formula,
+    ),
+
+    MatlabMatFile: (
+        name: "MATLAB MAT-File",
+        short_name: "MAT",
+        media_type: "application/x-matlab-data",
+        extension: "mat",
+        kind: Other,
+        signatures: [
+            { 0: b"MATLAB 5.0 MAT-file", 124: b"\x00\x01\x49\x4D" },
+            { 0: b"MATLAB 5.0 MAT-file", 124: b"\x01\x00\x4D\x49" },
+            { 0: b"MATLAB 7.3 MAT-file", 124: b"\x00\x02\x49\x4D" },
+        ],
+    ),
+
+    Matroska3dVideo: (
+        name: "Matroska 3D Video",
+        short_name: "MK3D",
+        media_type: "video/matroska-3d",
+        extension: "mk3d",
+        kind: Video,
+    ),
+
+    MatroskaAudio: (
+        name: "Matroska Audio",
+        short_name: "MKA",
+        media_type: "audio/matroska",
+        extension: "mka",
+        kind: Audio,
+    ),
+
+    MatroskaSubtitles: (
+        name: "Matroska Subtitles",
+        short_name: "MKS",
+        media_type: "application/x-matroska",
+        extension: "mks",
+        kind: Subtitle,
+    ),
+
+    MatroskaVideo: (
+        name: "Matroska Video",
+        short_name: "MKV",
+        media_type: "video/matroska",
+        extension: "mkv",
+        kind: Video,
+    ),
+
+    MayaAscii: (
+        name: "Maya ASCII",
+        short_name: "MA",
+        media_type: "application/x-maya-ascii",
+        extension: "ma",
+        kind: Model,
+        signatures: [b"//Maya ASCII"],
+    ),
+
+    MayaBinary: (
+        name: "Maya Binary",
+        short_name: "MB",
+        media_type: "application/x-maya-binary",
+        extension: "mb",
+        kind: Model,
+        signatures: [
+            { 0: b"FOR4", 8: b"MAYA" },
+            { 0: b"FOR4", 8: b"Maya" },
+            { 0: b"FOR8", 16: b"MAYA" },
+            { 0: b"FOR8", 16: b"Maya" },
+        ],
+    ),
+
+    Mbtiles: (
+        name: "MBTiles",
+        media_type: "application/x-mbtiles",
+        extension: "mbtiles",
+        kind: Geospatial,
+        signatures: [{ 0: b"SQLite format 3\0", 68: b"MPBX" }],
+    ),
+
+    Md5Mesh: (
+        name: "MD5 Mesh",
+        media_type: "model/x-md5mesh",
+        extension: "md5mesh",
+        kind: Model,
+    ),
+
+    MegaDriveRom: (
+        name: "Mega Drive ROM",
+        short_name: "MD",
+        media_type: "application/x-genesis-rom",
+        extension: "md",
+        kind: Rom,
+        signatures: [
+            { 256: b"SEGA MEGA DRIVE" },
+            { 257: b"SEGA MEGA DRIVE" },
+            { 256: b"SEGA GENESIS" },
+            { 257: b"SEGA GENESIS" },
+        ],
+    ),
+
+    MetaInformationEncapsulation: (
+        name: "Meta Information Encapsulation",
+        short_name: "MIE",
+        media_type: "application/x-mie",
+        extension: "mie",
+        kind: Metadata,
+        signatures: [
+            { 0: b"\x7E\x10\x04", 4: b"0MIE" },
+            { 0: b"\x7E\x18\x04", 4: b"0MIE" },
+        ],
+    ),
+
+    MicrosoftAccess2007Database: (
+        name: "Microsoft Access 2007 Database",
+        short_name: "ACCDB",
+        media_type: "application/x-msaccess",
+        extension: "accdb",
+        kind: Database,
+        signatures: [{ 4: b"Standard ACE DB" }],
+    ),
+
+    MicrosoftAccessDatabase: (
+        name: "Microsoft Access Database",
+        short_name: "MDB",
+        media_type: "application/x-msaccess",
+        extension: "mdb",
+        kind: Database,
+        signatures: [{ 4: b"Standard Jet DB" }],
+    ),
+
+    MicrosoftCompiledHtmlHelp: (
+        name: "Microsoft Compiled HTML Help",
+        short_name: "CHM",
+        media_type: "application/vnd.ms-htmlhelp",
+        extension: "chm",
+        kind: Document,
+        signatures: [b"ITSF"],
+    ),
+
+    MicrosoftDigitalVideoRecording: (
+        name: "Microsoft Digital Video Recording",
+        short_name: "DVR-MS",
+        media_type: "video/x-ms-dvr",
+        extension: "dvr-ms",
+        kind: Video,
+    ),
+
+    MicrosoftDirectdrawSurface: (
+        name: "Microsoft DirectDraw Surface",
+        short_name: "DDS",
+        media_type: "image/vnd.ms-dds",
+        extension: "dds",
+        kind: Image,
+        signatures: [b"DDS "],
+    ),
+
+    MicrosoftExcelBinaryWorkbook: (
+        name: "Microsoft Excel Binary Workbook",
+        short_name: "XLSB",
+        media_type: "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+        extension: "xlsb",
+        kind: Spreadsheet,
+    ),
+
+    MicrosoftExcelSpreadsheet: (
+        name: "Microsoft Excel Spreadsheet",
+        short_name: "XLS",
+        media_type: "application/vnd.ms-excel",
+        extension: "xls",
+        kind: Spreadsheet,
+        signatures: [
+            { 0: b"\x09\x00\x04\x00", 6: b"\x10\x00" },
+            { 0: b"\x09\x02\x06\x00", 6: b"\x10\x00" },
+            { 0: b"\x09\x04\x06\x00", 6: b"\x10\x00" },
+        ],
+    ),
+
+    MicrosoftPaint: (
+        name: "Microsoft Paint",
+        short_name: "MSP",
+        media_type: "image/x-msp",
+        extension: "msp",
+        kind: Image,
+        signatures: [
+            { 0: b"DanM", 26: b"\x00\x00\x00\x00\x00\x00" },
+            { 0: b"LinS", 26: b"\x00\x00\x00\x00\x00\x00" },
+        ],
+    ),
+
+    MicrosoftPowerpointPresentation: (
+        name: "Microsoft PowerPoint Presentation",
+        short_name: "PPT",
+        media_type: "application/vnd.ms-powerpoint",
+        extension: "ppt",
+        kind: Presentation,
+    ),
+
+    MicrosoftProjectPlan: (
+        name: "Microsoft Project Plan",
+        short_name: "MPP",
+        media_type: "application/vnd.ms-project",
+        extension: "mpp",
+        kind: Other,
+    ),
+
+    MicrosoftPublisherDocument: (
+        name: "Microsoft Publisher Document",
+        short_name: "PUB",
+        media_type: "application/vnd.ms-publisher",
+        extension: "pub",
+        kind: Document,
+    ),
+
+    MicrosoftReader: (
+        name: "Microsoft Reader",
+        short_name: "LIT",
+        media_type: "application/x-ms-reader",
+        extension: "lit",
+        kind: Ebook,
+        signatures: [
+            { 0: b"ITOLITLS\x01\0\0\0(\0\0\0", 24: b"\xC1\x07\x90\x0A\x76\x40\xD3\x11\x87\x89\x00\x00\xF8\x10\x57\x54" },
+        ],
+    ),
+
+    MicrosoftVirtualHardDisk: (
+        name: "Microsoft Virtual Hard Disk",
+        short_name: "VHD",
+        media_type: "application/x-virtualbox-vhd",
+        extension: "vhd",
+        kind: Disk,
+        signatures: [b"conectix"],
+    ),
+
+    MicrosoftVirtualHardDisk2: (
+        name: "Microsoft Virtual Hard Disk 2",
+        short_name: "VHDX",
+        media_type: "application/x-virtualbox-vhdx",
+        extension: "vhdx",
+        kind: Disk,
+        signatures: [b"vhdxfile"],
+    ),
+
+    MicrosoftVisio2013Drawing: (
+        name: "Microsoft Visio 2013 Drawing",
+        short_name: "VSDX",
+        media_type: "application/vnd.ms-visio.drawing.main+xml",
+        extension: "vsdx",
+        kind: Diagram,
+    ),
+
+    MicrosoftVisioDrawing: (
+        name: "Microsoft Visio Drawing",
+        short_name: "VSD",
+        media_type: "application/vnd.visio",
+        extension: "vsd",
+        kind: Diagram,
+        signatures: [b"Visio (TM) Drawing\r\n"],
+    ),
+
+    MicrosoftVisualStudioExtension: (
+        name: "Microsoft Visual Studio Extension",
+        short_name: "VSIX",
+        media_type: "application/vsix",
+        extension: "vsix",
+        kind: Package,
+    ),
+
+    MicrosoftVisualStudioSolution: (
+        name: "Microsoft Visual Studio Solution",
+        short_name: "SLN",
+        media_type: "text/x-sln",
+        extension: "sln",
+        kind: Other,
+        signatures: [
+            b"\xEF\xBB\xBF\r\nMicrosoft Visual Studio Solution File, Format Version ",
+            b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version ",
+            b"Microsoft Visual Studio Solution File, Format Version ",
+        ],
+    ),
+
+    MicrosoftWordDocument: (
+        name: "Microsoft Word Document",
+        short_name: "DOC",
+        media_type: "application/msword",
+        extension: "doc",
+        kind: Document,
+        signatures: [
+            b"\x9B\xA5\x21\x00",
+            b"\xDB\xA5\x2D\x00",
+        ],
+    ),
+
+    MicrosoftWorks6Spreadsheet: (
+        name: "Microsoft Works 6 Spreadsheet",
+        short_name: "XLR",
+        media_type: "application/vnd.ms-works",
+        extension: "xlr",
+        kind: Spreadsheet,
+    ),
+
+    MicrosoftWorksDatabase: (
+        name: "Microsoft Works Database",
+        short_name: "WDB",
+        media_type: "application/vnd.ms-works",
+        extension: "wdb",
+        kind: Database,
+        signatures: [
+            b"\x20\x54\x02\x00\x00\x00\x05\x54\x02\x00",
+            b"\xFF\x54\x02\x00\x00\x00\x05\x54\x02\x00",
+        ],
+    ),
+
+    MicrosoftWorksSpreadsheet: (
+        name: "Microsoft Works Spreadsheet",
+        short_name: "WKS",
+        media_type: "application/vnd.ms-works",
+        extension: "wks",
+        kind: Spreadsheet,
+        signatures: [
+            b"\x00\x00\x02\x00\x04\x04\x05\x54\x02\x00",
+            b"\xFF\x00\x02\x00\x04\x04\x05\x54\x02\x00",
+        ],
+    ),
+
+    MicrosoftWorksWordProcessor: (
+        name: "Microsoft Works Word Processor",
+        short_name: "WPS",
+        media_type: "application/vnd.ms-works",
+        extension: "wps",
+        kind: Document,
+        signatures: [{ 0: b"\x01\xFE", 112: b"\x01\x00" }],
+    ),
+
+    MicrosoftWrite: (
+        name: "Microsoft Write",
+        short_name: "WRI",
+        media_type: "application/x-mswrite",
+        extension: "wri",
+        kind: Document,
+        signatures: [
+            b"\x31\xBE\x00\x00\x00\xAB",
+            b"\x32\xBE\x00\x00\x00\xAB",
+        ],
+    ),
+
+    MicrostationDesign: (
+        name: "MicroStation Design",
+        short_name: "DGN",
+        media_type: "image/vnd.dgn",
+        extension: "dgn",
+        kind: Model,
+        signatures: [
+            b"\x08\x09\xFE\x02",
+            b"\xC8\x09\xFE\x02",
+        ],
+    ),
+
+    Milkshape3d: (
+        name: "MilkShape 3D",
+        short_name: "MS3D",
+        media_type: "model/x-ms3d",
+        extension: "ms3d",
+        kind: Model,
+        signatures: [b"MS3D000000"],
+    ),
+
+    MinoltaRaw: (
+        name: "Minolta RAW",
+        short_name: "MRW",
+        media_type: "image/x-minolta-mrw",
+        extension: "mrw",
+        kind: Image,
+        signatures: [b"\0MRM"],
+    ),
+
+    Mobipocket: (
+        name: "Mobipocket",
+        short_name: "MOBI",
+        media_type: "application/x-mobipocket-ebook",
+        extension: "mobi",
+        kind: Ebook,
+        signatures: [{ 60: b"BOOKMOBI" }],
+    ),
+
+    Model3dAscii: (
+        name: "Model 3D ASCII",
+        short_name: "A3D",
+        media_type: "text/x-3d-model",
+        extension: "a3d",
+        kind: Model,
+        signatures: [b"3dmodel"],
+    ),
+
+    Model3dBinary: (
+        name: "Model 3D Binary",
+        short_name: "M3D",
+        media_type: "model/x-3d-model",
+        extension: "m3d",
+        kind: Model,
+        signatures: [b"3DMO"],
+    ),
+
+    ModoScene: (
+        name: "Modo Scene",
+        short_name: "LXO",
+        media_type: "model/x-lxo",
+        extension: "lxo",
+        kind: Model,
+        signatures: [{ 0: b"FORM", 8: b"LXOB" }],
+    ),
+
+    Moflex: (
+        name: "Moflex",
+        media_type: "video/x-moflex",
+        extension: "moflex",
+        kind: Video,
+    ),
+
+    MonkeysAudio: (
+        name: "Monkey's Audio",
+        short_name: "APE",
+        media_type: "audio/x-ape",
+        extension: "ape",
+        kind: Audio,
+        signatures: [
+            { 0: b"MAC ", 11: b"\x00" },
+            { 0: b"MACF", 11: b"\x00" },
+        ],
+    ),
+
+    MotionJpeg2000: (
+        name: "Motion JPEG 2000",
+        short_name: "MJ2",
+        media_type: "video/mj2",
+        extension: "mj2",
+        kind: Video,
+        signatures: [{ 16: b"ftypmjp2" }],
+    ),
+
+    MozillaArchive: (
+        name: "Mozilla ARchive",
+        short_name: "MAR",
+        media_type: "application/x-mozilla-archive",
+        extension: "mar",
+        kind: Package,
+        signatures: [b"MAR1"],
+    ),
+
+    Mp3Url: (
+        name: "MP3 URL",
+        short_name: "M3U",
+        media_type: "audio/x-mpegurl",
+        extension: "m3u",
+        kind: Playlist,
+        signatures: [
+            b"\xEF\xBB\xBF#EXTM3U",
+            b"#EXTM3U",
+        ],
+    ),
+
+    Mpeg12AudioLayer2: (
+        name: "MPEG-1/2 Audio Layer II",
+        short_name: "MP2",
+        media_type: "audio/mpeg",
+        extension: "mp2",
+        kind: Audio,
+        signatures: [
+            b"\xFF\xF4",
+            b"\xFF\xF5",
+            b"\xFF\xFC",
+            b"\xFF\xFD",
+        ],
+    ),
+
+    Mpeg12AudioLayer3: (
+        name: "MPEG-1/2 Audio Layer III",
+        short_name: "MP3",
+        media_type: "audio/mpeg",
+        extension: "mp3",
+        kind: Audio,
+        signatures: [
+            b"\xFF\xE2",
+            b"\xFF\xE3",
+            b"\xFF\xF2",
+            b"\xFF\xF3",
+            b"\xFF\xFA",
+            b"\xFF\xFB",
+        ],
+    ),
+
+    Mpeg12Video: (
+        name: "MPEG-1/2 Video",
+        short_name: "MPG",
+        media_type: "video/mpeg",
+        extension: "mpg",
+        kind: Video,
+        signatures: [
+            b"\x00\x00\x01\xB3",
+            b"\x00\x00\x01\xBA",
+        ],
+    ),
+
+    Mpeg2TransportStream: (
+        name: "MPEG-2 Transport Stream",
+        short_name: "TS",
+        media_type: "video/mp2t",
+        extension: "ts",
+        kind: Video,
+        signatures: [
+            { 0: b"\x47", 188: b"\x47", 376: b"\x47" },
+            { 0: b"\x47", 204: b"\x47", 408: b"\x47" },
+        ],
+    ),
+
+    Mpeg4Part14: (
+        name: "MPEG-4 Part 14",
+        short_name: "MP4",
+        media_type: "application/mp4",
+        extension: "mp4",
+        kind: Other,
+        signatures: [
+            { 4: b"ftypARRI" },
+            { 4: b"ftypFACE" },
+            { 4: b"ftypMSNV" },
+            { 4: b"ftypNDAS" },
+            { 4: b"ftypNDSC" },
+            { 4: b"ftypNDSH" },
+            { 4: b"ftypNDSM" },
+            { 4: b"ftypNDSP" },
+            { 4: b"ftypNDSS" },
+            { 4: b"ftypNDXC" },
+            { 4: b"ftypNDXH" },
+            { 4: b"ftypNDXM" },
+            { 4: b"ftypNDXP" },
+            { 4: b"ftypNDXS" },
+            { 4: b"ftypXAVC" },
+            { 4: b"ftypav01" },
+            { 4: b"ftypavc1" },
+            { 4: b"ftypcaqv" },
+            { 4: b"ftypccff" },
+            { 4: b"ftypcmf2" },
+            { 4: b"ftypcmfc" },
+            { 4: b"ftypdash" },
+            { 4: b"ftypdby1" },
+            { 4: b"ftypisml" },
+            { 4: b"ftypiso2" },
+            { 4: b"ftypiso3" },
+            { 4: b"ftypiso4" },
+            { 4: b"ftypiso5" },
+            { 4: b"ftypiso6" },
+            { 4: b"ftypiso7" },
+            { 4: b"ftypiso8" },
+            { 4: b"ftypiso9" },
+            { 4: b"ftypisoa" },
+            { 4: b"ftypisob" },
+            { 4: b"ftypisoc" },
+            { 4: b"ftypisod" },
+            { 4: b"ftypisom" },
+            { 4: b"ftypmmp4" },
+            { 4: b"ftypmobi" },
+            { 4: b"ftypmp21" },
+            { 4: b"ftypmp41" },
+            { 4: b"ftypmp42" },
+            { 4: b"ftypmp4v" },
+            { 4: b"ftypmp71" },
+            { 4: b"ftypmsdh" },
+            { 4: b"ftypmsix" },
+            { 4: b"ftypnvr1" },
+            { 4: b"ftyppiff" },
+        ],
+    ),
+
+    Mpeg4Part14Audio: (
+        name: "MPEG-4 Part 14 Audio",
+        short_name: "MP4",
+        media_type: "audio/mp4",
+        extension: "mp4",
+        kind: Audio,
+    ),
+
+    Mpeg4Part14Subtitles: (
+        name: "MPEG-4 Part 14 Subtitles",
+        short_name: "MP4",
+        media_type: "application/mp4",
+        extension: "mp4",
+        kind: Subtitle,
+    ),
+
+    Mpeg4Part14Video: (
+        name: "MPEG-4 Part 14 Video",
+        short_name: "MP4",
+        media_type: "video/mp4",
+        extension: "mp4",
+        kind: Video,
+    ),
+
+    MpegDashMediaPresentationDescription: (
+        name: "MPEG-DASH Media Presentation Description",
+        short_name: "MPD",
+        media_type: "application/dash+xml",
+        extension: "mpd",
+        kind: Playlist,
+    ),
+
+    MsDosBatch: (
+        name: "MS-DOS Batch",
+        short_name: "BAT",
+        media_type: "text/x-msdos-batch",
+        extension: "bat",
+        kind: Other,
+        signatures: [
+            b"@ECHO OFF",
+            b"@Echo Off",
+            b"@Echo off",
+            b"@echo off",
+        ],
+    ),
+
+    MsDosExecutable: (
+        name: "MS-DOS Executable",
+        short_name: "EXE",
+        media_type: "application/x-dosexec",
+        extension: "exe",
+        kind: Executable,
+        signatures: [
+            b"MZ",
+            b"ZM",
+        ],
+    ),
+
+    Mtv: (
+        name: "MTV",
+        media_type: "video/x-mtv",
+        extension: "mtv",
+        kind: Video,
+        signatures: [{ 0: b"AMV", 43: b"MP3" }],
+    ),
+
+    MultiLayerArchive: (
+        name: "Multi Layer Archive",
+        short_name: "MLA",
+        media_type: "application/x-mla",
+        extension: "mla",
+        kind: Archive,
+        signatures: [
+            b"MLA\x01\x00\x00\x00",
+            b"MLAFAAAA",
+        ],
+    ),
+
+    MultiPictureFormat: (
+        name: "Multi-Picture Format",
+        short_name: "MPO",
+        media_type: "image/x-mpo",
+        extension: "mpo",
+        kind: Image,
+    ),
+
+    MultipleImageNetworkGraphics: (
+        name: "Multiple-image Network Graphics",
+        short_name: "MNG",
+        media_type: "video/x-mng",
+        extension: "mng",
+        kind: Image,
+        signatures: [b"\x8AMNG\r\n\x1A\n"],
+    ),
+
+    MultitrackerModule: (
+        name: "MultiTracker Module",
+        short_name: "MTM",
+        media_type: "audio/x-mtm",
+        extension: "mtm",
+        kind: Audio,
+        signatures: [b"\x4D\x54\x4D\x10"],
+    ),
+
+    Musepack: (
+        name: "Musepack",
+        short_name: "MPC",
+        media_type: "audio/x-musepack",
+        extension: "mpc",
+        kind: Audio,
+        signatures: [
+            b"MPCK",
+            b"MP+",
+        ],
+    ),
+
+    MusicalInstrumentDigitalInterface: (
+        name: "Musical Instrument Digital Interface",
+        short_name: "MIDI",
+        media_type: "audio/midi",
+        extension: "mid",
+        kind: Audio,
+        signatures: [b"MThd"],
+    ),
+
+    Musicxml: (
+        name: "MusicXML",
+        media_type: "application/vnd.recordare.musicxml+xml",
+        extension: "musicxml",
+        kind: Other,
+    ),
+
+    MusicxmlZip: (
+        name: "MusicXML ZIP",
+        short_name: "MXL",
+        media_type: "application/vnd.recordare.musicxml",
+        extension: "mxl",
+        kind: Other,
+    ),
+
+    NationalImageryTransmissionFormat: (
+        name: "National Imagery Transmission Format",
+        short_name: "NITF",
+        media_type: "application/vnd.nitf",
+        extension: "ntf",
+        kind: Geospatial,
+        signatures: [
+            b"NITF0",
+            b"NSIF0",
+        ],
+    ),
+
+    NeogeoPocketColorRom: (
+        name: "NEOGEO Pocket Color ROM",
+        short_name: "NGPC",
+        media_type: "application/x-neo-geo-pocket-color-rom",
+        extension: "ngc",
+        kind: Rom,
+        signatures: [
+            { 0: b" LICENSED BY SNK CORPORATION", 35: b"\x10" },
+            { 0: b"COPYRIGHT BY SNK CORPORATION", 35: b"\x10" },
+        ],
+    ),
+
+    NeogeoPocketRom: (
+        name: "NEOGEO Pocket ROM",
+        short_name: "NGP",
+        media_type: "application/x-neo-geo-pocket-rom",
+        extension: "ngp",
+        kind: Rom,
+        signatures: [
+            b" LICENSED BY SNK CORPORATION",
+            b"COPYRIGHT BY SNK CORPORATION",
+        ],
+    ),
+
+    NetworkCommonDataForm: (
+        name: "Network Common Data Form",
+        short_name: "netCDF",
+        media_type: "application/x-netcdf",
+        extension: "nc",
+        kind: Other,
+        signatures: [
+            b"CDF\x01",
+            b"CDF\x02",
+            b"CDF\x05",
+        ],
+    ),
+
+    NewExecutable: (
+        name: "New Executable",
+        short_name: "NE",
+        media_type: "application/x-ms-ne-executable",
+        extension: "exe",
+        kind: Executable,
+    ),
+
+    NikonElectronicFormat: (
+        name: "Nikon Electronic Format",
+        short_name: "NEF",
+        media_type: "image/x-nikon-nef",
+        extension: "nef",
+        kind: Image,
+        signatures: [
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" },
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 82: b"\x0E\x01\x02\x00\x0B\x00\x00\x00", 94: b"\x0F\x01\x02\x00\x06\x00\x00\x00", 166: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" },
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 82: b"\x0F\x01\x02\x00\x12\x00\x00\x00", 154: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" },
+            { 0: b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", 82: b"\x01\x0F\x00\x02\x00\x00\x00\x12", 154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" },
+            { 0: b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", 94: b"\x01\x0F\x00\x02\x00\x00\x00\x12", 154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" },
+        ],
+    ),
+
+    Nintendo64Rom: (
+        name: "Nintendo 64 ROM",
+        short_name: "N64",
+        media_type: "application/x-n64-rom",
+        extension: "z64",
+        kind: Rom,
+        signatures: [
+            b"\x12\x40\x80\x37",
+            b"\x37\x80\x40\x12",
+            b"\x40\x12\x37\x80",
+            b"\x80\x37\x12\x40",
+        ],
+    ),
+
+    NintendoDsRom: (
+        name: "Nintendo DS ROM",
+        short_name: "NDS",
+        media_type: "application/vnd.nintendo.nitro.rom",
+        extension: "nds",
+        kind: Rom,
+        signatures: [
+            { 192: b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" },
+            { 192: b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" },
+        ],
+    ),
+
+    NintendoEntertainmentSystemRom: (
+        name: "Nintendo Entertainment System ROM",
+        short_name: "NES",
+        media_type: "application/x-nes-rom",
+        extension: "nes",
+        kind: Rom,
+        signatures: [b"NES\x1A"],
+    ),
+
+    NintendoRelocatableObject: (
+        name: "Nintendo Relocatable Object",
+        short_name: "NRO",
+        media_type: "application/x-nintendo-switch-nro",
+        extension: "nro",
+        kind: Executable,
+        signatures: [{ 16: b"NRO0" }],
+    ),
+
+    NintendoSharedObject: (
+        name: "Nintendo Shared Object",
+        short_name: "NSO",
+        media_type: "application/x-nintendo-switch-nso",
+        extension: "nso",
+        kind: Executable,
+        signatures: [b"NSO0"],
+    ),
+
+    NintendoSubmissionPackage: (
+        name: "Nintendo Submission Package",
+        short_name: "NSP",
+        media_type: "application/x-nintendo-switch-nsp",
+        extension: "nsp",
+        kind: Package,
+        signatures: [b"PFS0"],
+    ),
+
+    NintendoSwitchRom: (
+        name: "Nintendo Switch ROM",
+        short_name: "XCI",
+        media_type: "application/x-nintendo-switch-xci",
+        extension: "xci",
+        kind: Rom,
+        signatures: [
+            { 256: b"HEAD", 269: b"\xE0" },
+            { 256: b"HEAD", 269: b"\xE1" },
+            { 256: b"HEAD", 269: b"\xE2" },
+            { 256: b"HEAD", 269: b"\xF0" },
+            { 256: b"HEAD", 269: b"\xF8" },
+            { 256: b"HEAD", 269: b"\xFA" },
+        ],
+    ),
+
+    NullsoftVideo: (
+        name: "Nullsoft Video",
+        short_name: "NSV",
+        media_type: "video/x-nsv",
+        extension: "nsv",
+        kind: Video,
+        signatures: [
+            b"NSVf",
+            b"NSVs",
+        ],
+    ),
+
+    Nuppelvideo: (
+        name: "NuppelVideo",
+        short_name: "NUV",
+        media_type: "video/x-nuv",
+        extension: "nuv",
+        kind: Video,
+        signatures: [
+            b"MythTVVideo\0",
+            b"NuppelVideo\0",
+        ],
+    ),
+
+    Nut: (
+        name: "NUT",
+        media_type: "video/x-nut",
+        extension: "nut",
+        kind: Video,
+        signatures: [b"nut/multimedia container\0"],
+    ),
+
+    ObjectFileFormat: (
+        name: "Object File Format",
+        short_name: "OFF",
+        media_type: "model/x-off",
+        extension: "off",
+        kind: Model,
+    ),
+
+    OctamedModule: (
+        name: "OctaMED Module",
+        short_name: "MED",
+        media_type: "audio/x-med",
+        extension: "med",
+        kind: Audio,
+        signatures: [
+            b"MED\x02",
+            b"MED\x03",
+            b"MED\x04",
+            b"MMD0\0",
+            b"MMD1\0",
+            b"MMD2\0",
+            b"MMD3\0",
+        ],
+    ),
+
+    OfficeOpenXmlDocument: (
+        name: "Office Open XML Document",
+        short_name: "DOCX",
+        media_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        extension: "docx",
+        kind: Document,
+    ),
+
+    OfficeOpenXmlPresentation: (
+        name: "Office Open XML Presentation",
+        short_name: "PPTX",
+        media_type: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        extension: "pptx",
+        kind: Presentation,
+    ),
+
+    OfficeOpenXmlSpreadsheet: (
+        name: "Office Open XML Spreadsheet",
+        short_name: "XLSX",
+        media_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        extension: "xlsx",
+        kind: Spreadsheet,
+    ),
+
+    OggFlac: (
+        name: "Ogg FLAC",
+        short_name: "OGA",
+        media_type: "audio/ogg",
+        extension: "oga",
+        kind: Audio,
+        signatures: [{ 0: b"OggS", 28: b"\x7FFLAC" }],
+    ),
+
+    OggMedia: (
+        name: "Ogg Media",
+        short_name: "OGM",
+        media_type: "video/ogg",
+        extension: "ogm",
+        kind: Video,
+        signatures: [{ 0: b"OggS", 28: b"\x01video" }],
+    ),
+
+    OggMultiplexProfile: (
+        name: "Ogg Multiplex Profile",
+        short_name: "OGX",
+        media_type: "application/ogg",
+        extension: "ogx",
+        kind: Other,
+        signatures: [b"OggS"],
+    ),
+
+    OggOpus: (
+        name: "Ogg Opus",
+        short_name: "Opus",
+        media_type: "audio/ogg",
+        extension: "opus",
+        kind: Audio,
+        signatures: [{ 0: b"OggS", 28: b"OpusHead" }],
+    ),
+
+    OggSpeex: (
+        name: "Ogg Speex",
+        short_name: "Speex",
+        media_type: "audio/ogg",
+        extension: "spx",
+        kind: Audio,
+        signatures: [{ 0: b"OggS", 28: b"Speex  " }],
+    ),
+
+    OggTheora: (
+        name: "Ogg Theora",
+        short_name: "Theora",
+        media_type: "video/ogg",
+        extension: "ogv",
+        kind: Video,
+        signatures: [
+            { 0: b"OggS", 28: b"fishead\0", 120: b"\x80theora" },
+            { 0: b"OggS", 28: b"fishead\0", 136: b"\x80theora" },
+            { 0: b"OggS", 28: b"\x80theora" },
+        ],
+    ),
+
+    OggVorbis: (
+        name: "Ogg Vorbis",
+        short_name: "Vorbis",
+        media_type: "audio/ogg",
+        extension: "ogg",
+        kind: Audio,
+        signatures: [{ 0: b"OggS", 28: b"\x01vorbis" }],
+    ),
+
+    OktalyzerModule: (
+        name: "Oktalyzer Module",
+        short_name: "OKT",
+        media_type: "audio/x-okt",
+        extension: "okt",
+        kind: Audio,
+        signatures: [b"OKTASONG"],
+    ),
+
+    OlympusRawFormat: (
+        name: "Olympus RAW Format",
+        short_name: "ORF",
+        media_type: "image/x-olympus-orf",
+        extension: "orf",
+        kind: Image,
+        signatures: [
+            b"\x49\x49\x52\x4F",
+            b"\x49\x49\x52\x53",
+            b"\x4D\x4D\x4F\x52",
+        ],
+    ),
+
+    OpenWordProcessorMarkupLanguage: (
+        name: "Open Word-Processor Markup Language",
+        short_name: "HWPX",
+        media_type: "application/hwp+zip",
+        extension: "hwpx",
+        kind: Document,
+    ),
+
+    OpenXmlPaperSpecification: (
+        name: "Open XML Paper Specification",
+        short_name: "OpenXPS",
+        media_type: "application/oxps",
+        extension: "oxps",
+        kind: Document,
+    ),
+
+    OpendocumentDatabase: (
+        name: "OpenDocument Database",
+        short_name: "ODB",
+        media_type: "application/vnd.oasis.opendocument.base",
+        extension: "odb",
+        kind: Database,
+    ),
+
+    OpendocumentFormula: (
+        name: "OpenDocument Formula",
+        short_name: "ODF",
+        media_type: "application/vnd.oasis.opendocument.formula",
+        extension: "odf",
+        kind: Formula,
+    ),
+
+    OpendocumentFormulaTemplate: (
+        name: "OpenDocument Formula Template",
+        short_name: "OTF",
+        media_type: "application/vnd.oasis.opendocument.formula-template",
+        extension: "otf",
+        kind: Formula,
+    ),
+
+    OpendocumentGlobalText: (
+        name: "OpenDocument Global Text",
+        short_name: "ODM",
+        media_type: "application/vnd.oasis.opendocument.text-master",
+        extension: "odm",
+        kind: Document,
+    ),
+
+    OpendocumentGlobalTextTemplate: (
+        name: "OpenDocument Global Text Template",
+        short_name: "OTM",
+        media_type: "application/vnd.oasis.opendocument.text-master-template",
+        extension: "otm",
+        kind: Document,
+    ),
+
+    OpendocumentGraphics: (
+        name: "OpenDocument Graphics",
+        short_name: "ODG",
+        media_type: "application/vnd.oasis.opendocument.graphics",
+        extension: "odg",
+        kind: Image,
+    ),
+
+    OpendocumentGraphicsFlatXml: (
+        name: "OpenDocument Graphics Flat XML",
+        short_name: "FODG",
+        media_type: "application/vnd.oasis.opendocument.graphics-flat-xml",
+        extension: "fodg",
+        kind: Image,
+    ),
+
+    OpendocumentGraphicsTemplate: (
+        name: "OpenDocument Graphics Template",
+        short_name: "OTG",
+        media_type: "application/vnd.oasis.opendocument.graphics-template",
+        extension: "otg",
+        kind: Image,
+    ),
+
+    OpendocumentPresentation: (
+        name: "OpenDocument Presentation",
+        short_name: "ODP",
+        media_type: "application/vnd.oasis.opendocument.presentation",
+        extension: "odp",
+        kind: Presentation,
+    ),
+
+    OpendocumentPresentationFlatXml: (
+        name: "OpenDocument Presentation Flat XML",
+        short_name: "FODP",
+        media_type: "application/vnd.oasis.opendocument.presentation-flat-xml",
+        extension: "fodp",
+        kind: Presentation,
+    ),
+
+    OpendocumentPresentationTemplate: (
+        name: "OpenDocument Presentation Template",
+        short_name: "OTP",
+        media_type: "application/vnd.oasis.opendocument.presentation-template",
+        extension: "otp",
+        kind: Presentation,
+    ),
+
+    OpendocumentSpreadsheet: (
+        name: "OpenDocument Spreadsheet",
+        short_name: "ODS",
+        media_type: "application/vnd.oasis.opendocument.spreadsheet",
+        extension: "ods",
+        kind: Spreadsheet,
+    ),
+
+    OpendocumentSpreadsheetFlatXml: (
+        name: "OpenDocument Spreadsheet Flat XML",
+        short_name: "FODS",
+        media_type: "application/vnd.oasis.opendocument.spreadsheet-flat-xml",
+        extension: "fods",
+        kind: Spreadsheet,
+    ),
+
+    OpendocumentSpreadsheetTemplate: (
+        name: "OpenDocument Spreadsheet Template",
+        short_name: "OTS",
+        media_type: "application/vnd.oasis.opendocument.spreadsheet-template",
+        extension: "ots",
+        kind: Spreadsheet,
+    ),
+
+    OpendocumentText: (
+        name: "OpenDocument Text",
+        short_name: "ODT",
+        media_type: "application/vnd.oasis.opendocument.text",
+        extension: "odt",
+        kind: Document,
+    ),
+
+    OpendocumentTextFlatXml: (
+        name: "OpenDocument Text Flat XML",
+        short_name: "FODT",
+        media_type: "application/vnd.oasis.opendocument.text-flat-xml",
+        extension: "fodt",
+        kind: Document,
+    ),
+
+    OpendocumentTextTemplate: (
+        name: "OpenDocument Text Template",
+        short_name: "OTT",
+        media_type: "application/vnd.oasis.opendocument.text-template",
+        extension: "ott",
+        kind: Document,
+    ),
+
+    Openexr: (
+        name: "OpenEXR",
+        short_name: "EXR",
+        media_type: "image/x-exr",
+        extension: "exr",
+        kind: Image,
+        signatures: [b"\x76\x2F\x31\x01"],
+    ),
+
+    OpenmgAudio: (
+        name: "OpenMG Audio",
+        short_name: "OMA",
+        media_type: "audio/x-oma",
+        extension: "oma",
+        kind: Audio,
+        signatures: [
+            b"EA3\x01\0",
+            b"ea3\x03",
+        ],
+    ),
+
+    Opennurbs: (
+        name: "openNURBS",
+        short_name: "3DM",
+        media_type: "model/x-3dm",
+        extension: "3dm",
+        kind: Model,
+        signatures: [b"3D Geometry File Format"],
+    ),
+
+    OpenofficeOrgXmlDrawing: (
+        name: "OpenOffice.org XML Drawing",
+        short_name: "SXD",
+        media_type: "application/vnd.sun.xml.draw",
+        extension: "sxd",
+        kind: Image,
+    ),
+
+    OpenofficeOrgXmlDrawingTemplate: (
+        name: "OpenOffice.org XML Drawing Template",
+        short_name: "STD",
+        media_type: "application/vnd.sun.xml.draw.template",
+        extension: "std",
+        kind: Image,
+    ),
+
+    OpenofficeOrgXmlFormula: (
+        name: "OpenOffice.org XML Formula",
+        short_name: "SXM",
+        media_type: "application/vnd.sun.xml.math",
+        extension: "sxm",
+        kind: Formula,
+    ),
+
+    OpenofficeOrgXmlMasterDocument: (
+        name: "OpenOffice.org XML Master Document",
+        short_name: "SXG",
+        media_type: "application/vnd.sun.xml.writer.global",
+        extension: "sxg",
+        kind: Document,
+    ),
+
+    OpenofficeOrgXmlPresentation: (
+        name: "OpenOffice.org XML Presentation",
+        short_name: "SXI",
+        media_type: "application/vnd.sun.xml.impress",
+        extension: "sxi",
+        kind: Presentation,
+    ),
+
+    OpenofficeOrgXmlPresentationTemplate: (
+        name: "OpenOffice.org XML Presentation Template",
+        short_name: "STI",
+        media_type: "application/vnd.sun.xml.impress.template",
+        extension: "sti",
+        kind: Presentation,
+    ),
+
+    OpenofficeOrgXmlSpreadsheet: (
+        name: "OpenOffice.org XML Spreadsheet",
+        short_name: "SXC",
+        media_type: "application/vnd.sun.xml.calc",
+        extension: "sxc",
+        kind: Spreadsheet,
+    ),
+
+    OpenofficeOrgXmlSpreadsheetTemplate: (
+        name: "OpenOffice.org XML Spreadsheet Template",
+        short_name: "STC",
+        media_type: "application/vnd.sun.xml.calc.template",
+        extension: "stc",
+        kind: Spreadsheet,
+    ),
+
+    OpenofficeOrgXmlTextDocument: (
+        name: "OpenOffice.org XML Text Document",
+        short_name: "SXW",
+        media_type: "application/vnd.sun.xml.writer",
+        extension: "sxw",
+        kind: Document,
+    ),
+
+    OpenofficeOrgXmlTextDocumentTemplate: (
+        name: "OpenOffice.org XML Text Document Template",
+        short_name: "STW",
+        media_type: "application/vnd.sun.xml.writer.template",
+        extension: "stw",
+        kind: Document,
+    ),
+
+    Openraster: (
+        name: "OpenRaster",
+        short_name: "ORA",
+        media_type: "image/openraster",
+        extension: "ora",
+        kind: Image,
+    ),
+
+    OpenstreetmapProtocolbufferBinaryFormat: (
+        name: "OpenStreetMap Protocolbuffer Binary Format",
+        short_name: "PBF",
+        media_type: "application/x-osm-pbf",
+        extension: "pbf",
+        kind: Geospatial,
+        signatures: [{ 4: b"\n\tOSMHeader" }],
+    ),
+
+    OpenstreetmapXml: (
+        name: "OpenStreetMap XML",
+        short_name: "OSM",
+        media_type: "application/vnd.openstreetmap.data+xml",
+        extension: "osm",
+        kind: Geospatial,
+    ),
+
+    Opentype: (
+        name: "OpenType",
+        short_name: "OTF",
+        media_type: "font/otf",
+        extension: "otf",
+        kind: Font,
+        signatures: [b"OTTO\0"],
+    ),
+
+    OptimizedDalvikExecutable: (
+        name: "Optimized Dalvik Executable",
+        short_name: "ODEX",
+        media_type: "application/x-odex",
+        extension: "odex",
+        kind: Executable,
+        signatures: [b"dey\n"],
+    ),
+
+    PaintshopProImage: (
+        name: "PaintShop Pro Image",
+        short_name: "PSP",
+        media_type: "image/x-paintshoppro",
+        extension: "pspimage",
+        kind: Image,
+        signatures: [b"Paint Shop Pro Image File\n\x1A"],
+    ),
+
+    PanasonicRaw: (
+        name: "Panasonic RAW",
+        short_name: "RW2",
+        media_type: "image/x-panasonic-rw2",
+        extension: "rw2",
+        kind: Image,
+        signatures: [
+            b"\x49\x49\x55\x00\x18\x00\x00\x00\x88\xE7\x74\xD8",
+            b"\x49\x49\x55\x00\x08\x00\x00\x00",
+        ],
+    ),
+
+    PcapCapture: (
+        name: "PCAP Capture",
+        short_name: "pcap",
+        media_type: "application/vnd.tcpdump.pcap",
+        extension: "pcap",
+        kind: Other,
+        signatures: [
+            b"\x4D\x3C\xB2\xA1",
+            b"\xA1\xB2\x3C\x4D",
+            b"\xA1\xB2\xC3\xD4",
+            b"\xD4\xC3\xB2\xA1",
+        ],
+    ),
+
+    PcapNowGenericCapture: (
+        name: "PCAP Now Generic Capture",
+        short_name: "pcapng",
+        media_type: "application/x-pcapng",
+        extension: "pcapng",
+        kind: Other,
+        signatures: [
+            { 0: b"\x0A\x0D\x0D\x0A", 8: b"\x1A\x2B\x3C\x4D" },
+            { 0: b"\x0A\x0D\x0D\x0A", 8: b"\x4D\x3C\x2B\x1A" },
+        ],
+    ),
+
+    PemCertificate: (
+        name: "PEM Certificate",
+        short_name: "PEM",
+        media_type: "application/pem-certificate-chain",
+        extension: "crt",
+        kind: Other,
+        signatures: [b"-----BEGIN CERTIFICATE-----"],
+    ),
+
+    PemCertificateSigningRequest: (
+        name: "PEM Certificate Signing Request",
+        short_name: "CSR",
+        media_type: "application/x-pem-file",
+        extension: "csr",
+        kind: Other,
+        signatures: [
+            b"-----BEGIN NEW CERTIFICATE REQUEST-----",
+            b"-----BEGIN CERTIFICATE REQUEST-----",
+        ],
+    ),
+
+    PemPrivateKey: (
+        name: "PEM Private Key",
+        short_name: "PEM",
+        media_type: "application/x-pem-file",
+        extension: "key",
+        kind: Other,
+        signatures: [
+            b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
+            b"-----BEGIN OPENSSH PRIVATE KEY-----",
+            b"-----BEGIN ECDSA PRIVATE KEY-----",
+            b"-----BEGIN DSA PRIVATE KEY-----",
+            b"-----BEGIN RSA PRIVATE KEY-----",
+            b"-----BEGIN EC PRIVATE KEY-----",
+            b"-----BEGIN PRIVATE KEY-----",
+        ],
+    ),
+
+    PemPublicKey: (
+        name: "PEM Public Key",
+        short_name: "PEM",
+        media_type: "application/x-pem-file",
+        extension: "pub",
+        kind: Other,
+        signatures: [
+            b"-----BEGIN ECDSA PUBLIC KEY-----",
+            b"-----BEGIN DSA PUBLIC KEY-----",
+            b"-----BEGIN RSA PUBLIC KEY-----",
+            b"-----BEGIN EC PUBLIC KEY-----",
+            b"-----BEGIN PUBLIC KEY-----",
+        ],
+    ),
+
+    PentaxElectronicFile: (
+        name: "Pentax Electronic File",
+        short_name: "PEF",
+        media_type: "image/x-pentax-pef",
+        extension: "pef",
+        kind: Image,
+    ),
+
+    PerlScript: (
+        name: "Perl Script",
+        media_type: "text/x-perl",
+        extension: "pl",
+        kind: Other,
+        signatures: [
+            b"#!/usr/bin/env perl",
+            b"#!/usr/bin/perl",
+        ],
+    ),
+
+    PersonalStorageTable: (
+        name: "Personal Storage Table",
+        short_name: "PST",
+        media_type: "application/vnd.ms-outlook",
+        extension: "pst",
+        kind: Other,
+        signatures: [b"!BDN"],
+    ),
+
+    PgpMessage: (
+        name: "PGP Message",
+        short_name: "PGP",
+        media_type: "application/pgp-encrypted",
+        extension: "asc",
+        kind: Other,
+        signatures: [b"-----BEGIN PGP MESSAGE-----"],
+    ),
+
+    PgpPrivateKeyBlock: (
+        name: "PGP Private Key Block",
+        short_name: "PGP",
+        media_type: "application/pgp-keys",
+        extension: "asc",
+        kind: Other,
+        signatures: [b"-----BEGIN PGP PRIVATE KEY BLOCK-----"],
+    ),
+
+    PgpPublicKeyBlock: (
+        name: "PGP Public Key Block",
+        short_name: "PGP",
+        media_type: "application/pgp-keys",
+        extension: "asc",
+        kind: Other,
+        signatures: [b"-----BEGIN PGP PUBLIC KEY BLOCK-----"],
+    ),
+
+    PgpSignature: (
+        name: "PGP Signature",
+        short_name: "PGP",
+        media_type: "application/pgp-signature",
+        extension: "asc",
+        kind: Other,
+        signatures: [b"-----BEGIN PGP SIGNATURE-----"],
+    ),
+
+    PgpSignedMessage: (
+        name: "PGP Signed Message",
+        short_name: "PGP",
+        media_type: "application/pgp",
+        extension: "asc",
+        kind: Other,
+        signatures: [b"-----BEGIN PGP SIGNED MESSAGE-----"],
+    ),
+
+    PhantomCine: (
+        name: "Phantom Cine",
+        short_name: "Cine",
+        media_type: "video/x-cine",
+        extension: "cine",
+        kind: Video,
+        signatures: [{ 0: b"\x43\x49\x2C\x00", 5: b"\x00", 7: b"\x00", 24: b"\x2C\x00\x00\x00" }],
+    ),
+
+    PictureExchange: (
+        name: "Picture Exchange",
+        short_name: "PCX",
+        media_type: "image/vnd.zbrush.pcx",
+        extension: "pcx",
+        kind: Image,
+        signatures: [
+            { 0: b"\x0A\x00\x00", 64: b"\x00" },
+            { 0: b"\x0A\x00\x01", 64: b"\x00" },
+            { 0: b"\x0A\x02\x00", 64: b"\x00" },
+            { 0: b"\x0A\x02\x01", 64: b"\x00" },
+            { 0: b"\x0A\x03\x00", 64: b"\x00" },
+            { 0: b"\x0A\x03\x01", 64: b"\x00" },
+            { 0: b"\x0A\x04\x00", 64: b"\x00" },
+            { 0: b"\x0A\x04\x01", 64: b"\x00" },
+            { 0: b"\x0A\x05\x00", 64: b"\x00" },
+            { 0: b"\x0A\x05\x01", 64: b"\x00" },
+        ],
+    ),
+
+    PlainText: (
+        name: "Plain Text",
+        short_name: "TXT",
+        media_type: "text/plain",
+        extension: "txt",
+        kind: Other,
+    ),
+
+    PlaystationVag: (
+        name: "PlayStation VAG",
+        short_name: "VAG",
+        media_type: "audio/x-vag",
+        extension: "vag",
+        kind: Audio,
+        signatures: [b"VAGp\0"],
+    ),
+
+    Pmarc: (
+        name: "PMarc",
+        short_name: "PMA",
+        media_type: "application/x-lzh-compressed",
+        extension: "pma",
+        kind: Archive,
+        signatures: [
+            { 2: b"-pc1-" },
+            { 2: b"-pm0-" },
+            { 2: b"-pm1-" },
+            { 2: b"-pm2-" },
+            { 2: b"-pms-" },
+        ],
+    ),
+
+    Pmtiles: (
+        name: "PMTiles",
+        media_type: "application/vnd.pmtiles",
+        extension: "pmtiles",
+        kind: Geospatial,
+        signatures: [b"PMTiles"],
+    ),
+
+    PolyTrackerModule: (
+        name: "Poly Tracker Module",
+        short_name: "PTM",
+        media_type: "audio/x-ptm",
+        extension: "ptm",
+        kind: Audio,
+        signatures: [{ 28: b"\x1A", 44: b"PTMF" }],
+    ),
+
+    PolygonFileFormatAscii: (
+        name: "Polygon File Format ASCII",
+        short_name: "PLY",
+        media_type: "model/x-ply",
+        extension: "ply",
+        kind: Model,
+        signatures: [
+            b"ply\r\nformat ascii",
+            b"ply\nformat ascii",
+            b"ply\rformat ascii",
+        ],
+    ),
+
+    PolygonFileFormatBinary: (
+        name: "Polygon File Format Binary",
+        short_name: "PLY",
+        media_type: "model/x-ply",
+        extension: "ply",
+        kind: Model,
+        signatures: [
+            b"ply\r\nformat binary_little_endian",
+            b"ply\nformat binary_little_endian",
+            b"ply\rformat binary_little_endian",
+            b"ply\r\nformat binary_big_endian",
+            b"ply\nformat binary_big_endian",
+            b"ply\rformat binary_big_endian",
+        ],
+    ),
+
+    PolygonModelData: (
+        name: "Polygon Model Data",
+        short_name: "PMD",
+        media_type: "model/x-pmd",
+        extension: "pmd",
+        kind: Model,
+        signatures: [b"\x50\x6D\x64\x00\x00\x80\x3F"],
+    ),
+
+    PolygonModelExtended: (
+        name: "Polygon Model eXtended",
+        short_name: "PMX",
+        media_type: "model/x-pmx",
+        extension: "pmx",
+        kind: Model,
+        signatures: [
+            b"\x50\x4D\x58\x20\x00\x00\x00\x40",
+            b"\x50\x4D\x58\x20\x66\x66\x06\x40",
+        ],
+    ),
+
+    PortableArbitraryMap: (
+        name: "Portable Arbitrary Map",
+        short_name: "PAM",
+        media_type: "image/x-portable-arbitrarymap",
+        extension: "pam",
+        kind: Image,
+        signatures: [
+            b"P7\n",
+            b"P7\r",
+            b"P7\t",
+        ],
+    ),
+
+    PortableBitMap: (
+        name: "Portable Bit Map",
+        short_name: "PBM",
+        media_type: "image/x-portable-bitmap",
+        extension: "pbm",
+        kind: Image,
+        signatures: [
+            b"P1 ",
+            b"P1\n",
+            b"P1\r",
+            b"P1\t",
+            b"P4 ",
+            b"P4\n",
+            b"P4\r",
+            b"P4\t",
+        ],
+    ),
+
+    PortableCompiledFormat: (
+        name: "Portable Compiled Format",
+        short_name: "PCF",
+        media_type: "application/x-font-pcf",
+        extension: "pcf",
+        kind: Font,
+        signatures: [b"\x01\x66\x63\x70"],
+    ),
+
+    PortableDocumentFormat: (
+        name: "Portable Document Format",
+        short_name: "PDF",
+        media_type: "application/pdf",
+        extension: "pdf",
+        kind: Document,
+        signatures: [b"%PDF-"],
+    ),
+
+    PortableExecutable: (
+        name: "Portable Executable",
+        short_name: "PE",
+        media_type: "application/vnd.microsoft.portable-executable",
+        extension: "exe",
+        kind: Executable,
+    ),
+
+    PortableFloatmap: (
+        name: "Portable FloatMap",
+        short_name: "PFM",
+        media_type: "image/x-pfm",
+        extension: "pfm",
+        kind: Image,
+        signatures: [
+            b"PF ",
+            b"PF\n",
+            b"PF\r",
+            b"PF\t",
+            b"Pf ",
+            b"Pf\n",
+            b"Pf\r",
+            b"Pf\t",
+        ],
+    ),
+
+    PortableGrayMap: (
+        name: "Portable Gray Map",
+        short_name: "PGM",
+        media_type: "image/x-portable-graymap",
+        extension: "pgm",
+        kind: Image,
+        signatures: [
+            b"P2 ",
+            b"P2\n",
+            b"P2\r",
+            b"P2\t",
+            b"P5 ",
+            b"P5\n",
+            b"P5\r",
+            b"P5\t",
+        ],
+    ),
+
+    PortableNetworkGraphics: (
+        name: "Portable Network Graphics",
+        short_name: "PNG",
+        media_type: "image/png",
+        extension: "png",
+        kind: Image,
+        signatures: [b"\x89PNG\r\n\x1A\n"],
+    ),
+
+    PortablePixelMap: (
+        name: "Portable Pixel Map",
+        short_name: "PPM",
+        media_type: "image/x-portable-pixmap",
+        extension: "ppm",
+        kind: Image,
+        signatures: [
+            b"P3 ",
+            b"P3\n",
+            b"P3\r",
+            b"P3\t",
+            b"P6 ",
+            b"P6\n",
+            b"P6\r",
+            b"P6\t",
+        ],
+    ),
+
+    Postscript: (
+        name: "PostScript",
+        short_name: "PS",
+        media_type: "application/postscript",
+        extension: "ps",
+        kind: Document,
+        signatures: [
+            b"\x04%!",
+            b"%!",
+        ],
+    ),
+
+    PrinterFontAscii: (
+        name: "Printer Font ASCII",
+        short_name: "PFA",
+        media_type: "application/x-font-type1",
+        extension: "pfa",
+        kind: Font,
+        signatures: [
+            b"%!FontType1",
+            b"%!PS-Adobe-3.0 Resource-Font",
+            b"%!PS-AdobeFont",
+        ],
+    ),
+
+    PrinterFontBinary: (
+        name: "Printer Font Binary",
+        short_name: "PFB",
+        media_type: "application/x-font-type1",
+        extension: "pfb",
+        kind: Font,
+        signatures: [
+            { 0: b"\x80\x01", 6: b"%!" },
+            { 0: b"\x80\x01", 6: b"%PS-AdobeFont" },
+        ],
+    ),
+
+    PrinterFontMetrics: (
+        name: "Printer Font Metrics",
+        short_name: "PFM",
+        media_type: "application/x-font-pfm",
+        extension: "pfm",
+        kind: Font,
+    ),
+
+    ProgramDatabase: (
+        name: "Program Database",
+        short_name: "PDB",
+        media_type: "application/x-ms-pdb",
+        extension: "pdb",
+        kind: Metadata,
+        signatures: [
+            b"Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0",
+            b"Microsoft C/C++ program database 2.00\r\n\x1AJG\0\0",
+            { 0: b"BSJB", 16: b"PDB v1.0" },
+        ],
+    ),
+
+    ProgressiveGraphicsFile: (
+        name: "Progressive Graphics File",
+        short_name: "PGF",
+        media_type: "image/x-pgf",
+        extension: "pgf",
+        kind: Image,
+        signatures: [
+            b"\x50\x47\x46\x06",
+            b"\x50\x47\x46\x0E",
+            b"\x50\x47\x46\x16",
+            b"\x50\x47\x46\x1E",
+            { 0: b"\x50\x47\x46\x36", 7: b"\x00" },
+            { 0: b"\x50\x47\x46\x3E", 7: b"\x00" },
+            { 0: b"\x50\x47\x46\x76", 7: b"\x00" },
+            { 0: b"\x50\x47\x46\x7E", 7: b"\x00" },
+        ],
+    ),
+
+    PropertyListBinary: (
+        name: "Property List Binary",
+        short_name: "plist",
+        media_type: "application/x-bplist",
+        extension: "plist",
+        kind: Other,
+        signatures: [b"bplist"],
+    ),
+
+    PropertyListXml: (
+        name: "Property List XML",
+        short_name: "plist",
+        media_type: "application/x-plist",
+        extension: "plist",
+        kind: Other,
+    ),
+
+    ProtrackerStudioModule: (
+        name: "Protracker Studio Module",
+        short_name: "PSM",
+        media_type: "audio/x-psm",
+        extension: "psm",
+        kind: Audio,
+        signatures: [
+            { 0: b"PSM ", 8: b"FILE" },
+            { 0: b"\x50\x53\x4D\xFE", 63: b"\x1A" },
+        ],
+    ),
+
+    PythonBytecode: (
+        name: "Python Bytecode",
+        short_name: "PYC",
+        media_type: "application/x-python-bytecode",
+        extension: "pyc",
+        kind: Executable,
+    ),
+
+    PythonPickle: (
+        name: "Python Pickle",
+        short_name: "Pickle",
+        media_type: "application/x-python-pickle",
+        extension: "pkl",
+        kind: Other,
+    ),
+
+    PythonScript: (
+        name: "Python Script",
+        media_type: "text/x-python",
+        extension: "py",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/python",
+            b"#!/usr/bin/env python",
+            b"#!/usr/bin/python",
+        ],
+    ),
+
+    QemuCopyOnWrite: (
+        name: "QEMU Copy On Write",
+        short_name: "qcow",
+        media_type: "application/x-qemu-disk",
+        extension: "qcow2",
+        kind: Disk,
+        signatures: [b"QFI\xFB"],
+    ),
+
+    Quake2Model: (
+        name: "Quake II Model",
+        short_name: "MD2",
+        media_type: "model/x-md2",
+        extension: "md2",
+        kind: Model,
+        signatures: [b"\x49\x44\x50\x32\x08\x00\x00\x00"],
+    ),
+
+    Quake3Model: (
+        name: "Quake III Model",
+        short_name: "MD3",
+        media_type: "model/x-md3",
+        extension: "md3",
+        kind: Model,
+        signatures: [b"\x49\x44\x50\x33\x0F\x00\x00\x00"],
+    ),
+
+    QuakeModel: (
+        name: "Quake Model",
+        short_name: "MDL",
+        media_type: "model/x-quake-mdl",
+        extension: "mdl",
+        kind: Model,
+        signatures: [b"\x49\x44\x50\x4F\x06\x00\x00\x00"],
+    ),
+
+    QualcommPurevoice: (
+        name: "Qualcomm PureVoice",
+        short_name: "QCP",
+        media_type: "audio/qcelp",
+        extension: "qcp",
+        kind: Audio,
+        signatures: [{ 0: b"RIFF", 8: b"QLCM" }],
+    ),
+
+    QuattroProSpreadsheet: (
+        name: "Quattro Pro Spreadsheet",
+        short_name: "QPW",
+        media_type: "application/x-quattropro",
+        extension: "qpw",
+        kind: Spreadsheet,
+        signatures: [
+            b"\x00\x00\x02\x00\x20\x51",
+            b"\x00\x00\x02\x00\x21\x51",
+            b"\x00\x00\x02\x00\x01\x10",
+            b"\x00\x00\x02\x00\x02\x10",
+        ],
+    ),
+
+    Quick3d: (
+        name: "quick3D",
+        short_name: "Q3O",
+        media_type: "model/x-q3o",
+        extension: "q3o",
+        kind: Model,
+        signatures: [
+            b"quick3Do",
+            b"quick3Ds",
+        ],
+    ),
+
+    QuickdrawPicture: (
+        name: "QuickDraw Picture",
+        short_name: "PICT",
+        media_type: "image/x-pict",
+        extension: "pct",
+        kind: Image,
+        signatures: [
+            { 10: b"\x00\x11\x02\xFF\x0C\x00" },
+            { 522: b"\x00\x11\x02\xFF\x0C\x00" },
+            { 522: b"\x11\x01\x01\x00\x0A" },
+        ],
+    ),
+
+    QuiteOkAudio: (
+        name: "Quite OK Audio",
+        short_name: "QOA",
+        media_type: "audio/x-qoa",
+        extension: "qoa",
+        kind: Audio,
+        signatures: [b"qoaf"],
+    ),
+
+    QuiteOkImage: (
+        name: "Quite OK Image",
+        short_name: "QOI",
+        media_type: "image/x-qoi",
+        extension: "qoi",
+        kind: Image,
+        signatures: [b"qoif"],
+    ),
+
+    RadianceHdr: (
+        name: "Radiance HDR",
+        short_name: "HDR",
+        media_type: "image/vnd.radiance",
+        extension: "hdr",
+        kind: Image,
+        signatures: [
+            b"#?RADIANCE\n",
+            b"#?RGBE\n",
+        ],
+    ),
+
+    RealTrackerModule: (
+        name: "Real Tracker Module",
+        short_name: "RTM",
+        media_type: "audio/x-rtm",
+        extension: "rtm",
+        kind: Audio,
+        signatures: [{ 0: b"RTMM ", 37: b"\x1A" }],
+    ),
+
+    Realaudio: (
+        name: "RealAudio",
+        short_name: "RA",
+        media_type: "audio/x-pn-realaudio",
+        extension: "ra",
+        kind: Audio,
+        signatures: [b".ra\xFD"],
+    ),
+
+    ReallySimpleSyndication: (
+        name: "Really Simple Syndication",
+        short_name: "RSS",
+        media_type: "application/rss+xml",
+        extension: "rss",
+        kind: Other,
+    ),
+
+    Realmedia: (
+        name: "RealMedia",
+        short_name: "RM",
+        media_type: "application/vnd.rn-realmedia",
+        extension: "rm",
+        kind: Other,
+        signatures: [b".RMF\0\0\0\x12"],
+    ),
+
+    Realvideo: (
+        name: "RealVideo",
+        short_name: "RV",
+        media_type: "video/vnd.rn-realvideo",
+        extension: "rv",
+        kind: Video,
+    ),
+
+    RedcodeRaw: (
+        name: "REDCODE RAW",
+        short_name: "R3D",
+        media_type: "video/x-red-r3d",
+        extension: "r3d",
+        kind: Video,
+        signatures: [
+            { 0: b"\x00\x00", 4: b"RED1" },
+            { 0: b"\x00\x00", 4: b"RED2" },
+        ],
+    ),
+
+    RichTextFormat: (
+        name: "Rich Text Format",
+        short_name: "RTF",
+        media_type: "application/rtf",
+        extension: "rtf",
+        kind: Document,
+        signatures: [b"{\\rtf"],
+    ),
+
+    RoshalArchive: (
+        name: "Roshal ARchive",
+        short_name: "RAR",
+        media_type: "application/vnd.rar",
+        extension: "rar",
+        kind: Archive,
+        signatures: [
+            b"Rar!\x1A\x07\x01\0",
+            b"Rar!\x1A\x07\0",
+        ],
+    ),
+
+    RpmPackageManager: (
+        name: "RPM Package Manager",
+        short_name: "RPM",
+        media_type: "application/x-rpm",
+        extension: "rpm",
+        kind: Package,
+        signatures: [b"\xED\xAB\xEE\xDB"],
+    ),
+
+    RubyScript: (
+        name: "Ruby Script",
+        media_type: "text/x-ruby",
+        extension: "rb",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/ruby",
+            b"#!/usr/bin/env ruby",
+            b"#!/usr/bin/ruby",
+        ],
+    ),
+
+    Rzip: (
+        name: "rzip",
+        short_name: "RZ",
+        media_type: "application/x-rzip",
+        extension: "rz",
+        kind: Compressed,
+        signatures: [b"RZIP"],
+    ),
+
+    SamsungRaw: (
+        name: "Samsung RAW",
+        short_name: "SRW",
+        media_type: "image/x-samsung-srw",
+        extension: "srw",
+        kind: Image,
+    ),
+
+    SasDataSet: (
+        name: "SAS Data Set",
+        short_name: "SAS7BDAT",
+        media_type: "application/x-sas-data",
+        extension: "sas7bdat",
+        kind: Database,
+        signatures: [
+            { 0: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11", 156: b"DATA" },
+        ],
+    ),
+
+    SasTransportFile: (
+        name: "SAS Transport File",
+        short_name: "XPT",
+        media_type: "application/x-sas-xport",
+        extension: "xpt",
+        kind: Database,
+        signatures: [b"HEADER RECORD*******LIB"],
+    ),
+
+    ScalableVectorGraphics: (
+        name: "Scalable Vector Graphics",
+        short_name: "SVG",
+        media_type: "image/svg+xml",
+        extension: "svg",
+        kind: Image,
+    ),
+
+    ScalableVectorGraphicsGzip: (
+        name: "Scalable Vector Graphics GZIP",
+        short_name: "SVGZ",
+        media_type: "image/svg+xml",
+        extension: "svgz",
+        kind: Image,
+    ),
+
+    ScenaristClosedCaption: (
+        name: "Scenarist Closed Caption",
+        short_name: "SCC",
+        media_type: "application/x-scc",
+        extension: "scc",
+        kind: Subtitle,
+        signatures: [b"Scenarist_SCC V1.0"],
+    ),
+
+    ScreamTracker2Module: (
+        name: "Scream Tracker 2 Module",
+        short_name: "STM",
+        media_type: "audio/x-stm",
+        extension: "stm",
+        kind: Audio,
+        signatures: [{ 28: b"\x1A\x02\x02" }],
+    ),
+
+    ScreamTracker3Module: (
+        name: "Scream Tracker 3 Module",
+        short_name: "S3M",
+        media_type: "audio/x-s3m",
+        extension: "s3m",
+        kind: Audio,
+        signatures: [{ 44: b"SCRM" }],
+    ),
+
+    SegaMasterSystemRom: (
+        name: "Sega Master System ROM",
+        short_name: "SMS",
+        media_type: "application/x-sms-rom",
+        extension: "sms",
+        kind: Rom,
+        signatures: [
+            { 32752: b"TMR SEGA", 32767: b"\x30" },
+            { 32752: b"TMR SEGA", 32767: b"\x31" },
+            { 32752: b"TMR SEGA", 32767: b"\x3C" },
+            { 32752: b"TMR SEGA", 32767: b"\x3E" },
+            { 32752: b"TMR SEGA", 32767: b"\x3F" },
+            { 32752: b"TMR SEGA", 32767: b"\x40" },
+            { 32752: b"TMR SEGA", 32767: b"\x41" },
+            { 32752: b"TMR SEGA", 32767: b"\x4C" },
+            { 32752: b"TMR SEGA", 32767: b"\x4E" },
+            { 32752: b"TMR SEGA", 32767: b"\x4F" },
+        ],
+    ),
+
+    Seqbox: (
+        name: "SeqBox",
+        short_name: "SBX",
+        media_type: "application/x-sbx",
+        extension: "sbx",
+        kind: Archive,
+        signatures: [b"SBx"],
+    ),
+
+    SevenZ: (
+        name: "7z",
+        media_type: "application/x-7z-compressed",
+        extension: "7z",
+        kind: Archive,
+        signatures: [b"7z\xBC\xAF\x27\x1C"],
+    ),
+
+    Shapefile: (
+        name: "Shapefile",
+        short_name: "SHP",
+        media_type: "application/vnd.shp",
+        extension: "shp",
+        kind: Geospatial,
+        signatures: [b"\0\0'\n"],
+    ),
+
+    ShellScript: (
+        name: "Shell Script",
+        media_type: "text/x-shellscript",
+        extension: "sh",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/bash",
+            b"#!/usr/local/bin/fish",
+            b"#!/usr/local/bin/tcsh",
+            b"#!/usr/local/bin/ash",
+            b"#!/usr/local/bin/zsh",
+            b"#!/usr/bin/env bash",
+            b"#!/usr/bin/env dash",
+            b"#!/usr/bin/env fish",
+            b"#!/usr/bin/env ksh",
+            b"#!/usr/bin/env zsh",
+            b"#!/usr/bin/env sh",
+            b"#!/usr/local/bash",
+            b"#!/usr/local/tcsh",
+            b"#!/usr/bin/bash",
+            b"#!/usr/bin/dash",
+            b"#!/usr/bin/fish",
+            b"#!/usr/bin/tcsh",
+            b"#!/usr/bin/ksh",
+            b"#!/usr/bin/zsh",
+            b"#!/usr/bin/sh",
+            b"#! /bin/bash",
+            b"#!/bin/bash",
+            b"#!/bin/dash",
+            b"#!/bin/tcsh",
+            b"#!/bin/ash",
+            b"#!/bin/csh",
+            b"#!/bin/ksh",
+            b"#!/bin/zsh",
+            b"#! /bin/sh",
+            b"#!/bin/sh",
+        ],
+    ),
+
+    ShoutcastPlaylist: (
+        name: "SHOUTcast Playlist",
+        short_name: "PLS",
+        media_type: "audio/x-scpls",
+        extension: "pls",
+        kind: Playlist,
+        signatures: [
+            b"[PLAYLIST]\r\n",
+            b"[Playlist]\r\n",
+            b"[playlist]\r\n",
+            b"[PLAYLIST]\n",
+            b"[Playlist]\n",
+            b"[playlist]\n",
+            b"[PLAYLIST]\r",
+            b"[Playlist]\r",
+            b"[playlist]\r",
+        ],
+    ),
+
+    SigmaRaw: (
+        name: "Sigma RAW",
+        short_name: "X3F",
+        media_type: "image/x-sigma-x3f",
+        extension: "x3f",
+        kind: Image,
+        signatures: [b"FOVb"],
+    ),
+
+    SiliconGraphicsImage: (
+        name: "Silicon Graphics Image",
+        short_name: "SGI",
+        media_type: "image/x-sgi",
+        extension: "sgi",
+        kind: Image,
+        signatures: [b"\x01\xDA"],
+    ),
+
+    SiliconGraphicsMovie: (
+        name: "Silicon Graphics Movie",
+        media_type: "video/x-sgi-movie",
+        extension: "movie",
+        kind: Video,
+        signatures: [b"MOVI\x00"],
+    ),
+
+    SilverlightApplicationPackage: (
+        name: "Silverlight Application Package",
+        short_name: "XAP",
+        media_type: "application/x-silverlight-app",
+        extension: "xap",
+        kind: Package,
+    ),
+
+    SimpleObjectAccessProtocol: (
+        name: "Simple Object Access Protocol",
+        short_name: "SOAP",
+        media_type: "application/soap+xml",
+        extension: "soap",
+        kind: Other,
+    ),
+
+    Sketch: (
+        name: "Sketch",
+        media_type: "application/x-sketch",
+        extension: "sketch",
+        kind: Image,
+    ),
+
+    Sketch43: (
+        name: "Sketch 43",
+        media_type: "application/x-sketch",
+        extension: "sketch",
+        kind: Image,
+    ),
+
+    Sketchup: (
+        name: "SketchUp",
+        short_name: "SKP",
+        media_type: "application/vnd.sketchup.skp",
+        extension: "skp",
+        kind: Model,
+        signatures: [b"\xFF\xFE\xFF\x0ES\0k\0e\0t\0c\0h\0U\0p\0 \0M\0o\0d\0e\0l\0"],
+    ),
+
+    SmackerVideo: (
+        name: "Smacker Video",
+        short_name: "SMK",
+        media_type: "video/vnd.radgamettools.smacker",
+        extension: "smk",
+        kind: Video,
+        signatures: [
+            b"SMK2",
+            b"SMK4",
+        ],
+    ),
+
+    SmallWebFormat: (
+        name: "Small Web Format",
+        short_name: "SWF",
+        media_type: "application/vnd.adobe.flash.movie",
+        extension: "swf",
+        kind: Other,
+        signatures: [
+            b"CWS",
+            b"FWS",
+            b"ZWS",
+        ],
+    ),
+
+    Snappy: (
+        name: "Snappy",
+        media_type: "application/x-snappy-framed",
+        extension: "sz",
+        kind: Compressed,
+        signatures: [b"\xFF\x06\0\0sNaPpY"],
+    ),
+
+    SnesSpc700SoundFile: (
+        name: "SNES-SPC700 Sound File",
+        short_name: "SPC",
+        media_type: "audio/x-spc",
+        extension: "spc",
+        kind: Audio,
+        signatures: [b"SNES-SPC700 Sound File Data"],
+    ),
+
+    SolidworksAssembly: (
+        name: "SOLIDWORKS Assembly",
+        short_name: "SLDASM",
+        media_type: "application/sldworks",
+        extension: "sldasm",
+        kind: Model,
+    ),
+
+    SolidworksDrawing: (
+        name: "SOLIDWORKS Drawing",
+        short_name: "SLDDRW",
+        media_type: "application/sldworks",
+        extension: "slddrw",
+        kind: Model,
+    ),
+
+    SolidworksPart: (
+        name: "SOLIDWORKS Part",
+        short_name: "SLDPRT",
+        media_type: "application/sldworks",
+        extension: "sldprt",
+        kind: Model,
+    ),
+
+    SonyAlphaRaw: (
+        name: "Sony Alpha Raw",
+        short_name: "ARW",
+        media_type: "image/x-sony-arw",
+        extension: "arw",
+        kind: Image,
+        signatures: [
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x09\x00\x00\x00", 46: b"\x0F\x01\x02\x00\x06\x00\x00\x00" },
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00", 46: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x20\x00\x00\x00", 70: b"\x0F\x01\x02\x00\x10\x00\x00\x00" },
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00", 46: b"\x0F\x01\x02\x00\x05\x00\x00\x00" },
+            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00", 46: b"\x0F\x01\x02\x00\x0B\x00\x00\x00" },
+        ],
+    ),
+
+    SonyDsdStreamFile: (
+        name: "Sony DSD Stream File",
+        short_name: "DSF",
+        media_type: "audio/x-dsf",
+        extension: "dsf",
+        kind: Audio,
+        signatures: [b"DSD "],
+    ),
+
+    SonyMovie: (
+        name: "Sony Movie",
+        short_name: "MQV",
+        media_type: "video/quicktime",
+        extension: "mqv",
+        kind: Video,
+        signatures: [{ 4: b"ftypmqt" }],
+    ),
+
+    SonyWave64: (
+        name: "Sony Wave64",
+        short_name: "W64",
+        media_type: "audio/x-w64",
+        extension: "w64",
+        kind: Audio,
+        signatures: [b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"],
+    ),
+
+    Soundfont2: (
+        name: "SoundFont 2",
+        short_name: "SF2",
+        media_type: "audio/soundfont",
+        extension: "sf2",
+        kind: Audio,
+        signatures: [{ 0: b"RIFF", 8: b"sfbk" }],
+    ),
+
+    SpaceclaimDocument: (
+        name: "SpaceClaim Document",
+        short_name: "SCDOC",
+        media_type: "model/x-scdoc",
+        extension: "scdoc",
+        kind: Model,
+    ),
+
+    SpssDataFile: (
+        name: "SPSS Data File",
+        short_name: "SAV",
+        media_type: "application/x-spss-sav",
+        extension: "sav",
+        kind: Database,
+        signatures: [
+            b"$FL2",
+            b"$FL3",
+        ],
+    ),
+
+    Sqlite3: (
+        name: "SQLite 3",
+        media_type: "application/vnd.sqlite3",
+        extension: "sqlite",
+        kind: Database,
+        signatures: [b"SQLite format 3\0"],
+    ),
+
+    Squashfs: (
+        name: "Squashfs",
+        media_type: "application/vnd.squashfs",
+        extension: "squashfs",
+        kind: Disk,
+        signatures: [
+            b"hsqs",
+            { 0: b"sqsh", 28: b"\x00" },
+        ],
+    ),
+
+    StandardForTheExchangeOfProductModelData: (
+        name: "Standard for the Exchange of Product model data",
+        short_name: "STEP",
+        media_type: "model/step",
+        extension: "step",
+        kind: Model,
+        signatures: [b"ISO-10303-21;"],
+    ),
+
+    Starcalc: (
+        name: "StarCalc",
+        short_name: "SDC",
+        media_type: "application/vnd.stardivision.calc",
+        extension: "sdc",
+        kind: Spreadsheet,
+    ),
+
+    Starchart: (
+        name: "StarChart",
+        short_name: "SDS",
+        media_type: "application/vnd.stardivision.chart",
+        extension: "sds",
+        kind: Diagram,
+    ),
+
+    Stardraw: (
+        name: "StarDraw",
+        short_name: "SDA",
+        media_type: "application/vnd.stardivision.draw",
+        extension: "sda",
+        kind: Image,
+    ),
+
+    Starimpress: (
+        name: "StarImpress",
+        short_name: "SDD",
+        media_type: "application/vnd.stardivision.impress",
+        extension: "sdd",
+        kind: Presentation,
+    ),
+
+    Starmath: (
+        name: "StarMath",
+        short_name: "SMF",
+        media_type: "application/vnd.stardivision.math",
+        extension: "smf",
+        kind: Formula,
+    ),
+
+    StarviewMetafile: (
+        name: "StarView Metafile",
+        short_name: "SVM",
+        media_type: "image/x-svm",
+        extension: "svm",
+        kind: Image,
+        signatures: [b"VCLMTF"],
+    ),
+
+    Starwriter: (
+        name: "StarWriter",
+        short_name: "SDW",
+        media_type: "application/vnd.stardivision.writer",
+        extension: "sdw",
+        kind: Document,
+    ),
+
+    StataDataFile: (
+        name: "Stata Data File",
+        short_name: "DTA",
+        media_type: "application/x-stata-dta",
+        extension: "dta",
+        kind: Database,
+        signatures: [
+            b"<stata_dta><header><release>",
+            b"\x67\x01\x01\x00",
+            b"\x67\x02\x01\x00",
+            b"\x68\x01\x01\x00",
+            b"\x68\x02\x01\x00",
+            b"\x69\x01\x01\x00",
+            b"\x69\x02\x01\x00",
+            b"\x6A\x01\x01\x00",
+            b"\x6A\x02\x01\x00",
+            b"\x6B\x01\x01\x00",
+            b"\x6B\x02\x01\x00",
+            b"\x6C\x01\x01\x00",
+            b"\x6C\x02\x01\x00",
+            b"\x6D\x01\x01\x00",
+            b"\x6D\x02\x01\x00",
+            b"\x6E\x01\x01\x00",
+            b"\x6E\x02\x01\x00",
+            b"\x6F\x01\x01\x00",
+            b"\x6F\x02\x01\x00",
+            b"\x70\x01\x01\x00",
+            b"\x70\x02\x01\x00",
+            b"\x71\x01\x01\x00",
+            b"\x71\x02\x01\x00",
+            b"\x72\x01\x01\x00",
+            b"\x72\x02\x01\x00",
+            b"\x73\x01\x01\x00",
+            b"\x73\x02\x01\x00",
+            b"\x66\x00\x01\x00",
+        ],
+    ),
+
+    StereolithographyAscii: (
+        name: "StereoLithography ASCII",
+        short_name: "STL",
+        media_type: "model/stl",
+        extension: "stl",
+        kind: Model,
+        signatures: [
+            b"solid\r\n",
+            b"solid\n",
+            b"solid ",
+            b"solid\t",
+        ],
+    ),
+
+    StereolithographyBinary: (
+        name: "StereoLithography Binary",
+        short_name: "STL",
+        media_type: "model/stl",
+        extension: "stl",
+        kind: Model,
+    ),
+
+    Stuffit: (
+        name: "StuffIt",
+        short_name: "SIT",
+        media_type: "application/x-stuffit",
+        extension: "sit",
+        kind: Archive,
+        signatures: [
+            { 0: b"StuffIt (c)1997", 82: b"\x05" },
+            { 128: b"StuffIt (c)1997", 210: b"\x05" },
+            { 128: b"SIT!", 138: b"rLau" },
+            { 0: b"SIT!", 10: b"rLau" },
+        ],
+    ),
+
+    StuffitX: (
+        name: "StuffIt X",
+        short_name: "SITX",
+        media_type: "application/x-stuffitx",
+        extension: "sitx",
+        kind: Archive,
+        signatures: [
+            b"StuffIt!",
+            b"StuffIt?",
+        ],
+    ),
+
+    SubStationAlpha: (
+        name: "Sub Station Alpha",
+        short_name: "SSA",
+        media_type: "text/x-ssa",
+        extension: "ass",
+        kind: Subtitle,
+        signatures: [
+            b"[Script Info]",
+            b"\xEF\xBB\xBF[Script Info]",
+        ],
+    ),
+
+    SubripText: (
+        name: "SubRip Text",
+        short_name: "SRT",
+        media_type: "application/x-subrip",
+        extension: "srt",
+        kind: Subtitle,
+    ),
+
+    SunRaster: (
+        name: "Sun Raster",
+        short_name: "RAS",
+        media_type: "image/x-sun-raster",
+        extension: "ras",
+        kind: Image,
+        signatures: [b"\x59\xA6\x6A\x95"],
+    ),
+
+    SymbolicLink: (
+        name: "Symbolic Link",
+        short_name: "SYLK",
+        media_type: "application/x-sylk",
+        extension: "slk",
+        kind: Spreadsheet,
+    ),
+
+    SynchronizedAccessibleMediaInterchange: (
+        name: "Synchronized Accessible Media Interchange",
+        short_name: "SAMI",
+        media_type: "application/x-sami",
+        extension: "smi",
+        kind: Subtitle,
+    ),
+
+    TagImageFileFormat: (
+        name: "Tag Image File Format",
+        short_name: "TIFF",
+        media_type: "image/tiff",
+        extension: "tif",
+        kind: Image,
+        signatures: [
+            b"\x49\x49\x2A\x00",
+            b"\x49\x49\x2B\x00",
+            b"\x4D\x4D\x00\x2A",
+            b"\x4D\x4D\x00\x2B",
+        ],
+    ),
+
+    TapeArchive: (
+        name: "Tape Archive",
+        short_name: "tar",
+        media_type: "application/x-tar",
+        extension: "tar",
+        kind: Archive,
+        signatures: [
+            { 257: b"ustar\0\x30\x30" },
+            { 257: b"ustar  \0" },
+        ],
+    ),
+
+    Tasty: (
+        name: "TASTy",
+        media_type: "application/x-tasty",
+        extension: "tasty",
+        kind: Metadata,
+        signatures: [b"\x5C\xA1\xAB\x1F"],
+    ),
+
+    ThirdGenerationPartnershipProject: (
+        name: "3rd Generation Partnership Project",
+        short_name: "3GP",
+        media_type: "video/3gpp",
+        extension: "3gp",
+        kind: Video,
+        signatures: [
+            { 4: b"ftyp3ge" },
+            { 4: b"ftyp3gf" },
+            { 4: b"ftyp3gg" },
+            { 4: b"ftyp3gh" },
+            { 4: b"ftyp3gm" },
+            { 4: b"ftyp3gp" },
+            { 4: b"ftyp3gr" },
+            { 4: b"ftyp3gs" },
+            { 4: b"ftyp3gt" },
+        ],
+    ),
+
+    ThirdGenerationPartnershipProject2: (
+        name: "3rd Generation Partnership Project 2",
+        short_name: "3G2",
+        media_type: "video/3gpp2",
+        extension: "3g2",
+        kind: Video,
+        signatures: [
+            { 4: b"ftypKDDI" },
+            { 4: b"ftypkddi" },
+            { 4: b"ftyp3g2" },
+        ],
+    ),
+
+    ThreeDimensionalManufacturingFormat: (
+        name: "3D Manufacturing Format",
+        short_name: "3MF",
+        media_type: "model/3mf",
+        extension: "3mf",
+        kind: Model,
+    ),
+
+    ThreeDimensionalStudio: (
+        name: "3D Studio",
+        short_name: "3DS",
+        media_type: "image/x-3ds",
+        extension: "3ds",
+        kind: Model,
+        signatures: [
+            { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"\x02", 8: b"\n", 16: b"==" },
+            { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"==" },
+        ],
+    ),
+
+    ThreeDsMax: (
+        name: "3ds Max",
+        short_name: "MAX",
+        media_type: "application/x-max",
+        extension: "max",
+        kind: Model,
+    ),
+
+    TileMapXml: (
+        name: "Tile Map XML",
+        short_name: "TMX",
+        media_type: "application/x-tiled-tmx",
+        extension: "tmx",
+        kind: Other,
+    ),
+
+    TileSetXml: (
+        name: "Tile Set XML",
+        short_name: "TSX",
+        media_type: "application/x-tiled-tsx",
+        extension: "tsx",
+        kind: Other,
+    ),
+
+    TimedTextMarkupLanguage: (
+        name: "Timed Text Markup Language",
+        short_name: "TTML",
+        media_type: "application/ttml+xml",
+        extension: "ttml",
+        kind: Subtitle,
+    ),
+
+    ToolCommandLanguageScript: (
+        name: "Tool Command Language Script",
+        short_name: "Tcl",
+        media_type: "text/x-tcl",
+        extension: "tcl",
+        kind: Other,
+        signatures: [
+            b"#!/usr/local/bin/tclsh",
+            b"#!/usr/local/bin/wish",
+            b"#!/usr/bin/env tclsh",
+            b"#!/usr/local/bin/tcl",
+            b"#!/usr/bin/env wish",
+            b"#!/usr/bin/env tcl",
+            b"#!/usr/bin/tclsh",
+            b"#!/usr/bin/wish",
+            b"#!/usr/bin/tcl",
+        ],
+    ),
+
+    Topojson: (
+        name: "TopoJSON",
+        media_type: "application/x-topojson",
+        extension: "topojson",
+        kind: Geospatial,
+    ),
+
+    TrainingCenterXml: (
+        name: "Training Center XML",
+        short_name: "TCX",
+        media_type: "application/vnd.garmin.tcx+xml",
+        extension: "tcx",
+        kind: Geospatial,
+    ),
+
+    TransportNeutralEncapsulationFormat: (
+        name: "Transport Neutral Encapsulation Format",
+        short_name: "TNEF",
+        media_type: "application/vnd.ms-tnef",
+        extension: "tnef",
+        kind: Other,
+        signatures: [b"\x78\x9F\x3E\x22"],
+    ),
+
+    TrueAudio: (
+        name: "True Audio",
+        short_name: "TTA",
+        media_type: "audio/x-tta",
+        extension: "tta",
+        kind: Audio,
+        signatures: [b"TTA1"],
+    ),
+
+    Truetype: (
+        name: "TrueType",
+        short_name: "TTF",
+        media_type: "font/ttf",
+        extension: "ttf",
+        kind: Font,
+        signatures: [
+            b"\x00\x01\x00\x00\x00",
+            b"true\x00",
+        ],
+    ),
+
+    TruetypeCollection: (
+        name: "TrueType Collection",
+        short_name: "TTC",
+        media_type: "font/collection",
+        extension: "ttc",
+        kind: Font,
+        signatures: [b"ttcf\x00"],
+    ),
+
+    TruevisionTga: (
+        name: "Truevision TGA",
+        short_name: "TGA",
+        media_type: "image/x-tga",
+        extension: "tga",
+        kind: Image,
+    ),
+
+    Twinvq: (
+        name: "TwinVQ",
+        short_name: "VQF",
+        media_type: "audio/x-twinvq",
+        extension: "vqf",
+        kind: Audio,
+        signatures: [b"TWIN97012000"],
+    ),
+
+    UltimateSoundtrackerModule: (
+        name: "Ultimate Soundtracker Module",
+        short_name: "MOD",
+        media_type: "audio/x-mod",
+        extension: "mod",
+        kind: Audio,
+        signatures: [
+            { 1080: b"16CH" },
+            { 1080: b"16CN" },
+            { 1080: b"32CH" },
+            { 1080: b"32CN" },
+            { 1080: b"4CHN" },
+            { 1080: b"6CHN" },
+            { 1080: b"8CHN" },
+            { 1080: b"CD81" },
+            { 1080: b"FLT4" },
+            { 1080: b"FLT8" },
+            { 1080: b"M!K!" },
+            { 1080: b"M.K." },
+            { 1080: b"OKTA" },
+            { 1080: b"CD61" },
+        ],
+    ),
+
+    UltraTrackerModule: (
+        name: "Ultra Tracker Module",
+        short_name: "ULT",
+        media_type: "audio/x-ult",
+        extension: "ult",
+        kind: Audio,
+        signatures: [b"MAS_UTrack_V00"],
+    ),
+
+    UniformOfficeFormatPresentation: (
+        name: "Uniform Office Format Presentation",
+        short_name: "UOP",
+        media_type: "application/vnd.uof.presentation",
+        extension: "uop",
+        kind: Presentation,
+    ),
+
+    UniformOfficeFormatSpreadsheet: (
+        name: "Uniform Office Format Spreadsheet",
+        short_name: "UOS",
+        media_type: "application/vnd.uof.spreadsheet",
+        extension: "uos",
+        kind: Spreadsheet,
+    ),
+
+    UniformOfficeFormatText: (
+        name: "Uniform Office Format Text",
+        short_name: "UOT",
+        media_type: "application/vnd.uof.text",
+        extension: "uot",
+        kind: Document,
+    ),
+
+    Universal3d: (
+        name: "Universal 3D",
+        short_name: "U3D",
+        media_type: "model/u3d",
+        extension: "u3d",
+        kind: Model,
+        signatures: [b"U3D\0"],
+    ),
+
+    UniversalSceneDescriptionAscii: (
+        name: "Universal Scene Description ASCII",
+        short_name: "USDA",
+        media_type: "model/vnd.usda",
+        extension: "usda",
+        kind: Model,
+        signatures: [b"#usda "],
+    ),
+
+    UniversalSceneDescriptionBinary: (
+        name: "Universal Scene Description Binary",
+        short_name: "USDC",
+        media_type: "model/x-usd",
+        extension: "usdc",
+        kind: Model,
+        signatures: [b"PXR-USDC"],
+    ),
+
+    UniversalSceneDescriptionZip: (
+        name: "Universal Scene Description ZIP",
+        short_name: "USDZ",
+        media_type: "model/vnd.usdz+zip",
+        extension: "usdz",
+        kind: Model,
+    ),
+
+    UniversalSubtitleFormat: (
+        name: "Universal Subtitle Format",
+        short_name: "USF",
+        media_type: "application/x-usf",
+        extension: "usf",
+        kind: Subtitle,
+    ),
+
+    UnixCompress: (
+        name: "UNIX compress",
+        media_type: "application/x-compress",
+        extension: "Z",
+        kind: Compressed,
+        signatures: [
+            b"\x1F\x9D",
+            b"\x1F\xA0",
+        ],
+    ),
+
+    Vcalendar: (
+        name: "vCalendar",
+        short_name: "VCS",
+        media_type: "text/x-vcalendar",
+        extension: "vcs",
+        kind: Other,
+        signatures: [
+            b"BEGIN:VCALENDAR\r\nVERSION:1.0",
+            b"BEGIN:VCALENDAR\nVERSION:1.0",
+            b"BEGIN:VCALENDAR\rVERSION:1.0",
+        ],
+    ),
+
+    Vcard: (
+        name: "vCard",
+        short_name: "VCF",
+        media_type: "text/vcard",
+        extension: "vcf",
+        kind: Other,
+        signatures: [b"BEGIN:VCARD"],
+    ),
+
+    VectorQuantizedAnimation: (
+        name: "Vector Quantized Animation",
+        short_name: "VQA",
+        media_type: "video/x-vqa",
+        extension: "vqa",
+        kind: Video,
+        signatures: [{ 0: b"FORM", 8: b"WVQA" }],
+    ),
+
+    VirtualMachineDisk: (
+        name: "Virtual Machine Disk",
+        short_name: "VMDK",
+        media_type: "application/x-virtualbox-vmdk",
+        extension: "vmdk",
+        kind: Disk,
+        signatures: [
+            b"# Disk DescriptorFile",
+            b"COWD\x01",
+            b"KDMV\x01",
+            b"KDMV\x02",
+            b"KDMV\x03",
+        ],
+    ),
+
+    VirtualRealityModelingLanguage: (
+        name: "Virtual Reality Modeling Language",
+        short_name: "VRML",
+        media_type: "model/vrml",
+        extension: "wrl",
+        kind: Model,
+        signatures: [
+            b"#VRML V1.0 ascii",
+            b"#VRML V2.0 utf8",
+        ],
+    ),
+
+    VirtualboxVirtualDiskImage: (
+        name: "VirtualBox Virtual Disk Image",
+        short_name: "VDI",
+        media_type: "application/x-virtualbox-vdi",
+        extension: "vdi",
+        kind: Disk,
+        signatures: [{ 64: b"\x7F\x10\xDA\xBE" }],
+    ),
+
+    WaveformAudio: (
+        name: "Waveform Audio",
+        short_name: "WAV",
+        media_type: "audio/vnd.wave",
+        extension: "wav",
+        kind: Audio,
+        signatures: [
+            { 0: b"BW64", 8: b"WAVE" },
+            { 0: b"RF64", 8: b"WAVE" },
+            { 0: b"RIFF", 8: b"WAVE" },
+            { 0: b"RIFX", 8: b"WAVE" },
+        ],
+    ),
+
+    WavefrontObject: (
+        name: "Wavefront Object",
+        short_name: "OBJ",
+        media_type: "model/obj",
+        extension: "obj",
+        kind: Model,
+    ),
+
+    Wavpack: (
+        name: "WavPack",
+        short_name: "WV",
+        media_type: "audio/x-wavpack",
+        extension: "wv",
+        kind: Audio,
+        signatures: [b"wvpk"],
+    ),
+
+    WebApplicationArchive: (
+        name: "Web Application Archive",
+        short_name: "WAR",
+        media_type: "application/java-archive",
+        extension: "war",
+        kind: Package,
+    ),
+
+    WebArchive: (
+        name: "Web ARChive",
+        short_name: "WARC",
+        media_type: "application/warc",
+        extension: "warc",
+        kind: Archive,
+        signatures: [
+            b"WARC/0.",
+            b"WARC/1.",
+        ],
+    ),
+
+    WebOpenFontFormat: (
+        name: "Web Open Font Format",
+        short_name: "WOFF",
+        media_type: "font/woff",
+        extension: "woff",
+        kind: Font,
+        signatures: [b"wOFF"],
+    ),
+
+    WebOpenFontFormat2: (
+        name: "Web Open Font Format 2",
+        short_name: "WOFF2",
+        media_type: "font/woff2",
+        extension: "woff2",
+        kind: Font,
+        signatures: [b"wOF2"],
+    ),
+
+    WebVideoTextTracks: (
+        name: "Web Video Text Tracks",
+        short_name: "WebVTT",
+        media_type: "text/vtt",
+        extension: "vtt",
+        kind: Subtitle,
+        signatures: [
+            b"\xEF\xBB\xBFWEBVTT",
+            b"WEBVTT",
+        ],
+    ),
+
+    WebassemblyBinary: (
+        name: "WebAssembly Binary",
+        short_name: "Wasm",
+        media_type: "application/wasm",
+        extension: "wasm",
+        kind: Executable,
+        signatures: [b"\0asm"],
+    ),
+
+    WebassemblyText: (
+        name: "WebAssembly Text",
+        short_name: "WAT",
+        media_type: "text/x-wat",
+        extension: "wat",
+        kind: Other,
+        signatures: [b"(module"],
+    ),
+
+    Webm: (
+        name: "WebM",
+        media_type: "video/webm",
+        extension: "webm",
+        kind: Video,
+    ),
+
+    Webp: (
+        name: "WebP",
+        media_type: "image/webp",
+        extension: "webp",
+        kind: Image,
+        signatures: [{ 0: b"RIFF", 8: b"WEBP" }],
+    ),
+
+    WindowsAnimatedCursor: (
+        name: "Windows Animated Cursor",
+        short_name: "ANI",
+        media_type: "application/x-navi-animation",
+        extension: "ani",
+        kind: Image,
+        signatures: [{ 0: b"RIFF", 8: b"ACON" }],
+    ),
+
+    WindowsAppBundle: (
+        name: "Windows App Bundle",
+        short_name: "APPXBUNDLE",
+        media_type: "application/appxbundle",
+        extension: "appxbundle",
+        kind: Package,
+    ),
+
+    WindowsAppPackage: (
+        name: "Windows App Package",
+        short_name: "APPX",
+        media_type: "application/appx",
+        extension: "appx",
+        kind: Package,
+    ),
+
+    WindowsBitmap: (
+        name: "Windows Bitmap",
+        short_name: "BMP",
+        media_type: "image/bmp",
+        extension: "bmp",
+        kind: Image,
+        signatures: [
+            { 0: b"BM", 12: b"\0\0", 15: b"\0\0\0", 26: b"\x01\x00" },
+            { 0: b"BM", 14: b"\x0C\x00\x00\x00", 22: b"\x01\x00" },
+        ],
+    ),
+
+    WindowsCursor: (
+        name: "Windows Cursor",
+        short_name: "CUR",
+        media_type: "image/x-win-bitmap",
+        extension: "cur",
+        kind: Image,
+        signatures: [{ 0: b"\x00\x00\x02\x00", 4: Not(b"\x00"), 5: b"\x00" }],
+    ),
+
+    WindowsIcon: (
+        name: "Windows Icon",
+        short_name: "ICO",
+        media_type: "image/vnd.microsoft.icon",
+        extension: "ico",
+        kind: Image,
+        signatures: [{ 0: b"\x00\x00\x01\x00", 4: Not(b"\x00"), 5: b"\x00" }],
+    ),
+
+    WindowsImagingFormat: (
+        name: "Windows Imaging Format",
+        short_name: "WIM",
+        media_type: "application/x-ms-wim",
+        extension: "wim",
+        kind: Disk,
+        signatures: [
+            b"MSWIM\0\0\0",
+            b"WLPWM\0\0\0",
+        ],
+    ),
+
+    WindowsInstallerPackage: (
+        name: "Windows Installer Package",
+        short_name: "MSI",
+        media_type: "application/x-msi",
+        extension: "msi",
+        kind: Package,
+    ),
+
+    WindowsMediaAudio: (
+        name: "Windows Media Audio",
+        short_name: "WMA",
+        media_type: "audio/x-ms-wma",
+        extension: "wma",
+        kind: Audio,
+    ),
+
+    WindowsMediaPlaylist: (
+        name: "Windows Media Playlist",
+        short_name: "WPL",
+        media_type: "application/vnd.ms-wpl",
+        extension: "wpl",
+        kind: Playlist,
+        signatures: [b"<?wpl version=\"1.0\"?>"],
+    ),
+
+    WindowsMediaVideo: (
+        name: "Windows Media Video",
+        short_name: "WMV",
+        media_type: "video/x-ms-wmv",
+        extension: "wmv",
+        kind: Video,
+    ),
+
+    WindowsMetafile: (
+        name: "Windows Metafile",
+        short_name: "WMF",
+        media_type: "image/wmf",
+        extension: "wmf",
+        kind: Image,
+        signatures: [
+            b"\x01\x00\x09\x00",
+            b"\x02\x00\x09\x00",
+            b"\xD7\xCD\xC6\x9A",
+        ],
+    ),
+
+    WindowsRecordedTvShow: (
+        name: "Windows Recorded TV Show",
+        short_name: "WTV",
+        media_type: "video/x-ms-wtv",
+        extension: "wtv",
+        kind: Video,
+        signatures: [b"\xB7\xD8\x00\x20\x37\x49\xDA\x11\xA6\x4E\x00\x07\xE9\x5E\xAD\x8D"],
+    ),
+
+    WindowsShortcut: (
+        name: "Windows Shortcut",
+        short_name: "LNK",
+        media_type: "application/x-ms-shortcut",
+        extension: "lnk",
+        kind: Metadata,
+        signatures: [
+            b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46",
+        ],
+    ),
+
+    WordperfectDocument: (
+        name: "WordPerfect Document",
+        short_name: "WPD",
+        media_type: "application/vnd.wordperfect",
+        extension: "wpd",
+        kind: Document,
+        signatures: [b"\xFFWPC"],
+    ),
+
+    WordperfectGraphics: (
+        name: "WordPerfect Graphics",
+        short_name: "WPG",
+        media_type: "application/x-wpg",
+        extension: "wpg",
+        kind: Image,
+        signatures: [{ 0: b"\xFFWPC", 8: b"\x01\x16" }],
+    ),
+
+    WordperfectMacro: (
+        name: "WordPerfect Macro",
+        short_name: "WPM",
+        media_type: "application/vnd.wordperfect",
+        extension: "wpm",
+        kind: Other,
+        signatures: [{ 0: b"\xFFWPC", 8: b"\x01\x01" }],
+    ),
+
+    WordperfectPresentations: (
+        name: "WordPerfect Presentations",
+        short_name: "SHW",
+        media_type: "application/vnd.wordperfect",
+        extension: "shw",
+        kind: Presentation,
+        signatures: [{ 0: b"\xFFWPC", 8: b"\x0F\x0A" }],
+    ),
+
+    XBitmap: (
+        name: "X BitMap",
+        short_name: "XBM",
+        media_type: "image/x-xbitmap",
+        extension: "xbm",
+        kind: Image,
+    ),
+
+    XFile: (
+        name: "X File",
+        media_type: "application/directx",
+        extension: "x",
+        kind: Model,
+        signatures: [
+            b"xof 0302",
+            b"xof 0303",
+        ],
+    ),
+
+    XPixmap: (
+        name: "X PixMap",
+        short_name: "XPM",
+        media_type: "image/x-xpixmap",
+        extension: "xpm",
+        kind: Image,
+        signatures: [
+            b"/* XPM */",
+            b"! XPM2",
+        ],
+    ),
+
+    Xbox360Executable: (
+        name: "Xbox 360 Executable",
+        short_name: "XEX",
+        media_type: "application/x-xbox360-executable",
+        extension: "xex",
+        kind: Executable,
+        signatures: [
+            b"XEX1",
+            b"XEX2",
+        ],
+    ),
+
+    XboxExecutable: (
+        name: "Xbox Executable",
+        short_name: "XBE",
+        media_type: "application/x-xbox-executable",
+        extension: "xbe",
+        kind: Executable,
+        signatures: [b"XBEH"],
+    ),
+
+    Xcf: (
+        name: "XCF",
+        media_type: "image/x-xcf",
+        extension: "xcf",
+        kind: Image,
+        signatures: [b"gimp xcf"],
+    ),
+
+    XmlLocalizationInterchangeFileFormat: (
+        name: "XML Localization Interchange File Format",
+        short_name: "XLIFF",
+        media_type: "application/xliff+xml",
+        extension: "xlf",
+        kind: Other,
+    ),
+
+    XmlSchemaDefinition: (
+        name: "XML Schema Definition",
+        short_name: "XSD",
+        media_type: "application/xml",
+        extension: "xsd",
+        kind: Other,
+    ),
+
+    XmlShareablePlaylistFormat: (
+        name: "XML Shareable Playlist Format",
+        short_name: "XSPF",
+        media_type: "application/xspf+xml",
+        extension: "xspf",
+        kind: Playlist,
+    ),
+
+    Xpinstall: (
+        name: "XPInstall",
+        short_name: "XPI",
+        media_type: "application/x-xpinstall",
+        extension: "xpi",
+        kind: Package,
+    ),
+
+    XslTransformations: (
+        name: "XSL Transformations",
+        short_name: "XSLT",
+        media_type: "application/xslt+xml",
+        extension: "xsl",
+        kind: Other,
+    ),
+
+    Xwma: (
+        name: "xWMA",
+        media_type: "audio/x-xwma",
+        extension: "xwma",
+        kind: Audio,
+        signatures: [{ 0: b"RIFF", 8: b"XWMA" }],
+    ),
+
+    Xz: (
+        name: "XZ",
+        media_type: "application/x-xz",
+        extension: "xz",
+        kind: Compressed,
+        signatures: [b"\xFD7zXZ\0"],
+    ),
+
+    Zip: (
+        name: "ZIP",
+        media_type: "application/zip",
+        extension: "zip",
+        kind: Archive,
+        signatures: [
+            b"PK\x03\x04",
+            b"PK\x05\x06",
+            b"PK\x07\x08",
+            b"PK\x30\x30",
+        ],
+    ),
+
+    Zoo: (
+        name: "zoo",
+        media_type: "application/x-zoo",
+        extension: "zoo",
+        kind: Archive,
+        signatures: [{ 20: b"\xDC\xA7\xC4\xFD" }],
+    ),
+
+    Zpaq: (
+        name: "ZPAQ",
+        media_type: "application/x-zpaq",
+        extension: "zpaq",
+        kind: Archive,
+        signatures: [
+            b"7kSt",
+            b"zPQ",
+        ],
+    ),
+
+    Zstandard: (
+        name: "Zstandard",
+        short_name: "zstd",
+        media_type: "application/zstd",
+        extension: "zst",
+        kind: Compressed,
+        signatures: [b"\x28\xB5\x2F\xFD"],
+    ),
 }
