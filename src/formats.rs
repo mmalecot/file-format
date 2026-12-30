@@ -248,6 +248,13 @@ formats! {
     extension = "avro"
     kind = Other
 
+    format = ApacheOrc
+    name = "Apache ORC"
+    short_name = "ORC"
+    media_type = "application/x-orc"
+    extension = "orc"
+    kind = Other
+
     format = ApacheParquet
     name = "Apache Parquet"
     short_name = "Parquet"
@@ -376,6 +383,13 @@ formats! {
     short_name = "AC-3"
     media_type = "audio/ac3"
     extension = "ac3"
+    kind = Audio
+
+    format = AudioCodec4
+    name = "Audio Codec 4"
+    short_name = "AC-4"
+    media_type = "audio/ac4"
+    extension = "ac4"
     kind = Audio
 
     format = AudioInterchangeFileFormat
@@ -532,6 +546,13 @@ formats! {
     extension = "lrf"
     kind = Ebook
 
+    format = BsbNauticalChart
+    name = "BSB Nautical Chart"
+    short_name = "KAP"
+    media_type = "application/x-bsb"
+    extension = "kap"
+    kind = Geospatial
+
     format = Bzip
     name = "bzip"
     short_name = "BZ"
@@ -650,6 +671,13 @@ formats! {
     extension = "cfb"
     kind = Other
 
+    format = ComputerGraphicsMetafile
+    name = "Computer Graphics Metafile"
+    short_name = "CGM"
+    media_type = "image/cgm"
+    extension = "cgm"
+    kind = Image
+
     format = CorelPresentations
     name = "Corel Presentations"
     short_name = "SHW"
@@ -690,6 +718,20 @@ formats! {
     media_type = "application/vnd.android.dex"
     extension = "dex"
     kind = Executable
+
+    format = DataForkSuitcase
+    name = "Data Fork Suitcase"
+    short_name = "DFONT"
+    media_type = "application/x-dfont"
+    extension = "dfont"
+    kind = Font
+
+    format = Dbase
+    name = "dBASE"
+    short_name = "DBF"
+    media_type = "application/vnd.dbf"
+    extension = "dbf"
+    kind = Database
 
     format = DebianPackage
     name = "Debian Package"
@@ -1634,6 +1676,12 @@ formats! {
     extension = "mbtiles"
     kind = Geospatial
 
+    format = Md5Mesh
+    name = "MD5 Mesh"
+    media_type = "model/x-md5mesh"
+    extension = "md5mesh"
+    kind = Model
+
     format = MegaDriveRom
     name = "Mega Drive ROM"
     short_name = "MD"
@@ -1836,6 +1884,12 @@ formats! {
     media_type = "model/x-3d-model"
     extension = "m3d"
     kind = Model
+
+    format = Moflex
+    name = "Moflex"
+    media_type = "video/x-moflex"
+    extension = "moflex"
+    kind = Video
 
     format = MonkeysAudio
     name = "Monkey's Audio"
@@ -2065,6 +2119,13 @@ formats! {
     media_type = "application/x-nintendo-switch-rom"
     extension = "xci"
     kind = Rom
+
+    format = ObjectFileFormat
+    name = "Object File Format"
+    short_name = "OFF"
+    media_type = "model/x-off"
+    extension = "off"
+    kind = Model
 
     format = OfficeOpenXmlDocument
     name = "Office Open XML Document"
@@ -2533,11 +2594,32 @@ formats! {
     extension = "ps"
     kind = Document
 
+    format = PrinterFontMetrics
+    name = "Printer Font Metrics"
+    short_name = "PFM"
+    media_type = "application/x-font-pfm"
+    extension = "pfm"
+    kind = Font
+
     format = PropertyListXml
     name = "Property List XML"
     short_name = "PLIST"
     media_type = "application/x-plist"
     extension = "plist"
+    kind = Other
+
+    format = PythonBytecode
+    name = "Python Bytecode"
+    short_name = "PYC"
+    media_type = "application/x-python-bytecode"
+    extension = "pyc"
+    kind = Executable
+
+    format = PythonPickle
+    name = "Python Pickle"
+    short_name = "Pickle"
+    media_type = "application/x-python-pickle"
+    extension = "pickle"
     kind = Other
 
     format = PythonScript
@@ -2903,6 +2985,13 @@ formats! {
     extension = "stl"
     kind = Model
 
+    format = StereolithographyBinary
+    name = "Stereolithography Binary"
+    short_name = "STL"
+    media_type = "model/stl"
+    extension = "stl"
+    kind = Model
+
     format = Stuffit
     name = "StuffIt"
     short_name = "SIT"
@@ -2993,6 +3082,13 @@ formats! {
     media_type = "application/vnd.sun.xml.writer.template"
     extension = "stw"
     kind = Document
+
+    format = SymbolicLink
+    name = "Symbolic Link"
+    short_name = "SYLK"
+    media_type = "application/x-sylk"
+    extension = "slk"
+    kind = Spreadsheet
 
     format = SynchronizedAccessibleMediaInterchange
     name = "Synchronized Accessible Media Interchange"
@@ -3110,6 +3206,13 @@ formats! {
     media_type = "font/collection"
     extension = "ttc"
     kind = Font
+
+    format = TruevisionTga
+    name = "Truevision TGA"
+    short_name = "TGA"
+    media_type = "image/x-tga"
+    extension = "tga"
+    kind = Image
 
     format = UltimateSoundtrackerModule
     name = "Ultimate Soundtracker Module"

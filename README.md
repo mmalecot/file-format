@@ -141,6 +141,7 @@ identification.
 - Apple iTunes Protected Audio (M4P)
 - Au
 - Audio Codec 3 (AC-3)
+- Audio Codec 4 (AC-4)
 - Audio Interchange File Format (AIFF)
 - Audio Visual Research (AVR)
 - Creative Voice (VOC)
@@ -198,6 +199,7 @@ identification.
 - OpenDocument Database (ODB)
 - SAS Data Set (SAS7BDAT)
 - SQLite 3
+- dBASE (DBF)
 
 ### Diagram
 
@@ -279,6 +281,7 @@ identification.
 - Nintendo Switch Executable (NSO)
 - Optimized Dalvik Executable (DEY)
 - Portable Executable (PE)
+- Python Bytecode (PYC)
 - WebAssembly Binary (Wasm)
 - Xbox 360 Executable (XEX)
 - Xbox Executable (XBE)
@@ -287,10 +290,12 @@ identification.
 
 - BMFont ASCII (FNT)
 - BMFont Binary (FNT)
+- Data Fork Suitcase (DFONT)
 - Embedded OpenType (EOT)
 - FIGlet Font (FLF)
 - Glyphs
 - OpenType (OTF)
+- Printer Font Metrics (PFM)
 - TrueType (TTF)
 - TrueType Collection (TTC)
 - Web Open Font Format (WOFF)
@@ -306,6 +311,7 @@ identification.
 
 ### Geospatial
 
+- BSB Nautical Chart (KAP)
 - Bathymetric Attributed Grid (BAG)
 - Flexible and Interoperable Data Transfer (FIT)
 - GPS Exchange Format (GPX)
@@ -335,6 +341,7 @@ identification.
 - Canon Raw 2 (CR2)
 - Canon Raw 3 (CR3)
 - Cineon (CIN)
+- Computer Graphics Metafile (CGM)
 - CorelDRAW Drawing (CDR)
 - Digital Negative (DNG)
 - Digital Picture Exchange (DPX)
@@ -400,6 +407,7 @@ identification.
 - Sun XML Draw (SXD)
 - Sun XML Draw Template (STD)
 - Tag Image File Format (TIFF)
+- Truevision TGA (TGA)
 - WebP
 - Windows Animated Cursor (ANI)
 - Windows Bitmap (BMP)
@@ -451,12 +459,14 @@ identification.
 - Initial Graphics Exchange Specification (IGES)
 - Inter-Quake Export (IQE)
 - Inter-Quake Model (IQM)
+- MD5 Mesh
 - MagicaVoxel (VOX)
 - Maya ASCII (MA)
 - Maya Binary (MB)
 - MicroStation Design (DGN)
 - Model 3D ASCII (A3D)
 - Model 3D Binary (M3D)
+- Object File Format (OFF)
 - Polygon ASCII (PLY)
 - Polygon Binary (PLY)
 - SketchUp (SKP)
@@ -466,6 +476,7 @@ identification.
 - SpaceClaim Document (SCDOC)
 - Standard for the Exchange of Product model data (STEP)
 - Stereolithography ASCII (STL)
+- Stereolithography Binary (STL)
 - Universal 3D (U3D)
 - Universal Scene Description ASCII (USDA)
 - Universal Scene Description Binary (USDC)
@@ -481,6 +492,7 @@ identification.
 - Android Resource Storage Container (ARSC)
 - Apache Arrow Columnar (Arrow)
 - Apache Avro (Avro)
+- Apache ORC (ORC)
 - Apache Parquet (Parquet)
 - Arbitrary Binary Data (BIN)
 - Atom
@@ -527,6 +539,7 @@ identification.
 - Personal Storage Table (PST)
 - Plain Text (TXT)
 - Property List XML (PLIST)
+- Python Pickle (Pickle)
 - Python Script
 - RealMedia (RM)
 - Really Simple Syndication (RSS)
@@ -626,6 +639,7 @@ identification.
 - StarCalc (SDC)
 - Sun XML Calc (SXC)
 - Sun XML Calc Template (STC)
+- Symbolic Link (SYLK)
 - Uniform Office Format Spreadsheet (UOS)
 
 ### Subtitle
@@ -662,6 +676,7 @@ identification.
 - Matroska 3D Video (MK3D)
 - Matroska Video (MKV)
 - Microsoft Digital Video Recording (DVR-MS)
+- Moflex
 - Ogg Media (OGM)
 - Ogg Theora (Theora)
 - RealVideo (RV)

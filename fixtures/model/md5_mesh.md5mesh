@@ -1,0 +1,26 @@
+MD5Version 10
+commandline ""
+
+numJoints 1
+numMeshes 1
+
+joints {
+	"Fixture"	-1 ( 0 0 0 ) ( 0 0 0 )
+}
+
+mesh {
+	shader "Fixture"
+
+	numverts 3
+	vert 0 ( 0 0 ) 0 1
+	vert 1 ( 1 0 ) 1 1
+	vert 2 ( 0 1 ) 2 1
+
+	numtris 1
+	tri 0 0 1 2
+
+	numweights 3
+	weight 0 0 1 ( 0 0 0 )
+	weight 1 0 1 ( 1 0 0 )
+	weight 2 0 1 ( 0 1 0 )
+}

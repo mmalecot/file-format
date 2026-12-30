@@ -3,6 +3,13 @@
 use file_format::FileFormat;
 
 #[test]
+fn test_apache_orc_in_text() {
+    // The end of the file holds the signature too
+    let fmt = FileFormat::from_bytes("ORCID: 0000-0002-1825-0097\n");
+    assert_ne!(fmt, FileFormat::ApacheOrc);
+}
+
+#[test]
 fn test_apple_disk_image_other_zlib_data() {
     // A Git object, which starts like many disk images
     let data =
@@ -46,6 +53,23 @@ fn test_bzip2_in_text() {
 fn test_cpio_in_text() {
     for text in ["0707123456", "07071999,Alice"] {
         assert_ne!(FileFormat::from_bytes(text), FileFormat::Cpio);
+    }
+}
+
+#[test]
+fn test_dbase_in_other_data() {
+    // The date, the size of the header and the first field tell a table
+    let mut data = [0; 96];
+    data[..12].copy_from_slice(b"\x03\x7E\x0C\x1E\0\0\0\0\x41\0\x0B\0");
+    data[32..44].copy_from_slice(b"NAME\0\0\0\0\0\0\0C");
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::Dbase);
+    for (index, byte) in [(2, 13), (3, 0), (8, 0x20), (10, 1), (32, 0), (43, b'?')] {
+        let mut data = data;
+        data[index] = byte;
+        assert_eq!(
+            FileFormat::from_bytes(data),
+            FileFormat::ArbitraryBinaryData
+        );
     }
 }
 
@@ -355,6 +379,20 @@ fn test_json_lines() {
     assert_ne!(fmt, FileFormat::JsonLines);
 }
 
+#[test]
+fn test_lempel_ziv_markov_chain_algorithm_sizes() {
+    // Size of the dictionary, then size of the content, which is unknown when all its bits are set
+    for data in [
+        b"\x5D\x00\x10\x00\x00\x00\x1C\0\0\0\0\0\0\0\x33",
+        b"\x5E\x00\x00\x80\x00\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\0\x33",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::LempelZivMarkovChainAlgorithm);
+    }
+    let fmt = FileFormat::from_bytes(b"\x5D\x01\x10\x00\x00\x00\x1C\0\0\0\0\0\0\0\x33");
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
+}
+
 #[cfg(feature = "reader-txt")]
 #[test]
 fn test_lrc_in_logs() {
@@ -436,6 +474,22 @@ fn test_musicxml_zip_in_other_containers() {
     assert_eq!(fmt, FileFormat::Zip);
     let fmt = FileFormat::from_bytes(archive(b"application/hwp+zip"));
     assert_eq!(fmt, FileFormat::HangulWordProcessorXml);
+}
+
+#[test]
+fn test_object_file_format_variants() {
+    // Letters give the content of the vertices, and some programs forget the first line break
+    for data in [
+        "STCOFF\n# Comment\n3 1 0\n",
+        "OFF3 1 0\n0 0 0\n",
+        "NOFF BINARY\n\0\0",
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::ObjectFileFormat);
+    }
+    assert_ne!(
+        FileFormat::from_bytes("OFF\nText\n"),
+        FileFormat::ObjectFileFormat
+    );
 }
 
 #[test]
@@ -535,6 +589,31 @@ fn test_portable_document_format_after_other_data() {
     assert_ne!(fmt, FileFormat::PortableDocumentFormat);
 }
 
+#[test]
+fn test_python_pickle_and_bytecode_versions() {
+    for (data, fmt) in [
+        // Pickles of an integer, with the protocols 2 and 5
+        (b"\x80\x02K*.".as_slice(), FileFormat::PythonPickle),
+        (b"\x80\x05K*.", FileFormat::PythonPickle),
+        (b"\x80\x02K*", FileFormat::ArbitraryBinaryData),
+        // Modules of the versions 2.7, 3.6 and 3.14, whose headers have several sizes
+        (
+            b"\x03\xF3\r\n\0\0\0\0c\0\0\0\0\0\0\0\0",
+            FileFormat::PythonBytecode,
+        ),
+        (
+            b"3\r\r\n\0\0\0\0\0\0\0\0\xE3\0\0\0\0\0\0\0\0\0\0\0\0",
+            FileFormat::PythonBytecode,
+        ),
+        (
+            b"\x2B\x0E\r\n\0\0\0\0\0\0\0\0\0\0\0\0\xE3\0\0\0\0\0\0\0\0\0\0\0\0",
+            FileFormat::PythonBytecode,
+        ),
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), fmt);
+    }
+}
+
 #[cfg(feature = "reader-txt")]
 #[test]
 fn test_signatures_after_byte_order_mark() {
@@ -575,6 +654,19 @@ fn test_skippable_frames() {
     }
 }
 
+#[test]
+fn test_stereolithography_binary_named_solid() {
+    // The header of the binary form is free, and its size depends on the number of triangles
+    let mut data = vec![b' '; 184];
+    data[..5].copy_from_slice(b"solid");
+    data[80..84].copy_from_slice(&[2, 0, 0, 0]);
+    let fmt = FileFormat::from_bytes(&data);
+    assert_eq!(fmt, FileFormat::StereolithographyBinary);
+    data.push(b' ');
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::StereolithographyAscii);
+}
+
 #[cfg(feature = "reader-txt")]
 #[test]
 fn test_subrip_text_other_numbers() {
@@ -586,6 +678,16 @@ fn test_subrip_text_other_numbers() {
     }
     let fmt = FileFormat::from_bytes("1\n2 --> 3\n");
     assert_eq!(fmt, FileFormat::PlainText);
+}
+
+#[test]
+fn test_symbolic_link_in_other_text() {
+    let fmt = FileFormat::from_bytes("ID;PWXL;N;E\rC;Y1;X1;K42\rE\r");
+    assert_eq!(fmt, FileFormat::SymbolicLink);
+
+    // The first line of a table can hold the name of a column
+    let fmt = FileFormat::from_bytes("ID;Price\n1;42\n");
+    assert_ne!(fmt, FileFormat::SymbolicLink);
 }
 
 #[test]
@@ -626,6 +728,41 @@ fn test_truetype_apple_tag_in_text() {
     for text in ["true", "true\n", "true story"] {
         assert_ne!(FileFormat::from_bytes(text), FileFormat::Truetype);
     }
+}
+
+#[test]
+fn test_truevision_tga_size() {
+    // Gray image of 4 by 4 pixels, then its size without its last pixel
+    let mut data = vec![0; 34];
+    data[2] = 3;
+    data[12] = 4;
+    data[14] = 4;
+    data[16] = 8;
+    assert_eq!(FileFormat::from_bytes(&data), FileFormat::TruevisionTga);
+    data.pop();
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
+}
+
+#[test]
+fn test_ultimate_soundtracker_module_15_samples() {
+    // Title, samples, length of the song and its patterns, whose numbers can be followed by others
+    let mut data = vec![0; 600 + 2 * 1024 + 8];
+    data[..4].copy_from_slice(b"Song");
+    data[43] = 4;
+    data[45] = 64;
+    data[470] = 2;
+    data[473] = 1;
+    data[480] = 60;
+    let fmt = FileFormat::from_bytes(&data);
+    assert_eq!(fmt, FileFormat::UltimateSoundtrackerModule);
+
+    // The volume of a sample is at most 64
+    data[45] = 65;
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
 }
 
 #[cfg(feature = "reader-txt")]

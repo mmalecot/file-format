@@ -96,6 +96,16 @@ fn test_short_text_matching_signature() {
     assert_eq!(fmt, FileFormat::PlainText);
 }
 
+#[test]
+fn test_skippable_frame_oversized() {
+    // The largest size overflows on 32-bit targets once the one of the header is added
+    let data = [b"\x50\x2A\x4D\x18".as_slice(), &[0xFF; 4], &[0; 16]].concat();
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
+}
+
 #[cfg(feature = "reader-sqlite3")]
 #[test]
 fn test_sqlite3_endless_schema() {

@@ -57,6 +57,7 @@
 - Improve JSON Feed detection for other layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
+- Improve Lempel-Ziv-Markov chain algorithm (LZMA) detection for other sizes of dictionary
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
 - Improve LZ4 and Zstandard (zstd) detection when the data start with skippable frames
 - Improve LZ4 detection for the legacy format
@@ -99,6 +100,7 @@
   line
 - Improve Tape Archive (TAR) detection for archives older than the POSIX standard
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
+- Improve Ultimate Soundtracker Module (MOD) detection for modules with 15 samples
 - Improve Universal Scene Description ASCII (USDA) detection for later versions
 - Improve Virtual Machine Disk (VMDK) detection for text descriptors
 - Improve Waveform Audio (WAV) detection for its RF64, BW64 and RIFX variants
@@ -166,12 +168,18 @@
 
 ## New formats support
 
+- Apache ORC (ORC)
 - Apple iBooks (iBooks)
 - Apple Keynote (Keynote)
 - Apple Numbers (Numbers)
 - Apple Pages (Pages)
+- Audio Codec 4 (AC-4)
 - Bathymetric Attributed Grid (BAG)
+- BSB Nautical Chart (KAP)
+- Computer Graphics Metafile (CGM)
 - CorelDRAW Drawing (CDR)
+- Data Fork Suitcase (DFONT)
+- dBASE (DBF)
 - Digital Negative (DNG)
 - FlashPix (FPX)
 - Flexible File Format (3F)
@@ -193,10 +201,13 @@
 - Leaf Mosaic (MOS)
 - LRC
 - MBTiles
+- MD5 Mesh
 - Microsoft Excel Binary Workbook (XLSB)
 - MicroStation Design (DGN)
+- Moflex
 - Multi-Picture Format (MPO)
 - Network Common Data Form (NetCDF)
+- Object File Format (OFF)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)
@@ -205,13 +216,19 @@
 - Pentax Electronic File (PEF)
 - Phase One Raw (IIQ)
 - PMTiles
+- Printer Font Metrics (PFM)
 - Property List XML (PLIST)
+- Python Bytecode (PYC)
+- Python Pickle (Pickle)
 - Quattro Pro Spreadsheet (QPW)
 - Samsung Raw (SRW)
 - SAS Data Set (SAS7BDAT)
 - Scalable Vector Graphics GZIP (SVGZ)
+- Stereolithography Binary (STL)
+- Symbolic Link (SYLK)
 - Synchronized Accessible Media Interchange (SAMI)
 - TopoJSON
+- Truevision TGA (TGA)
 - Wavefront Object (OBJ)
 - X BitMap (XBM)
 - XML Schema Definition (XSD)

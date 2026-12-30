@@ -51,6 +51,8 @@ impl crate::FileFormat {
             Self::Realmedia => Self::from_rm_reader(reader)?,
             #[cfg(feature = "reader-sqlite3")]
             Self::Sqlite3 => Self::from_sqlite3_reader(bytes, reader)?,
+            // The header of the binary form can start with the signature of the text one.
+            Self::StereolithographyAscii => Self::from_header(bytes, reader).unwrap_or(fmt),
             #[cfg(feature = "reader-tiff")]
             Self::TagImageFileFormat => Self::from_tiff_reader(bytes, reader)?,
             #[cfg(feature = "reader-xml")]
@@ -72,7 +74,7 @@ impl crate::FileFormat {
     #[allow(unused_mut, unused_variables)]
     #[inline]
     pub(crate) fn from_generic_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Self {
-        if let Some(fmt) = Self::from_header(bytes) {
+        if let Some(fmt) = Self::from_header(bytes, &mut reader) {
             return fmt;
         }
 

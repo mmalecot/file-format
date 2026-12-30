@@ -1029,6 +1029,11 @@ signatures! {
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
 
+    format = ComputerGraphicsMetafile
+    value = b"BEGMF "
+    value = b"BegMF "
+    value = b"begmf "
+
     format = CorelPresentations
     value = b"\xFFWPC", b"\x0F\x0F" offset = 8
     value = b"\xFFWPC", b"\x0F\x10" offset = 8
