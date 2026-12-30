@@ -335,8 +335,9 @@ pub use formats::FileFormat;
 impl FileFormat {
     /// Determines the file format from bytes.
     ///
-    /// The bytes may be only the beginning of a file. When a [reader](crate#reader-features) needs
-    /// more of it, the format of the signature is returned, such as [ZIP](`FileFormat::Zip`) for a
+    /// The bytes may be only the beginning of a file, whose first 40 KB hold all the signatures.
+    /// When a [reader](crate#reader-features) needs more of it, the format of the signature is
+    /// returned, such as [ZIP](`FileFormat::Zip`) for a
     /// [Java Archive (JAR)](`FileFormat::JavaArchive`).
     ///
     /// # Examples
@@ -359,6 +360,18 @@ impl FileFormat {
     /// let fmt = FileFormat::from_bytes(&[0; 1000]);
     /// assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
     ///```
+    ///
+    /// Detects from the first bytes of the standard input:
+    ///
+    /// ```no_run
+    /// use file_format::FileFormat;
+    /// use std::io::{self, Read};
+    ///
+    /// let mut bytes = Vec::new();
+    /// io::stdin().take(40_960).read_to_end(&mut bytes)?;
+    /// let fmt = FileFormat::from_bytes(bytes);
+    /// # Ok::<(), io::Error>(())
+    ///```
     #[inline]
     #[must_use]
     pub fn from_bytes<B: AsRef<[u8]>>(bytes: B) -> Self {
@@ -369,6 +382,12 @@ impl FileFormat {
     ///
     /// This method opens the file at the given path, and reads its first 4 KB, then only the other
     /// parts that the [readers](crate#reader-features) need.
+    ///
+    /// # Errors
+    ///
+    /// This function will return an error if `path` does not exist, is a directory or cannot be
+    /// read. Errors after the first 4 KB are ignored: the file format is then the one that these
+    /// bytes tell.
     ///
     /// # Examples
     ///
@@ -394,6 +413,15 @@ impl FileFormat {
     ///
     /// The data are read from their start, whatever the position of the reader, which is the same
     /// before and after calling this method.
+    ///
+    /// For a stream that is not seekable, such as the [standard input](std::io::stdin), use
+    /// [`from_bytes`](Self::from_bytes) with its first bytes.
+    ///
+    /// # Errors
+    ///
+    /// This function will return an error if the first 4 KB cannot be read, or if the reader fails
+    /// to go to its start and back, in which case its position is unspecified. Errors after the
+    /// first 4 KB are ignored: the file format is then the one that these bytes tell.
     ///
     /// # Examples
     ///
