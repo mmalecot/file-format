@@ -121,7 +121,8 @@ impl FileFormat {
         let (mut size, mut control_count) = (bytes.len(), text.control_count);
         let mut is_plain = !matches!(text.encoding, Encoding::Unknown);
         let is_utf16 = matches!(bytes, [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]);
-        let is_cut = data.len() > bytes.len() as u64;
+        // The data can also be the beginning of a file, of the size that `from_bytes` advises.
+        let is_cut = data.len() > bytes.len() as u64 || bytes.len() == START_LIMIT;
         if is_cut && !is_utf16 {
             let end = read_last_page(data);
             let Some(count) = count_controls(end) else {
@@ -246,6 +247,11 @@ impl FileFormat {
                 (is_line && next.starts_with(['{', '[']) && Json::parse(next).is_some())
                     .then_some(Self::JsonLines),
             );
+        }
+
+        // The page can end just before another value.
+        if json.is_complete && is_cut && can_extend {
+            return Err(TooShort);
         }
 
         // Checks the members that the specifications of the formats require.
@@ -886,12 +892,16 @@ fn is_x_bitmap(mut text: &str) -> Option<bool> {
         text = text.trim_start();
     }
     let mut lines = text.lines();
-    Some(["_width", "_height"].iter().all(|suffix| {
-        let mut words = lines.next().unwrap_or_default().split_whitespace();
-        words.next() == Some("#define")
+    for suffix in ["_width", "_height"] {
+        let mut words = lines.next()?.split_whitespace();
+        let is_size = words.next() == Some("#define")
             && words.next().is_some_and(|name| name.ends_with(suffix))
-            && words.next().is_some_and(|size| size.parse::<u32>().is_ok())
-    }))
+            && words.next().is_some_and(|size| size.parse::<u32>().is_ok());
+        if !is_size {
+            return Some(false);
+        }
+    }
+    Some(true)
 }
 
 /// Checks if the first lines of a text are statements of Wavefront Object, up to a vertex.

@@ -386,6 +386,15 @@ fn test_hypertext_markup_language_without_document_type() {
     }
 }
 
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_javascript_object_notation_beginning() {
+    // The first 40 KB of an array are enough
+    let data = format!("[{}{{}}]", "{\"id\":1},".repeat(10_000));
+    let fmt = FileFormat::from_bytes(&data[..40_960]);
+    assert_eq!(fmt, FileFormat::JavascriptObjectNotation);
+}
+
 #[cfg(all(feature = "reader-json", feature = "reader-txt"))]
 #[test]
 fn test_javascript_object_notation_in_text() {
@@ -449,6 +458,12 @@ fn test_json_lines() {
     // The first lines, or only the first one, can be long
     let line = |size| format!("{{\"a\": \"{}\"}}\n", "b".repeat(size));
     for data in [line(10_000).repeat(3), line(50_000) + &line(1).repeat(2)] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::JsonLines);
+    }
+
+    // The first page can end just before or after the end of the first line
+    for size in 4_083..4_089 {
+        let data = line(size) + &line(1);
         assert_eq!(FileFormat::from_bytes(data), FileFormat::JsonLines);
     }
 }
@@ -934,6 +949,14 @@ fn test_windows_cursor_and_icon_without_image() {
 fn test_x_bitmap_in_c() {
     let fmt = FileFormat::from_bytes("/* Icon\n */\n#define a_width 8\n#define a_height 8\n");
     assert_eq!(fmt, FileFormat::XBitmap);
+
+    // The first page can end in the comment, or just after it
+    for size in [4_000, 4_060, 4_080, 4_100] {
+        let comment = format!("/*{}*/", " ".repeat(size));
+        let data = format!("{comment}\n#define a_width 16\n#define a_height 16\n");
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::XBitmap);
+    }
+
     let fmt = FileFormat::from_bytes("#define MAX_width 8\n#include <stdio.h>\n");
     assert_eq!(fmt, FileFormat::PlainText);
 }
