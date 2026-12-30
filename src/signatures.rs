@@ -569,6 +569,10 @@ signatures! {
     value = b"\x7FELF", b"AI\x01\x00\x00\x00\x00\x00" offset = 8
     value = b"\x7FELF", b"AI\x02\x00\x00\x00\x00\x00" offset = 8
 
+    format = Av1ImageFileFormat
+    value = b"ftypavif" offset = 4
+    value = b"ftypmif3avif" offset = 4
+
     format = CdAudio
     value = b"RIFF", b"CDDAfmt " offset = 8
 
@@ -820,6 +824,9 @@ signatures! {
     format = AmiPro
     value = b"[ver]\r\n\t"
 
+    format = AppleDiskImage
+    value = b"encrcdsa"
+
     format = AppleDouble
     value = b"\x00\x05\x16\x07\x00\x01\x00\x00"
     value = b"\x00\x05\x16\x07\x00\x02\x00\x00"
@@ -838,9 +845,6 @@ signatures! {
 
     format = AudioVideoInterleave
     value = b"RIFF", b"AVI " offset = 8
-
-    format = Av1ImageFileFormat
-    value = b"ftypavif" offset = 4
 
     format = Av1ImageFileFormatSequence
     value = b"ftypavis" offset = 4
@@ -1288,6 +1292,7 @@ signatures! {
     value = b"solid\r\n"
     value = b"solid\n"
     value = b"solid "
+    value = b"solid\t"
 
     format = ThirdGenerationPartnershipProject
     value = b"ftyp3ge" offset = 4
@@ -2007,6 +2012,7 @@ signatures! {
     value = b"M!K!" offset = 1080
     value = b"M.K." offset = 1080
     value = b"OKTA" offset = 1080
+    value = b"CD61" offset = 1080
 
     format = Universal3d
     value = b"U3D\0"
@@ -2078,6 +2084,7 @@ signatures! {
 
     format = Mpeg2TransportStream
     value = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
+    value = b"\x47", b"\x47" offset = 204, b"\x47" offset = 408
 
     format = PortableArbitraryMap
     value = b"P7\n"

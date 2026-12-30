@@ -9,6 +9,14 @@ fn test_apache_orc_in_text() {
     assert_ne!(fmt, FileFormat::ApacheOrc);
 }
 
+#[cfg(feature = "reader-dmg")]
+#[test]
+fn test_apple_disk_image_first_encryption() {
+    // The first version of encrypted images ends with its signature
+    let data = [[0; 1024].as_slice(), b"cdsaencr"].concat();
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::AppleDiskImage);
+}
+
 #[test]
 fn test_apple_disk_image_other_zlib_data() {
     // A Git object, which starts like many disk images

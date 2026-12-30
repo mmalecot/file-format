@@ -23,8 +23,10 @@
 - Improve Amiga Disk File (ADF) detection for disks with long file names
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve AppImage detection for type 1 files
+- Improve Apple Disk Image (DMG) detection for encrypted images
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Autodesk Alias (WIRE) detection for version 9 and older
+- Improve AV1 Image File Format (AVIF) detection for the files with a minimal header
 - Improve BitTorrent (Torrent) detection for files without tracker
 - Improve Blender (BLEND) detection for compressed files when using `reader-gzip` feature
 - Improve Cineon (CIN) detection for files in little-endian order
@@ -71,6 +73,7 @@
 - Improve Microsoft Works Database (WDB) detection for Windows
 - Improve Monkey's Audio (APE) detection for floating-point samples
 - Improve MP3 URL (M3U) and SHOUTcast Playlist (PLS) detection for other beginnings
+- Improve MPEG-2 Transport Stream (TS) detection for packets of 204 bytes
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases
 - Improve Nikon Electronic File (NEF) and Sony Alpha Raw (ARW) detection for other cameras when
@@ -147,7 +150,7 @@
 - Fix plain text detected as GL Transmission Format Binary (GLB)
 - Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as Monkey's Audio (APE)
-- Fix plain text detected as MPEG-2 Transport Stream (MTS) and BDAV MPEG-2 Transport Stream (M2TS)
+- Fix plain text detected as MPEG-2 Transport Stream (TS) and BDAV MPEG-2 Transport Stream (M2TS)
 - Fix plain text detected as MTV
 - Fix plain text detected as Silicon Graphics Movie (SGI)
 - Fix plain text detected as TrueType (TTF)

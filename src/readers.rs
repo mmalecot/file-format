@@ -445,15 +445,19 @@ impl crate::FileFormat {
         // Signature of the trailer, followed by its version and its size.
         const TRAILER_SIGNATURE: &[u8] = b"koly\0\0\0\x04\0\0\x02\0";
 
+        // Signature of the first version of encrypted images.
+        const ENCRYPTED_SIGNATURE: &[u8] = b"cdsaencr";
+
         // Size of the trailer.
-        const TRAILER_SIZE: i64 = 512;
+        const TRAILER_SIZE: usize = 512;
 
-        // Seeks to the trailer, since the beginning of the file is the one of its content, which
-        // can be compressed in several ways.
-        reader.seek(SeekFrom::End(-TRAILER_SIZE))?;
+        // Reads the trailer, since the beginning of the file is the one of its content, which can
+        // be compressed in several ways.
+        reader.seek(SeekFrom::End(-(TRAILER_SIZE as i64)))?;
+        let trailer = reader.read_bytes(TRAILER_SIZE)?;
 
-        // Checks the signature.
-        if reader.read_bytes(TRAILER_SIGNATURE.len())? != TRAILER_SIGNATURE {
+        // Checks the signatures.
+        if !trailer.starts_with(TRAILER_SIGNATURE) && !trailer.ends_with(ENCRYPTED_SIGNATURE) {
             return Err(Error::new(
                 ErrorKind::InvalidData,
                 "cannot find the trailer",
