@@ -547,8 +547,8 @@ def portable_map(kind: int, maximum: bytes, pixel: bytes) -> bytes:
 # The signatures P1 to P3 announce texts, and P4 to P6 the same images as bytes
 for kind, (name, extension, maximum, text, data) in enumerate(
     (
-        ("portable_bitmap", "pbm", b"", b"1\n", b"\x80"),
-        ("portable_graymap", "pgm", b"255\n", b"128\n", b"\x80"),
+        ("portable_bit_map", "pbm", b"", b"1\n", b"\x80"),
+        ("portable_gray_map", "pgm", b"255\n", b"128\n", b"\x80"),
         ("portable_pixel_map", "ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
     ),
     1,

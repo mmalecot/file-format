@@ -58,7 +58,7 @@ macro_rules! formats {
             /// use file_format::FileFormat;
             ///
             /// let fmt = FileFormat::Mpeg12AudioLayer3;
-            /// assert_eq!(fmt.name(), "MPEG-1/2 Audio Layer 3");
+            /// assert_eq!(fmt.name(), "MPEG-1/2 Audio Layer III");
             ///```
             #[must_use]
             pub const fn name(&self) -> &'static str {

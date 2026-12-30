@@ -138,7 +138,7 @@ signatures! {
     value = b"SIMPLE  =                    T"
 
     // 29 bytes
-    format = NeoGeoPocketColorRom
+    format = NeogeoPocketColorRom
     value = b" LICENSED BY SNK CORPORATION", b"\x10" offset = 35
     value = b"COPYRIGHT BY SNK CORPORATION", b"\x10" offset = 35
 
@@ -146,10 +146,10 @@ signatures! {
     value = b"-----BEGIN PGP SIGNATURE-----"
 
     // 28 bytes
-    format = MaccaptionClosedCaptions
+    format = MaccaptionClosedCaption
     value = b"File Format=MacCaption_MCC V"
 
-    format = NeoGeoPocketRom
+    format = NeogeoPocketRom
     value = b" LICENSED BY SNK CORPORATION"
     value = b"COPYRIGHT BY SNK CORPORATION"
 
@@ -389,7 +389,7 @@ signatures! {
     value = b"\xEF\xBB\xBF<score-timewise"
     value = b"<score-timewise"
 
-    format = ScenaristClosedCaptions
+    format = ScenaristClosedCaption
     value = b"Scenarist_SCC V1.0"
 
     // 17 bytes
@@ -472,7 +472,7 @@ signatures! {
     value = b"SIT!" offset = 128, b"rLau" offset = 138
     value = b"SIT!", b"rLau" offset = 10
 
-    format = SubstationAlpha
+    format = SubStationAlpha
     value = b"[Script Info]"
     value = b"\xEF\xBB\xBF[Script Info]"
 
@@ -830,11 +830,11 @@ signatures! {
     format = AppleDiskImage
     value = b"encrcdsa"
 
-    format = AppleDouble
+    format = Appledouble
     value = b"\x00\x05\x16\x07\x00\x01\x00\x00"
     value = b"\x00\x05\x16\x07\x00\x02\x00\x00"
 
-    format = AppleSingle
+    format = Applesingle
     value = b"\x00\x05\x16\x00\x00\x01\x00\x00"
     value = b"\x00\x05\x16\x00\x00\x02\x00\x00"
 
@@ -2094,7 +2094,7 @@ signatures! {
     value = b"P7\r"
     value = b"P7\t"
 
-    format = PortableBitmap
+    format = PortableBitMap
     value = b"P1 "
     value = b"P1\n"
     value = b"P1\r"
@@ -2114,7 +2114,7 @@ signatures! {
     value = b"Pf\r"
     value = b"Pf\t"
 
-    format = PortableGraymap
+    format = PortableGrayMap
     value = b"P2 "
     value = b"P2\n"
     value = b"P2\r"

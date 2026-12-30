@@ -111,7 +111,7 @@ def web_video_text_tracks() -> bytes:
 
 
 def script(plus: str, style: dict[str, object], field: str, value: str) -> bytes:
-    """Returns a SubStation Alpha script that shows a text for one second.
+    """Returns a Sub Station Alpha script that shows a text for one second.
 
     The versions 4.00 and 4.00+ differ by the fields of their styles, and by the first one of texts.
     """
@@ -136,8 +136,8 @@ substation = python(
 WHITE, BLACK = "&H00FFFFFF", "&H00000000"
 
 
-@fixture("subtitle/substation_alpha_1.ass", opens=substation)
-def advanced_substation_alpha() -> bytes:
+@fixture("subtitle/sub_station_alpha_1.ass", opens=substation)
+def advanced_sub_station_alpha() -> bytes:
     """A text shown for one second, in a script of version 4.00+, after a byte order mark."""
     style = {"PrimaryColour": WHITE, "SecondaryColour": WHITE, "OutlineColour": BLACK}
     style |= {"BackColour": BLACK, "Bold": 0, "Italic": 0, "Underline": 0, "StrikeOut": 0}
@@ -146,8 +146,8 @@ def advanced_substation_alpha() -> bytes:
     return b"\xef\xbb\xbf" + script("+", style | {"MarginV": 10, "Encoding": 0}, "Layer", "0")
 
 
-@fixture("subtitle/substation_alpha_2.ass", opens=substation)
-def substation_alpha() -> bytes:
+@fixture("subtitle/sub_station_alpha_2.ass", opens=substation)
+def sub_station_alpha() -> bytes:
     """A text shown for one second, in a script of version 4.00."""
     style = {"PrimaryColour": 0xFFFFFF, "SecondaryColour": 0xFFFFFF, "TertiaryColour": 0}
     style |= {"BackColour": 0, "Bold": 0, "Italic": 0, "BorderStyle": 1, "Outline": 1}
@@ -167,7 +167,7 @@ ERASED = captions(b"\x14\x2c\x14\x2c")
 
 
 @fixture(
-    "subtitle/scenarist_closed_captions.scc",
+    "subtitle/scenarist_closed_caption.scc",
     opens=python(
         "from ttconv.scc import reader; from ttconv.srt import writer;"
         " print(writer.from_model(reader.to_model(open(path).read())))",
@@ -175,7 +175,7 @@ ERASED = captions(b"\x14\x2c\x14\x2c")
         output="--> 00:00:01,001\nHello",
     ),
 )
-def scenarist_closed_captions() -> bytes:
+def scenarist_closed_caption() -> bytes:
     """A text loaded, shown, then erased after one second."""
     times = {"00:00:00:00": SHOWN, "00:00:01:00": ERASED}
     lines = [f"{time}\t{codes.hex(' ', 2)}\n" for time, codes in times.items()]
@@ -230,8 +230,8 @@ Time Code Rate=30DF
 """
 
 
-@fixture("subtitle/maccaption_closed_captions.mcc", opens=extracted("00:00.234 --> 00:01.001"))
-def maccaption_closed_captions() -> bytes:
+@fixture("subtitle/maccaption_closed_caption.mcc", opens=extracted("00:00.234 --> 00:01.001"))
+def maccaption_closed_caption() -> bytes:
     """A text loaded, shown, then erased after one second."""
     lines = []
     for second, codes in enumerate([SHOWN, ERASED]):

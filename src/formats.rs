@@ -302,12 +302,6 @@ formats! {
     extension = "dmg"
     kind = Disk
 
-    format = AppleDouble
-    name = "AppleDouble"
-    media_type = "application/applefile"
-    extension = "adf"
-    kind = Other
-
     format = AppleIbooks
     name = "Apple iBooks"
     short_name = "iBooks"
@@ -378,7 +372,13 @@ formats! {
     extension = "mov"
     kind = Video
 
-    format = AppleSingle
+    format = Appledouble
+    name = "AppleDouble"
+    media_type = "application/applefile"
+    extension = "adf"
+    kind = Other
+
+    format = Applesingle
     name = "AppleSingle"
     media_type = "application/applefile"
     extension = "as"
@@ -446,7 +446,7 @@ formats! {
     kind = Other
 
     format = Au
-    name = "Au"
+    name = "AU"
     media_type = "audio/basic"
     extension = "au"
     kind = Audio
@@ -739,21 +739,21 @@ formats! {
     kind = Model
 
     format = CanonRaw
-    name = "Canon Raw"
+    name = "Canon RAW"
     short_name = "CRW"
     media_type = "image/x-canon-crw"
     extension = "crw"
     kind = Image
 
     format = CanonRaw2
-    name = "Canon Raw 2"
+    name = "Canon RAW 2"
     short_name = "CR2"
     media_type = "image/x-canon-cr2"
     extension = "cr2"
     kind = Image
 
     format = CanonRaw3
-    name = "Canon Raw 3"
+    name = "Canon RAW 3"
     short_name = "CR3"
     media_type = "image/x-canon-cr3"
     extension = "cr3"
@@ -1002,7 +1002,7 @@ formats! {
     kind = Video
 
     format = DigitrakkerModule
-    name = "DigiTrakker Module"
+    name = "Digitrakker Module"
     short_name = "MDL"
     media_type = "audio/x-mdl"
     extension = "mdl"
@@ -1055,7 +1055,7 @@ formats! {
     kind = Database
 
     format = DynamicLinkLibrary
-    name = "Dynamic Link Library"
+    name = "Dynamic-Link Library"
     short_name = "DLL"
     media_type = "application/vnd.microsoft.portable-executable"
     extension = "dll"
@@ -1130,7 +1130,7 @@ formats! {
     kind = Model
 
     format = ExtensibleArchive
-    name = "Extensible Archive"
+    name = "eXtensible ARchive"
     short_name = "XAR"
     media_type = "application/x-xar"
     extension = "xar"
@@ -1319,7 +1319,7 @@ formats! {
     kind = Image
 
     format = FujifilmRaw
-    name = "Fujifilm Raw"
+    name = "Fujifilm RAW"
     short_name = "RAF"
     media_type = "image/x-fuji-raf"
     extension = "raf"
@@ -1581,7 +1581,7 @@ formats! {
     kind = Metadata
 
     format = ImagoOrpheusModule
-    name = "Imago Orpheus Module"
+    name = "IMAGO Orpheus Module"
     short_name = "IMF"
     media_type = "audio/x-imf"
     extension = "imf"
@@ -1991,8 +1991,8 @@ formats! {
     extension = "lzo"
     kind = Compressed
 
-    format = MaccaptionClosedCaptions
-    name = "MacCaption Closed Captions"
+    format = MaccaptionClosedCaption
+    name = "MacCaption Closed Caption"
     short_name = "MCC"
     media_type = "application/x-mcc"
     extension = "mcc"
@@ -2310,7 +2310,7 @@ formats! {
     kind = Model
 
     format = MinoltaRaw
-    name = "Minolta Raw"
+    name = "Minolta RAW"
     short_name = "MRW"
     media_type = "image/x-minolta-mrw"
     extension = "mrw"
@@ -2365,7 +2365,7 @@ formats! {
     kind = Video
 
     format = MozillaArchive
-    name = "Mozilla Archive"
+    name = "Mozilla ARchive"
     short_name = "MAR"
     media_type = "application/x-mozilla-archive"
     extension = "mar"
@@ -2379,14 +2379,14 @@ formats! {
     kind = Playlist
 
     format = Mpeg12AudioLayer2
-    name = "MPEG-1/2 Audio Layer 2"
+    name = "MPEG-1/2 Audio Layer II"
     short_name = "MP2"
     media_type = "audio/mpeg"
     extension = "mp2"
     kind = Audio
 
     format = Mpeg12AudioLayer3
-    name = "MPEG-1/2 Audio Layer 3"
+    name = "MPEG-1/2 Audio Layer III"
     short_name = "MP3"
     media_type = "audio/mpeg"
     extension = "mp3"
@@ -2523,15 +2523,15 @@ formats! {
     extension = "ntf"
     kind = Geospatial
 
-    format = NeoGeoPocketColorRom
-    name = "Neo Geo Pocket Color ROM"
+    format = NeogeoPocketColorRom
+    name = "NEOGEO Pocket Color ROM"
     short_name = "NGC"
     media_type = "application/x-neo-geo-pocket-rom"
     extension = "ngc"
     kind = Rom
 
-    format = NeoGeoPocketRom
-    name = "Neo Geo Pocket ROM"
+    format = NeogeoPocketRom
+    name = "NEOGEO Pocket ROM"
     short_name = "NGP"
     media_type = "application/x-neo-geo-pocket-rom"
     extension = "ngp"
@@ -2719,7 +2719,7 @@ formats! {
     kind = Audio
 
     format = OlympusRawFormat
-    name = "Olympus Raw Format"
+    name = "Olympus RAW Format"
     short_name = "ORF"
     media_type = "image/x-olympus-orf"
     extension = "orf"
@@ -2992,7 +2992,7 @@ formats! {
     kind = Image
 
     format = PanasonicRaw
-    name = "Panasonic Raw"
+    name = "Panasonic RAW"
     short_name = "RW2"
     media_type = "image/x-panasonic-rw2"
     extension = "rw2"
@@ -3177,8 +3177,8 @@ formats! {
     extension = "pam"
     kind = Image
 
-    format = PortableBitmap
-    name = "Portable BitMap"
+    format = PortableBitMap
+    name = "Portable Bit Map"
     short_name = "PBM"
     media_type = "image/x-portable-bitmap"
     extension = "pbm"
@@ -3212,8 +3212,8 @@ formats! {
     extension = "pfm"
     kind = Image
 
-    format = PortableGraymap
-    name = "Portable GrayMap"
+    format = PortableGrayMap
+    name = "Portable Gray Map"
     short_name = "PGM"
     media_type = "image/x-portable-graymap"
     extension = "pgm"
@@ -3290,7 +3290,7 @@ formats! {
     kind = Other
 
     format = ProtrackerStudioModule
-    name = "ProTracker Studio Module"
+    name = "Protracker Studio Module"
     short_name = "PSM"
     media_type = "audio/x-psm"
     extension = "psm"
@@ -3443,7 +3443,7 @@ formats! {
     kind = Document
 
     format = RoshalArchive
-    name = "Roshal Archive"
+    name = "Roshal ARchive"
     short_name = "RAR"
     media_type = "application/vnd.rar"
     extension = "rar"
@@ -3470,7 +3470,7 @@ formats! {
     kind = Compressed
 
     format = SamsungRaw
-    name = "Samsung Raw"
+    name = "Samsung RAW"
     short_name = "SRW"
     media_type = "image/x-samsung-srw"
     extension = "srw"
@@ -3504,8 +3504,8 @@ formats! {
     extension = "svgz"
     kind = Image
 
-    format = ScenaristClosedCaptions
-    name = "Scenarist Closed Captions"
+    format = ScenaristClosedCaption
+    name = "Scenarist Closed Caption"
     short_name = "SCC"
     media_type = "application/x-scc"
     extension = "scc"
@@ -3566,7 +3566,7 @@ formats! {
     kind = Playlist
 
     format = SigmaRaw
-    name = "Sigma Raw"
+    name = "Sigma RAW"
     short_name = "X3F"
     media_type = "image/x-sigma-x3f"
     extension = "x3f"
@@ -3647,21 +3647,21 @@ formats! {
     kind = Audio
 
     format = SolidworksAssembly
-    name = "SolidWorks Assembly"
+    name = "SOLIDWORKS Assembly"
     short_name = "SLDASM"
     media_type = "model/x-sldasm"
     extension = "sldasm"
     kind = Model
 
     format = SolidworksDrawing
-    name = "SolidWorks Drawing"
+    name = "SOLIDWORKS Drawing"
     short_name = "SLDDRW"
     media_type = "model/x-slddrw"
     extension = "slddrw"
     kind = Model
 
     format = SolidworksPart
-    name = "SolidWorks Part"
+    name = "SOLIDWORKS Part"
     short_name = "SLDPRT"
     media_type = "model/x-sldprt"
     extension = "sldprt"
@@ -3723,7 +3723,7 @@ formats! {
     kind = Database
 
     format = Squashfs
-    name = "squashfs"
+    name = "Squashfs"
     media_type = "application/x-squashfs"
     extension = "sqsh"
     kind = Archive
@@ -3792,14 +3792,14 @@ formats! {
     kind = Database
 
     format = StereolithographyAscii
-    name = "Stereolithography ASCII"
+    name = "StereoLithography ASCII"
     short_name = "STL"
     media_type = "model/stl"
     extension = "stl"
     kind = Model
 
     format = StereolithographyBinary
-    name = "Stereolithography Binary"
+    name = "StereoLithography Binary"
     short_name = "STL"
     media_type = "model/stl"
     extension = "stl"
@@ -3819,18 +3819,18 @@ formats! {
     extension = "sitx"
     kind = Archive
 
+    format = SubStationAlpha
+    name = "Sub Station Alpha"
+    short_name = "SSA"
+    media_type = "text/x-ssa"
+    extension = "ass"
+    kind = Subtitle
+
     format = SubripText
     name = "SubRip Text"
     short_name = "SRT"
     media_type = "application/x-subrip"
     extension = "srt"
-    kind = Subtitle
-
-    format = SubstationAlpha
-    name = "SubStation Alpha"
-    short_name = "SSA"
-    media_type = "text/x-ssa"
-    extension = "ass"
     kind = Subtitle
 
     format = SunRaster

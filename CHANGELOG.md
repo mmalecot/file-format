@@ -36,6 +36,8 @@
 - Rename `JpegExtendedRange` to `JpegXr`
 - Rename `MicrosoftSoftwareInstaller` to `WindowsInstallerPackage`
 - Rename `MpegDashMpd` to `MpegDashMediaPresentationDescription`
+- Rename `NeoGeoPocketColorRom` to `NeogeoPocketColorRom`
+- Rename `NeoGeoPocketRom` to `NeogeoPocketRom`
 - Rename `NikonElectronicFile` to `NikonElectronicFormat`
 - Rename `NintendoSwitchExecutable` to `NintendoSharedObject`
 - Rename `NintendoSwitchPackage` to `NintendoSubmissionPackage`
@@ -48,6 +50,8 @@
 - Rename `PcapNextGenerationDump` to `PcapNowGenericCapture`
 - Rename `PolygonAscii` to `PolygonFileFormatAscii`
 - Rename `PolygonBinary` to `PolygonFileFormatBinary`
+- Rename `PortableBitmap` to `PortableBitMap`
+- Rename `PortableGraymap` to `PortableGrayMap`
 - Rename `PortablePixmap` to `PortablePixelMap`
 - Rename `RedHatPackageManager` to `RpmPackageManager`
 - Rename `SevenZip` to `SevenZ`
@@ -142,7 +146,7 @@
 - Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
   feature
 - Improve OpenDocument detection for packages without media type when using `reader-zip` feature
-- Improve Panasonic Raw (RW2) detection for older cameras
+- Improve Panasonic RAW (RW2) detection for older cameras
 - Improve PCAP Capture (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
@@ -152,10 +156,10 @@
 - Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg
 - Improve Shell Script detection for other interpreters
-- Improve SolidWorks Assembly (SLDASM), SolidWorks Drawing (SLDDRW) and SolidWorks Part (SLDPRT)
+- Improve SOLIDWORKS Assembly (SLDASM), SOLIDWORKS Drawing (SLDDRW) and SOLIDWORKS Part (SLDPRT)
   detection for files made since 2015 when using `reader-zip` feature
-- Improve squashfs detection for images in big-endian order
-- Improve Stereolithography ASCII (STL) detection for solids without a name
+- Improve Squashfs detection for images in big-endian order
+- Improve StereoLithography ASCII (STL) detection for solids without a name
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
 - Improve SubRip Text (SRT) detection when the first subtitle has any number when using `reader-txt`
   feature
@@ -203,7 +207,7 @@
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
 - Fix Nikon Electronic Format (NEF) signature, which missed most cameras
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
-- Fix Olympus Raw Format (ORF) signature, which missed most cameras
+- Fix Olympus RAW Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
 - Fix PCAP Now Generic Capture (PCAPNG) signature
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
@@ -220,6 +224,11 @@
 - Fix plain text detected as zoo
 - Fix printer files of WordPerfect detected as Corel Presentations (SHW)
 - Fix raw photos of other cameras detected as Sony Alpha Raw (ARW)
+- Fix the spelling of the names of AU, Canon RAW (CRW), Canon RAW 2 (CR2), Canon RAW 3 (CR3),
+  Dynamic-Link Library (DLL), eXtensible ARchive (XAR), Fujifilm RAW (RAF), Mozilla ARchive (MAR),
+  MPEG-1/2 Audio Layer II (MP2), MPEG-1/2 Audio Layer III (MP3), Olympus RAW Format (ORF), Panasonic
+  RAW (RW2), Roshal ARchive (RAR), SOLIDWORKS Assembly (SLDASM), SOLIDWORKS Drawing (SLDDRW),
+  SOLIDWORKS Part (SLDPRT), Squashfs and StereoLithography ASCII (STL)
 - Fix thin archives of `ar` detected as plain text
 - Fix thumbnails of XV detected as Portable Arbitrary Map (PAM)
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
@@ -282,7 +291,7 @@
 - Digital Speech Standard Pro (DS2)
 - Digital Tracker Module (DTM)
 - Digital Video (DV)
-- DigiTrakker Module (MDL)
+- Digitrakker Module (MDL)
 - DTS Coherent Acoustics (DTS)
 - DTS-HD
 - DuckDB
@@ -307,7 +316,7 @@
 - Hermes Bytecode (HBC)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
-- Imago Orpheus Module (IMF)
+- IMAGO Orpheus Module (IMF)
 - Immersive Audio Model and Formats (IAMF)
 - InDesign Interchange (INX)
 - Intelligent Image Quality (IIQ)
@@ -330,7 +339,7 @@
 - Lotus Word Pro (LWP)
 - LRC
 - Lytro Light Field Picture (LFP)
-- MacCaption Closed Captions (MCC)
+- MacCaption Closed Caption (MCC)
 - MapInfo Interchange Format (MIF)
 - MapInfo Table (TAB)
 - MATLAB MAT-File (MAT)
@@ -340,7 +349,7 @@
 - Microsoft Paint (MSP)
 - MicroStation Design (DGN)
 - MilkShape 3D (MS3D)
-- Minolta Raw (MRW)
+- Minolta RAW (MRW)
 - Modo Scene (LXO)
 - Moflex
 - Multi-Picture Format (MPO)
@@ -378,7 +387,7 @@
 - Progressive Graphics File (PGF)
 - Property List Binary (PLIST)
 - Property List XML (PLIST)
-- ProTracker Studio Module (PSM)
+- Protracker Studio Module (PSM)
 - Python Bytecode (PYC)
 - Python Pickle (Pickle)
 - Quake II Model (MD2)
@@ -389,21 +398,21 @@
 - QuickDraw Picture (PICT)
 - Real Tracker Module (RTM)
 - REDCODE RAW (R3D)
-- Samsung Raw (SRW)
+- Samsung RAW (SRW)
 - SAS Data Set (SAS7BDAT)
 - SAS Transport File (XPT)
 - Scalable Vector Graphics GZIP (SVGZ)
-- Scenarist Closed Captions (SCC)
+- Scenarist Closed Caption (SCC)
 - Scream Tracker 2 Module (STM)
-- Sigma Raw (X3F)
+- Sigma RAW (X3F)
 - Smacker Video (SMK)
 - SNES-SPC700 Sound File (SPC)
 - Sony Wave64 (W64)
 - SPSS Data File (SAV)
 - StarView Metafile (SVM)
 - Stata Data File (DTA)
-- Stereolithography Binary (STL)
-- SubStation Alpha (SSA)
+- StereoLithography Binary (STL)
+- Sub Station Alpha (SSA)
 - Sun Raster (RAS)
 - Symbolic Link (SYLK)
 - Synchronized Accessible Media Interchange (SAMI)

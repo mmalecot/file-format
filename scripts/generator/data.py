@@ -128,21 +128,21 @@ def apple_file(signature: int, system: bytes, *parts: tuple[int, bytes]) -> byte
 
 
 @fixture(
-    "other/apple_single.as",
+    "other/applesingle.as",
     opens=every(
         command("cp2", "list", "{}", output="Fixture"),
         command("cp2", "print", "{}", output="Hello"),
     ),
 )
-def apple_single() -> bytes:
+def applesingle() -> bytes:
     """A file with its name."""
     return apple_file(0x51600, b"", (3, b"Fixture"), (1, b"Hello"))
 
 
 @fixture(
-    "other/apple_double.adf", opens=command("exiftool", "-XAttrFixture", "{}", output=": Hello")
+    "other/appledouble.adf", opens=command("exiftool", "-XAttrFixture", "{}", output=": Hello")
 )
-def apple_double() -> bytes:
+def appledouble() -> bytes:
     """An attribute that macOS keeps next to a file, on a system that has no place for it."""
     name, value = b"fixture\0", b"Hello"
     # Positions count from the beginning of the file, where its header, the places of both parts,

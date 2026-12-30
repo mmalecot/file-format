@@ -158,13 +158,13 @@ def neo_geo_pocket_cartridge(color: int) -> bytes:
     return header + b"FIXTURE".ljust(12) + zeros(16) + program
 
 
-@fixture("rom/neo_geo_pocket_rom.ngp", opens=emulator("mednafen_ngp"))
+@fixture("rom/neogeo_pocket_rom.ngp", opens=emulator("mednafen_ngp"))
 def neo_geo_pocket() -> bytes:
     """A cartridge in shades of gray."""
     return neo_geo_pocket_cartridge(0)
 
 
-@fixture("rom/neo_geo_pocket_color_rom.ngc", opens=emulator("mednafen_ngp"))
+@fixture("rom/neogeo_pocket_color_rom.ngc", opens=emulator("mednafen_ngp"))
 def neo_geo_pocket_color() -> bytes:
     """A cartridge in color."""
     return neo_geo_pocket_cartridge(0x10)
