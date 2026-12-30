@@ -1,0 +1,12 @@
+WARC/1.1
+WARC-Type: resource
+WARC-Record-ID: <urn:uuid:89fc48a9-5e91-5dff-897b-aedfd1ab447c>
+WARC-Date: 2026-01-01T00:00:00Z
+WARC-Target-URI: http://example.com/hello.txt
+WARC-Block-Digest: sha1:DURJE4MSRU7Z4K5QG5N5NTS5W3DNGSGZ
+Content-Type: text/plain
+Content-Length: 6
+
+Hello
+
+

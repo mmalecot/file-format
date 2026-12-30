@@ -53,6 +53,9 @@ signatures! {
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x0B\x00\x00\x00" offset = 46
 
     // 40 bytes
+    format = Binhex
+    value = b"(This file must be converted with BinHex"
+
     format = NikonElectronicFile
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 10
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0E\x01\x02\x00\x0B\x00\x00\x00" offset = 82, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 94, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 166
@@ -141,6 +144,41 @@ signatures! {
     value = b" LICENSED BY SNK CORPORATION"
     value = b"COPYRIGHT BY SNK CORPORATION"
 
+    format = PrinterFontAscii
+    value = b"%!FontType1"
+    value = b"%!PS-Adobe-3.0 Resource-Font"
+    value = b"%!PS-AdobeFont"
+
+    format = StataDataFile
+    value = b"<stata_dta><header><release>"
+    value = b"\x67\x01\x01\x00"
+    value = b"\x67\x02\x01\x00"
+    value = b"\x68\x01\x01\x00"
+    value = b"\x68\x02\x01\x00"
+    value = b"\x69\x01\x01\x00"
+    value = b"\x69\x02\x01\x00"
+    value = b"\x6A\x01\x01\x00"
+    value = b"\x6A\x02\x01\x00"
+    value = b"\x6B\x01\x01\x00"
+    value = b"\x6B\x02\x01\x00"
+    value = b"\x6C\x01\x01\x00"
+    value = b"\x6C\x02\x01\x00"
+    value = b"\x6D\x01\x01\x00"
+    value = b"\x6D\x02\x01\x00"
+    value = b"\x6E\x01\x01\x00"
+    value = b"\x6E\x02\x01\x00"
+    value = b"\x6F\x01\x01\x00"
+    value = b"\x6F\x02\x01\x00"
+    value = b"\x70\x01\x01\x00"
+    value = b"\x70\x02\x01\x00"
+    value = b"\x71\x01\x01\x00"
+    value = b"\x71\x02\x01\x00"
+    value = b"\x72\x01\x01\x00"
+    value = b"\x72\x02\x01\x00"
+    value = b"\x73\x01\x01\x00"
+    value = b"\x73\x02\x01\x00"
+    value = b"\x66\x00\x01\x00"
+
     format = Vcalendar
     value = b"BEGIN:VCALENDAR\r\nVERSION:1.0"
     value = b"BEGIN:VCALENDAR\nVERSION:1.0"
@@ -200,6 +238,11 @@ signatures! {
     value = b"<X3D"
     value = b"<x3d"
 
+    format = MatlabMatFile
+    value = b"MATLAB 5.0 MAT-file", b"\x00\x01\x49\x4D" offset = 124
+    value = b"MATLAB 5.0 MAT-file", b"\x01\x00\x4D\x49" offset = 124
+    value = b"MATLAB 7.3 MAT-file", b"\x00\x02\x49\x4D" offset = 124
+
     format = Opennurbs
     value = b"3D Geometry File Format"
 
@@ -207,6 +250,9 @@ signatures! {
     value = b"#!/usr/local/bin/python"
     value = b"#!/usr/bin/env python"
     value = b"#!/usr/bin/python"
+
+    format = SasTransportFile
+    value = b"HEADER RECORD*******LIB"
 
     // 22 bytes
     format = CreativeVoice
@@ -335,6 +381,10 @@ signatures! {
     value = b"Scenarist_SCC V1.0"
 
     // 17 bytes
+    format = AdobeFontMetrics
+    value = b"StartFontMetrics "
+    value = b"StartFontMetrics\t"
+
     format = Bittorrent
     value = b"d13:announce-list"
     value = b"d13:creation date"
@@ -440,6 +490,13 @@ signatures! {
     value = b"Liquid Module:", b"\x1A" offset = 64
     value = b"NO\0\0"
 
+    format = MapinfoInterchangeFormat
+    value = b"Version ", b"Charset" offset = 12
+    value = b"Version ", b"Charset" offset = 13
+    value = b"Version ", b"Charset" offset = 14
+    value = b"Version ", b"Charset" offset = 15
+    value = b"Version ", b"Charset" offset = 16
+
     format = MegaDriveRom
     value = b"SEGA MEGA DRIVE" offset = 256
     value = b"SEGA MEGA DRIVE" offset = 257
@@ -451,6 +508,10 @@ signatures! {
 
     format = MicrosoftAccessDatabase
     value = b"Standard Jet DB" offset = 4
+
+    format = PrinterFontBinary
+    value = b"\x80\x01", b"%!" offset = 6
+    value = b"\x80\x01", b"%PS-AdobeFont" offset = 6
 
     // 14 bytes
     format = CanonRaw
@@ -491,6 +552,11 @@ signatures! {
     format = CdAudio
     value = b"RIFF", b"CDDAfmt " offset = 8
 
+    format = DataInterchangeFormat
+    value = b"TABLE\n0,1\n"
+    value = b"TABLE\r0,1\r"
+    value = b"TABLE\r\n0,1\r\n"
+
     format = Djvu
     value = b"AT&TFORM", b"DJVI" offset = 12
     value = b"AT&TFORM", b"DJVM" offset = 12
@@ -514,6 +580,9 @@ signatures! {
     value = b"\xFF\xFE<\0?\0x\0m\0l\0"
     value = b"\xEF\xBB\xBF<?xml"
     value = b"<?xml"
+
+    format = GlyphBitmapDistributionFormat
+    value = b"STARTFONT 2."
 
     format = JpegXl
     value = b"\0\0\0\x0CJXL \r\n\x87\n"
@@ -575,6 +644,9 @@ signatures! {
 
     format = OggVorbis
     value = b"OggS", b"\x01vorbis" offset = 28
+
+    format = OpenstreetmapProtocolbufferBinaryFormat
+    value = b"\n\tOSMHeader" offset = 4
 
     format = RadianceHdr
     value = b"#?RADIANCE\n"
@@ -722,6 +794,17 @@ signatures! {
     format = ActionsMediaVideo
     value = b"RIFF", b"AMV " offset = 8
 
+    format = AmiPro
+    value = b"[ver]\r\n\t"
+
+    format = AppleDouble
+    value = b"\x00\x05\x16\x07\x00\x01\x00\x00"
+    value = b"\x00\x05\x16\x07\x00\x02\x00\x00"
+
+    format = AppleSingle
+    value = b"\x00\x05\x16\x00\x00\x01\x00\x00"
+    value = b"\x00\x05\x16\x00\x00\x02\x00\x00"
+
     format = Atom
     value = b"\xEF\xBB\xBF<feed"
     value = b"<feed"
@@ -746,6 +829,12 @@ signatures! {
 
     format = BroadBandEbook
     value = b"L\0R\0F\0\0\0"
+
+    format = CommonDataFormat
+    value = b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF"
+    value = b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01"
+    value = b"\xCD\xF2\x60\x02\x00\x00\xFF\xFF"
+    value = b"\xCD\xF2\x60\x02\xCC\xCC\x00\x01"
 
     format = CompoundFileBinary
     value = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
@@ -840,8 +929,25 @@ signatures! {
     format = KeepassDatabase
     value = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
 
+    format = Lotus123Worksheet
+    value = b"\x00\x00\x02\x00\x04\x04"
+    value = b"\x00\x00\x02\x00\x05\x04"
+    value = b"\x00\x00\x02\x00\x06\x04"
+    value = b"\x00\x00\x1A\x00\x00\x10\x04\x00"
+    value = b"\x00\x00\x1A\x00\x02\x10\x04\x00"
+    value = b"\x00\x00\x1A\x00\x03\x10\x04\x00"
+    value = b"\x00\x00\x1A\x00\x05\x10\x04\x00"
+
     format = LytroLightFieldPicture
     value = b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"
+
+    format = MapinfoTable
+    value = b"!TABLE\r\n"
+    value = b"!TABLE\n"
+    value = b"!Table\r\n"
+    value = b"!Table\n"
+    value = b"!table\r\n"
+    value = b"!table\n"
 
     format = MayaBinary
     value = b"FOR4", b"MAYA" offset = 8
@@ -1020,6 +1126,10 @@ signatures! {
     format = AppleItunesVideo
     value = b"ftypM4V" offset = 4
 
+    format = ArcinfoInterchangeFile
+    value = b"EXP  0 "
+    value = b"EXP  1 "
+
     format = Blender
     value = b"BLENDER"
 
@@ -1056,6 +1166,9 @@ signatures! {
     value = b"ftypF4V" offset = 4
     value = b"ftypf4v" offset = 4
 
+    format = Flatgeobuf
+    value = b"\x66\x67\x62\x03\x66\x67\x62"
+
     format = GeographyMarkupLanguage
     value = b"\xEF\xBB\xBF<gml"
     value = b"<gml"
@@ -1071,6 +1184,9 @@ signatures! {
     format = KodakPhotoCd
     value = b"PCD_OPA"
     value = b"PCD_IPI" offset = 2048
+
+    format = LotusWordPro
+    value = b"WordPro"
 
     format = MetaInformationEncapsulation
     value = b"\x7E\x10\x04", b"0MIE" offset = 4
@@ -1116,6 +1232,10 @@ signatures! {
     format = UnixArchiver
     value = b"!<arch>"
     value = b"!<thin>"
+
+    format = WebArchive
+    value = b"WARC/0."
+    value = b"WARC/1."
 
     format = WebassemblyText
     value = b"(module"
@@ -1199,6 +1319,9 @@ signatures! {
     format = Mtv
     value = b"AMV", b"MP3" offset = 43
 
+    format = PropertyListBinary
+    value = b"bplist"
+
     format = QuattroProSpreadsheet
     value = b"\x00\x00\x02\x00\x20\x51"
     value = b"\x00\x00\x02\x00\x21\x51"
@@ -1256,6 +1379,14 @@ signatures! {
     value = b"\x41\x4D\x46\x0D", b"\x00" offset = 35
     value = b"\x41\x4D\x46\x0E"
 
+    format = Appleworks
+    value = b"\x01", b"BOBO" offset = 4
+    value = b"\x02", b"BOBO" offset = 4
+    value = b"\x03", b"BOBO" offset = 4
+    value = b"\x04", b"BOBO" offset = 4
+    value = b"\x05", b"BOBO" offset = 4
+    value = b"\x06", b"BOBO" offset = 4
+
     format = Bzip3
     value = b"BZ3v1"
 
@@ -1287,6 +1418,10 @@ signatures! {
 
     format = GlTransmissionFormatBinary
     value = b"glTF", b"\x00" offset = 5
+
+    format = Grib
+    value = b"GRIB", b"\x01" offset = 7
+    value = b"GRIB", b"\x02" offset = 7
 
     format = Iso9660
     value = b"CD001" offset = 32769
@@ -1347,6 +1482,10 @@ signatures! {
     format = MonkeysAudio
     value = b"MAC ", b"\x00" offset = 11
     value = b"MACF", b"\x00" offset = 11
+
+    format = NationalImageryTransmissionFormat
+    value = b"NITF0"
+    value = b"NSIF0"
 
     format = NintendoSwitchRom
     value = b"HEAD" offset = 256, b"\xE0" offset = 269
@@ -1528,6 +1667,9 @@ signatures! {
     value = b"\x07ds2"
     value = b"\x11ds2"
 
+    format = Duckdb
+    value = b"DUCK" offset = 8
+
     format = ExecutableAndLinkableFormat
     value = b"\x7FELF"
 
@@ -1555,6 +1697,9 @@ signatures! {
 
     format = GoogleChromeExtension
     value = b"Cr24"
+
+    format = HierarchicalDataFormat4
+    value = b"\x0E\x03\x13\x01"
 
     format = IccProfile
     value = b"acsp" offset = 36
@@ -1711,6 +1856,9 @@ signatures! {
     value = b"\x0A\x05\x00", b"\x00" offset = 64
     value = b"\x0A\x05\x01", b"\x00" offset = 64
 
+    format = PortableCompiledFormat
+    value = b"\x01\x66\x63\x70"
+
     format = QemuCopyOnWrite
     value = b"QFI\xFB"
 
@@ -1745,6 +1893,10 @@ signatures! {
     format = SonyDsdStreamFile
     value = b"DSD "
 
+    format = SpssDataFile
+    value = b"$FL2"
+    value = b"$FL3"
+
     format = SunRaster
     value = b"\x59\xA6\x6A\x95"
 
@@ -1756,6 +1908,9 @@ signatures! {
 
     format = Tasty
     value = b"\x5C\xA1\xAB\x1F"
+
+    format = TransportNeutralEncapsulationFormat
+    value = b"\x78\x9F\x3E\x22"
 
     format = TrueAudio
     value = b"TTA1"

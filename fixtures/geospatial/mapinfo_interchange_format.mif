@@ -1,0 +1,7 @@
+Version 300
+Charset "WindowsLatin1"
+Columns 1
+  name Char(7)
+Data
+
+Point 22.5 45.0

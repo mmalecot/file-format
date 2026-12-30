@@ -131,6 +131,13 @@ formats! {
     extension = "amf"
     kind = Model
 
+    format = AdobeFontMetrics
+    name = "Adobe Font Metrics"
+    short_name = "AFM"
+    media_type = "application/x-font-afm"
+    extension = "afm"
+    kind = Font
+
     format = AdobeIllustratorArtwork
     name = "Adobe Illustrator Artwork"
     short_name = "AI"
@@ -198,6 +205,13 @@ formats! {
     media_type = "application/x-alz-compressed"
     extension = "alz"
     kind = Archive
+
+    format = AmiPro
+    name = "Ami Pro"
+    short_name = "SAM"
+    media_type = "application/x-amipro"
+    extension = "sam"
+    kind = Document
 
     format = AmigaDiskFile
     name = "Amiga Disk File"
@@ -282,6 +296,12 @@ formats! {
     extension = "dmg"
     kind = Disk
 
+    format = AppleDouble
+    name = "AppleDouble"
+    media_type = "application/applefile"
+    extension = "adf"
+    kind = Other
+
     format = AppleIbooks
     name = "Apple iBooks"
     short_name = "iBooks"
@@ -352,6 +372,19 @@ formats! {
     extension = "mov"
     kind = Video
 
+    format = AppleSingle
+    name = "AppleSingle"
+    media_type = "application/applefile"
+    extension = "as"
+    kind = Other
+
+    format = Appleworks
+    name = "AppleWorks"
+    short_name = "CWK"
+    media_type = "application/x-appleworks"
+    extension = "cwk"
+    kind = Document
+
     format = ArbitraryBinaryData
     name = "Arbitrary Binary Data"
     short_name = "BIN"
@@ -365,6 +398,13 @@ formats! {
     media_type = "application/x-arj"
     extension = "arj"
     kind = Archive
+
+    format = ArcinfoInterchangeFile
+    name = "ArcInfo Interchange File"
+    short_name = "E00"
+    media_type = "application/x-e00"
+    extension = "e00"
+    kind = Geospatial
 
     format = AsylumMusicFormat
     name = "ASYLUM Music Format"
@@ -560,6 +600,13 @@ formats! {
     extension = "brstm"
     kind = Audio
 
+    format = Binhex
+    name = "BinHex"
+    short_name = "HQX"
+    media_type = "application/mac-binhex40"
+    extension = "hqx"
+    kind = Archive
+
     format = BinkVideo
     name = "Bink Video"
     short_name = "BIK"
@@ -727,6 +774,13 @@ formats! {
     extension = "prg"
     kind = Executable
 
+    format = CommonDataFormat
+    name = "Common Data Format"
+    short_name = "CDF"
+    media_type = "application/x-cdf"
+    extension = "cdf"
+    kind = Other
+
     format = CommonObjectFileFormat
     name = "Common Object File Format"
     short_name = "COFF"
@@ -802,6 +856,13 @@ formats! {
     media_type = "application/x-dfont"
     extension = "dfont"
     kind = Font
+
+    format = DataInterchangeFormat
+    name = "Data Interchange Format"
+    short_name = "DIF"
+    media_type = "application/x-dif"
+    extension = "dif"
+    kind = Spreadsheet
 
     format = Dbase
     name = "dBASE"
@@ -946,6 +1007,12 @@ formats! {
     media_type = "audio/vnd.dts.hd"
     extension = "dtshd"
     kind = Audio
+
+    format = Duckdb
+    name = "DuckDB"
+    media_type = "application/x-duckdb"
+    extension = "duckdb"
+    kind = Database
 
     format = DynamicLinkLibrary
     name = "Dynamic Link Library"
@@ -1170,6 +1237,13 @@ formats! {
     extension = "fpx"
     kind = Image
 
+    format = Flatgeobuf
+    name = "FlatGeobuf"
+    short_name = "FGB"
+    media_type = "application/vnd.fgb"
+    extension = "fgb"
+    kind = Geospatial
+
     format = FlexibleAndInteroperableDataTransfer
     name = "Flexible and Interoperable Data Transfer"
     short_name = "FIT"
@@ -1316,6 +1390,13 @@ formats! {
     extension = "glb"
     kind = Model
 
+    format = GlyphBitmapDistributionFormat
+    name = "Glyph Bitmap Distribution Format"
+    short_name = "BDF"
+    media_type = "application/x-font-bdf"
+    extension = "bdf"
+    kind = Font
+
     format = Glyphs
     name = "Glyphs"
     media_type = "font/x-glyphs"
@@ -1356,6 +1437,12 @@ formats! {
     extension = "gif"
     kind = Image
 
+    format = Grib
+    name = "GRIB"
+    media_type = "application/grib"
+    extension = "grib"
+    kind = Geospatial
+
     format = Gzip
     name = "gzip"
     short_name = "GZ"
@@ -1383,6 +1470,13 @@ formats! {
     media_type = "image/x-hasselblad-3fr"
     extension = "3fr"
     kind = Image
+
+    format = HierarchicalDataFormat4
+    name = "Hierarchical Data Format 4"
+    short_name = "HDF4"
+    media_type = "application/vnd.hdfgroup.hdf4"
+    extension = "hdf"
+    kind = Other
 
     format = HierarchicalDataFormat5
     name = "Hierarchical Data Format 5"
@@ -1785,6 +1879,20 @@ formats! {
     extension = "lrz"
     kind = Compressed
 
+    format = Lotus123Worksheet
+    name = "Lotus 1-2-3 Worksheet"
+    short_name = "WK1"
+    media_type = "application/vnd.lotus-1-2-3"
+    extension = "wk1"
+    kind = Spreadsheet
+
+    format = LotusWordPro
+    name = "Lotus Word Pro"
+    short_name = "LWP"
+    media_type = "application/vnd.lotus-wordpro"
+    extension = "lwp"
+    kind = Document
+
     format = Lrc
     name = "LRC"
     media_type = "text/x-lrc"
@@ -1863,6 +1971,20 @@ formats! {
     extension = "miff"
     kind = Image
 
+    format = MapinfoInterchangeFormat
+    name = "MapInfo Interchange Format"
+    short_name = "MIF"
+    media_type = "application/x-mapinfo-mif"
+    extension = "mif"
+    kind = Geospatial
+
+    format = MapinfoTable
+    name = "MapInfo Table"
+    short_name = "TAB"
+    media_type = "application/x-mapinfo-tab"
+    extension = "tab"
+    kind = Geospatial
+
     format = MaterialExchangeFormat
     name = "Material Exchange Format"
     short_name = "MXF"
@@ -1876,6 +1998,13 @@ formats! {
     media_type = "application/mathml+xml"
     extension = "mathml"
     kind = Formula
+
+    format = MatlabMatFile
+    name = "MATLAB MAT-File"
+    short_name = "MAT"
+    media_type = "application/x-matlab-data"
+    extension = "mat"
+    kind = Other
 
     format = Matroska3dVideo
     name = "Matroska 3D Video"
@@ -2313,6 +2442,13 @@ formats! {
     extension = "mxl"
     kind = Other
 
+    format = NationalImageryTransmissionFormat
+    name = "National Imagery Transmission Format"
+    short_name = "NITF"
+    media_type = "application/vnd.nitf"
+    extension = "ntf"
+    kind = Geospatial
+
     format = NeoGeoPocketColorRom
     name = "Neo Geo Pocket Color ROM"
     short_name = "NGC"
@@ -2662,6 +2798,13 @@ formats! {
     extension = "ora"
     kind = Image
 
+    format = OpenstreetmapProtocolbufferBinaryFormat
+    name = "OpenStreetMap Protocolbuffer Binary Format"
+    short_name = "PBF"
+    media_type = "application/x-osm-pbf"
+    extension = "pbf"
+    kind = Geospatial
+
     format = OpenstreetmapXml
     name = "OpenStreetMap XML"
     short_name = "OSM"
@@ -2883,6 +3026,13 @@ formats! {
     extension = "pbm"
     kind = Image
 
+    format = PortableCompiledFormat
+    name = "Portable Compiled Format"
+    short_name = "PCF"
+    media_type = "application/x-font-pcf"
+    extension = "pcf"
+    kind = Font
+
     format = PortableDocumentFormat
     name = "Portable Document Format"
     short_name = "PDF"
@@ -2932,6 +3082,20 @@ formats! {
     extension = "ps"
     kind = Document
 
+    format = PrinterFontAscii
+    name = "Printer Font ASCII"
+    short_name = "PFA"
+    media_type = "application/x-font-type1"
+    extension = "pfa"
+    kind = Font
+
+    format = PrinterFontBinary
+    name = "Printer Font Binary"
+    short_name = "PFB"
+    media_type = "application/x-font-type1"
+    extension = "pfb"
+    kind = Font
+
     format = PrinterFontMetrics
     name = "Printer Font Metrics"
     short_name = "PFM"
@@ -2945,6 +3109,13 @@ formats! {
     media_type = "image/x-pgf"
     extension = "pgf"
     kind = Image
+
+    format = PropertyListBinary
+    name = "Property List Binary"
+    short_name = "PLIST"
+    media_type = "application/x-bplist"
+    extension = "plist"
+    kind = Other
 
     format = PropertyListXml
     name = "Property List XML"
@@ -3117,6 +3288,13 @@ formats! {
     short_name = "SAS7BDAT"
     media_type = "application/x-sas-data"
     extension = "sas7bdat"
+    kind = Database
+
+    format = SasTransportFile
+    name = "SAS Transport File"
+    short_name = "XPT"
+    media_type = "application/x-sas-xport"
+    extension = "xpt"
     kind = Database
 
     format = ScalableVectorGraphics
@@ -3332,6 +3510,13 @@ formats! {
     extension = "scdoc"
     kind = Model
 
+    format = SpssDataFile
+    name = "SPSS Data File"
+    short_name = "SAV"
+    media_type = "application/x-spss-sav"
+    extension = "sav"
+    kind = Database
+
     format = Sqlite3
     name = "SQLite 3"
     media_type = "application/vnd.sqlite3"
@@ -3399,6 +3584,13 @@ formats! {
     media_type = "application/vnd.stardivision.writer"
     extension = "sdw"
     kind = Document
+
+    format = StataDataFile
+    name = "Stata Data File"
+    short_name = "DTA"
+    media_type = "application/x-stata-dta"
+    extension = "dta"
+    kind = Database
 
     format = StereolithographyAscii
     name = "Stereolithography ASCII"
@@ -3629,6 +3821,13 @@ formats! {
     extension = "tcx"
     kind = Geospatial
 
+    format = TransportNeutralEncapsulationFormat
+    name = "Transport Neutral Encapsulation Format"
+    short_name = "TNEF"
+    media_type = "application/vnd.ms-tnef"
+    extension = "tnef"
+    kind = Other
+
     format = TrueAudio
     name = "True Audio"
     short_name = "TTA"
@@ -3816,6 +4015,13 @@ formats! {
     media_type = "application/java-archive"
     extension = "war"
     kind = Package
+
+    format = WebArchive
+    name = "Web ARChive"
+    short_name = "WARC"
+    media_type = "application/warc"
+    extension = "warc"
+    kind = Archive
 
     format = WebOpenFontFormat
     name = "Web Open Font Format"

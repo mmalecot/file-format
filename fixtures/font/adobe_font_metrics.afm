@@ -1,0 +1,7 @@
+StartFontMetrics 4.1
+FontName Fixture
+FontBBox 0 0 500 500
+StartCharMetrics 1
+C 65 ; WX 500 ; N A ; B 0 0 500 500 ;
+EndCharMetrics
+EndFontMetrics

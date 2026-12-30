@@ -111,6 +111,7 @@ identification.
 - ACE
 - ALZ
 - Archived by Robert Jung (ARJ)
+- BinHex (HQX)
 - Cabinet (CAB)
 - Extensible Archive (XAR)
 - LArc (LZS)
@@ -124,6 +125,7 @@ identification.
 - StuffIt X (SITX)
 - Tape Archive (TAR)
 - UNIX archiver (ar)
+- Web ARChive (WARC)
 - Windows Imaging Format (WIM)
 - ZIP
 - ZPAQ
@@ -227,13 +229,17 @@ identification.
 
 ### Database
 
+- DuckDB
 - KeePass Database (KDBX)
 - Microsoft Access 2007 Database (ACCDB)
 - Microsoft Access Database (MDB)
 - Microsoft Works Database (WDB)
 - OpenDocument Database (ODB)
 - SAS Data Set (SAS7BDAT)
+- SAS Transport File (XPT)
+- SPSS Data File (SAV)
 - SQLite 3
+- Stata Data File (DTA)
 - dBASE (DBF)
 
 ### Diagram
@@ -260,7 +266,9 @@ identification.
 - AbiWord (ABW)
 - AbiWord Template (AWT)
 - Adobe InDesign Document (INDD)
+- Ami Pro (SAM)
 - Apple Pages (Pages)
+- AppleWorks (CWK)
 - DjVu
 - Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
@@ -268,6 +276,7 @@ identification.
 - InDesign Markup Language (IDML)
 - Jupyter Notebook
 - LaTeX (TeX)
+- Lotus Word Pro (LWP)
 - Microsoft Publisher Document (PUB)
 - Microsoft Word Document (DOC)
 - Microsoft Works Word Processor (WPS)
@@ -323,13 +332,18 @@ identification.
 
 ### Font
 
+- Adobe Font Metrics (AFM)
 - BMFont ASCII (FNT)
 - BMFont Binary (FNT)
 - Data Fork Suitcase (DFONT)
 - Embedded OpenType (EOT)
 - FIGlet Font (FLF)
+- Glyph Bitmap Distribution Format (BDF)
 - Glyphs
 - OpenType (OTF)
+- Portable Compiled Format (PCF)
+- Printer Font ASCII (PFA)
+- Printer Font Binary (PFB)
 - Printer Font Metrics (PFM)
 - TrueType (TTF)
 - TrueType Collection (TTC)
@@ -346,16 +360,23 @@ identification.
 
 ### Geospatial
 
+- ArcInfo Interchange File (E00)
 - BSB Nautical Chart (KAP)
 - Bathymetric Attributed Grid (BAG)
+- FlatGeobuf (FGB)
 - Flexible and Interoperable Data Transfer (FIT)
 - GPS Exchange Format (GPX)
+- GRIB
 - GeoJSON
 - GeoPackage (GPKG)
 - Geography Markup Language (GML)
 - Keyhole Markup Language (KML)
 - Keyhole Markup Language ZIP (KMZ)
 - MBTiles
+- MapInfo Interchange Format (MIF)
+- MapInfo Table (TAB)
+- National Imagery Transmission Format (NITF)
+- OpenStreetMap Protocolbuffer Binary Format (PBF)
 - OpenStreetMap XML (OSM)
 - PMTiles
 - Shapefile (SHP)
@@ -547,9 +568,12 @@ identification.
 - Apache Avro (Avro)
 - Apache ORC (ORC)
 - Apache Parquet (Parquet)
+- AppleDouble
+- AppleSingle
 - Arbitrary Binary Data (BIN)
 - Atom
 - Clojure Script
+- Common Data Format (CDF)
 - Compound File Binary (CFB)
 - DER Certificate (DER)
 - Digital Imaging and Communications in Medicine (DICOM)
@@ -560,6 +584,7 @@ identification.
 - Flash CS5 Project (FLA)
 - Flash Project (FLA)
 - Flexible Image Transport System (FITS)
+- Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
 - HyperText Markup Language (HTML)
 - ICC Profile (ICC)
@@ -568,6 +593,7 @@ identification.
 - Java KeyStore (JKS)
 - JavaScript Object Notation (JSON)
 - Lua Script
+- MATLAB MAT-File (MAT)
 - MPEG-4 Part 14 (MP4)
 - MS-DOS Batch (Batch)
 - Microsoft Compiled HTML Help (CHM)
@@ -591,6 +617,7 @@ identification.
 - Perl Script
 - Personal Storage Table (PST)
 - Plain Text (TXT)
+- Property List Binary (PLIST)
 - Property List XML (PLIST)
 - Python Pickle (Pickle)
 - Python Script
@@ -603,6 +630,7 @@ identification.
 - Tiled Map XML (TMX)
 - Tiled Tileset XML (TSX)
 - Tool Command Language Script (Tcl)
+- Transport Neutral Encapsulation Format (TNEF)
 - WebAssembly Text (WAT)
 - WordPerfect Macro (WPM)
 - XML Localization Interchange File Format (XLIFF)
@@ -679,7 +707,9 @@ identification.
 ### Spreadsheet
 
 - Apple Numbers (Numbers)
+- Data Interchange Format (DIF)
 - Gnumeric
+- Lotus 1-2-3 Worksheet (WK1)
 - Microsoft Excel Binary Workbook (XLSB)
 - Microsoft Excel Spreadsheet (XLS)
 - Microsoft Works 6 Spreadsheet (XLR)
