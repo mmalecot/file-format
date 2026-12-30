@@ -119,7 +119,8 @@ declaration, and a [Plain Text (TXT)](`FileFormat::PlainText`) as
   * [WordPerfect Document (WPD)](`FileFormat::WordperfectDocument`)
   * [WordPerfect Graphics (WPG)](`FileFormat::WordperfectGraphics`)
 - `reader-dmg` - Enables [Apple Disk Image (DMG)](`FileFormat::AppleDiskImage`) detection. Please
-  note that this feature needs the end of the file, which holds the only signature of the format.
+  note that this feature needs the end of the file, which holds the signature of the images that are
+  not encrypted.
 - `reader-ebml` - Enables [Extensible Binary Meta Language (EBML)](`FileFormat::ExtensibleBinaryMetaLanguage`)
   based file formats detection.
   * [Matroska 3D Video (MK3D)](`FileFormat::Matroska3dVideo`)
@@ -343,7 +344,9 @@ impl FileFormat {
     /// The bytes may be only the beginning of a file, whose first 40 KB hold all the signatures.
     /// When a [reader](crate#reader-features) needs more of it, the format of the signature is
     /// returned, such as [ZIP](`FileFormat::Zip`) for a
-    /// [Java Archive (JAR)](`FileFormat::JavaArchive`).
+    /// [Java Archive (JAR)](`FileFormat::JavaArchive`). The few formats that the size or the end of
+    /// a file tells need all its bytes, such as
+    /// [Truevision TGA (TGA)](`FileFormat::TruevisionTga`).
     ///
     /// # Examples
     ///

@@ -4,8 +4,8 @@
 
 - Add `#[must_use]` to the methods of `FileFormat` that only return a value
 - Add `impl Display for Kind`
-- Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
-  end
+- Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose signature is at their end
+  unless they are encrypted
 - Add `reader-gzip` feature to detect gzip-based file formats
 - Add `reader-hdf5` feature to detect file formats based on Hierarchical Data Format 5 (HDF5)
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
@@ -124,7 +124,7 @@
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JPEG-LS (JLS) detection for images that start with other segments when using `reader-jpeg`
   feature
-- Improve JSON Feed detection for all layouts when using `reader-json` feature
+- Improve JSON Feed detection for other layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
