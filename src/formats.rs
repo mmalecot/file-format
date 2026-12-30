@@ -14,7 +14,9 @@
 //!
 //! PascalCase flattening of the full canonical English name. Acronyms are not uppercased
 //! ([`AutocadDrawing`](`FileFormat::AutocadDrawing`), not `AutoCADDrawing`). Digits are glued to
-//! the preceding word. Brand names that start with a digit use an English word instead
+//! the preceding word, and Roman numerals become digits
+//! ([`Quake2Model`](`FileFormat::Quake2Model`), not `QuakeIiModel`). Brand names that start with a
+//! digit use an English word instead
 //! ([`ThirdGenerationPartnershipProject`](`FileFormat::ThirdGenerationPartnershipProject`), not
 //! `3rdGeneration…`; [`EightBitSampledVoice`](`FileFormat::EightBitSampledVoice`), not
 //! `8BitSampledVoice`). Brand-specific internal capitalization is flattened to standard
@@ -30,6 +32,19 @@
 //! 2. The official website of the editor or project.
 //! 3. The PRONOM or Library of Congress FDD entry.
 //! 4. Dominant usage in the technical literature.
+//!
+//! A format that is known by the name of the organization behind it takes this name
+//! ([`JointPhotographicExpertsGroup`](`FileFormat::JointPhotographicExpertsGroup`)).
+//!
+//! Only the end of the name may differ from the source:
+//!
+//! - Words such as "File Format" are left out
+//!   ([`CompoundFileBinary`](`FileFormat::CompoundFileBinary`)), unless they are part of the name
+//!   ([`RichTextFormat`](`FileFormat::RichTextFormat`)).
+//! - A word is added to tell apart the forms of a format
+//!   ([`DrawingInterchangeFormatAscii`](`FileFormat::DrawingInterchangeFormatAscii`),
+//!   [`MusicxmlZip`](`FileFormat::MusicxmlZip`)), or to say what a file holds
+//!   ([`GameBoyRom`](`FileFormat::GameBoyRom`), [`LuaScript`](`FileFormat::LuaScript`)).
 //!
 //! ## Abbreviation (`short_name`)
 //!
