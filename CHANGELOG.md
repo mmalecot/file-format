@@ -6,6 +6,7 @@
   end
 - Add `reader-gzip` feature to detect gzip-based file formats
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
+- Add `reader-jpeg` feature to detect file formats based on Joint Photographic Experts Group (JPEG)
 - Add `reader-json` feature to detect file formats based on JavaScript Object Notation (JSON)
 - Add `reader-tiff` feature to detect file formats based on Tag Image File Format (TIFF)
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
@@ -47,6 +48,8 @@
 - Improve Fusion 360 (F3D) detection for files saved from other workspaces when using `reader-zip`
   feature
 - Improve Java KeyStore (JKS) detection for the JCEKS type
+- Improve JPEG-LS (JLS) detection for images that start with other segments when using `reader-jpeg`
+  feature
 - Improve JSON Feed detection for files written by Python
 - Improve JSON Feed detection for other layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
@@ -184,6 +187,7 @@
 - MBTiles
 - Microsoft Excel Binary Workbook (XLSB)
 - MicroStation Design (DGN)
+- Multi-Picture Format (MPO)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)

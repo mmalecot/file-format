@@ -34,6 +34,7 @@ reader = [
     "reader-gzip",
     "reader-html",
     "reader-id3v2",
+    "reader-jpeg",
     "reader-json",
     "reader-mp4",
     "reader-pdf",
@@ -52,6 +53,7 @@ reader-exe = []
 reader-gzip = []
 reader-html = []
 reader-id3v2 = []
+reader-jpeg = []
 reader-json = []
 reader-mp4 = []
 reader-pdf = []

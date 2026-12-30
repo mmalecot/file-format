@@ -1928,6 +1928,13 @@ formats! {
     extension = "mla"
     kind = Archive
 
+    format = MultiPictureFormat
+    name = "Multi-Picture Format"
+    short_name = "MPO"
+    media_type = "image/x-mpo"
+    extension = "mpo"
+    kind = Image
+
     format = MultipleImageNetworkGraphics
     name = "Multiple-image Network Graphics"
     short_name = "MNG"

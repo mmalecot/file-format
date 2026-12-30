@@ -141,6 +141,10 @@ identification.
   * [MPEG-1/2 Audio Layer 3 (MP3)](`FileFormat::Mpeg12AudioLayer3`)
   * [Musepack (MPC)](`FileFormat::Musepack`)
   * [WavPack (WV)](`FileFormat::Wavpack`)
+- `reader-jpeg` - Enables [Joint Photographic Experts Group (JPEG)](`FileFormat::JointPhotographicExpertsGroup`)
+  based file formats detection.
+  * [JPEG-LS (JLS)](`FileFormat::JpegLs`)
+  * [Multi-Picture Format (MPO)](`FileFormat::MultiPictureFormat`)
 - `reader-json` - Enables [JavaScript Object Notation (JSON)](`FileFormat::JavascriptObjectNotation`)
   based file formats detection.
   * [GL Transmission Format (glTF)](`FileFormat::GlTransmissionFormat`)

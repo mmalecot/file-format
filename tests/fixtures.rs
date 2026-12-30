@@ -19,6 +19,7 @@ const FALLBACKS: &[FileFormat] = if cfg!(feature = "reader") {
         FileFormat::ExtensibleMarkupLanguage,
         FileFormat::Gzip,
         FileFormat::Id3v2,
+        FileFormat::JointPhotographicExpertsGroup,
         FileFormat::Mpeg4Part14,
         FileFormat::MsDosExecutable,
         FileFormat::PlainText,

@@ -39,6 +39,8 @@ impl crate::FileFormat {
             Self::Gzip => Self::from_gzip(bytes).unwrap_or(fmt),
             #[cfg(feature = "reader-id3v2")]
             Self::Id3v2 => Self::from_id3v2_reader(reader)?,
+            #[cfg(feature = "reader-jpeg")]
+            Self::JointPhotographicExpertsGroup => Self::from_jpeg_reader(bytes, reader)?,
             #[cfg(feature = "reader-mp4")]
             Self::Mpeg4Part14 => Self::from_mp4_reader(reader)?,
             #[cfg(feature = "reader-pdf")]
@@ -751,6 +753,41 @@ impl crate::FileFormat {
         Ok(Self::from_signature(&buf)
             .filter(|fmt| fmt.kind() == crate::Kind::Audio)
             .unwrap_or(Self::Id3v2))
+    }
+
+    /// Determines the file format from a JPEG reader.
+    ///
+    /// `bytes` is the beginning of the data.
+    #[cfg(feature = "reader-jpeg")]
+    pub(crate) fn from_jpeg_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Result<Self> {
+        // Maximum number of segments that can be processed by the reader.
+        const SEGMENT_LIMIT: usize = 64;
+
+        // Browses the segments that precede the compressed image.
+        let mut offset = 2;
+        for _ in 0..SEGMENT_LIMIT {
+            let header = read_at(bytes, &mut reader, offset, 4)?;
+            let size = header.u16_be_at(2).unwrap_or_default();
+            match header[1] {
+                // The first byte can be repeated before the marker.
+                0xFF => {
+                    offset += 1;
+                    continue;
+                }
+                0xF7 => return Ok(Self::JpegLs),
+                0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF | 0xD9 | 0xDA => break,
+                0xE2 => {
+                    let segment =
+                        read_at(bytes, &mut reader, offset + 4, size.max(2) as usize - 2)?;
+                    if is_multi_picture_segment(&segment) == Some(true) {
+                        return Ok(Self::MultiPictureFormat);
+                    }
+                }
+                _ => {}
+            }
+            offset += 2 + u64::from(size);
+        }
+        Ok(Self::JointPhotographicExpertsGroup)
     }
 
     /// Determines the file format from an MP4 reader.
@@ -1626,6 +1663,31 @@ impl crate::FileFormat {
             _ => return None,
         })
     }
+}
+
+/// Checks if a segment of a JPEG image lists the views of a Multi-Picture Format file.
+///
+/// Returns `None` if the segment has another use or is malformed.
+#[cfg(feature = "reader-jpeg")]
+fn is_multi_picture_segment(segment: &[u8]) -> Option<bool> {
+    // Tag of the list of images.
+    const IMAGES_TAG: u64 = 0xB002;
+
+    // The segment has the structure of a TIFF file, with a directory of 12 bytes by entry.
+    let data = segment.strip_prefix(b"MPF\0")?;
+    let is_big_endian = data.starts_with(b"MM");
+    let number = |bytes| read_number(bytes, is_big_endian);
+    let directory = data.get(number(data.get(4..8)?) as usize..)?;
+    let (entries, _) = directory.get(2..)?.as_chunks::<12>();
+    let entry = entries
+        .iter()
+        .take(number(directory.get(..2)?) as usize)
+        .find(|entry| number(&entry[..2]) == IMAGES_TAG)?;
+
+    // The type of the first image is in its lowest bytes. Other files list thumbnails or data that
+    // only some programs use.
+    let image = data.get(number(&entry[8..]) as usize..)?;
+    Some(number(image.get(..4)?) & 0xFF_0000 == 0x02_0000)
 }
 
 /// Determines which application made an iWork document from its main file.

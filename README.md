@@ -91,6 +91,7 @@ identification.
 - `reader-gzip` - Enables gzip (GZ) based file formats detection.
 - `reader-html` - Enables HyperText Markup Language (HTML) file format detection.
 - `reader-id3v2` - Enables ID3v2 (ID3) based file formats detection.
+- `reader-jpeg` - Enables Joint Photographic Experts Group (JPEG) based file formats detection.
 - `reader-json` - Enables JavaScript Object Notation (JSON) based file formats detection.
 - `reader-mp4` - Enables MPEG-4 Part 14 (MP4) based file formats detection.
 - `reader-pdf` - Enables Portable Document Format (PDF) based file formats detection.
@@ -365,6 +366,7 @@ identification.
 - Leaf Mosaic (MOS)
 - Magick Image File Format (MIFF)
 - Microsoft DirectDraw Surface (DDS)
+- Multi-Picture Format (MPO)
 - Multiple-image Network Graphics (MNG)
 - Nikon Electronic File (NEF)
 - Olympus Raw Format (ORF)
