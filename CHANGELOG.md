@@ -2,6 +2,7 @@
 
 ## API
 
+- Add `#[must_use]` to the methods of `FileFormat` that only return a value
 - Add `impl Display for Kind`
 - Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
   end
@@ -14,13 +15,12 @@
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 - Change `FileFormat::from_extension` argument type to also accept the extension of a `Path`
 - Change `FileFormat::from_media_type` to ignore parameters, as in `text/html; charset=utf-8`
+- Change the names of the formats whose variants are renamed below, such as "7-Zip" to "7z"
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
-- Change the short name of `OpenXmlPaperSpecification` from "OXPS" to "OpenXPS"
 - Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
-- Drop the short names of `Ar`, `DrawIo`, `Latex`, `SevenZ`, `SiliconGraphicsMovie` and `Xcf`, which
-  have no abbreviation of their own
 - Enable `reader` feature by default (use `default-features = false` to only check the signatures)
+- Raise the minimum supported Rust version from 1.85 to 1.93
 - Rename `AdaptableScalableTextureCompression` to `AdaptiveScalableTextureCompression`
 - Rename `AdditiveManufacturingFormat` to `AdditiveManufacturingFileFormat`
 - Rename `AgeEncryption` to `Age`
@@ -125,7 +125,6 @@
 - Improve JSON Feed detection for other layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
-- Improve Lempel-Ziv-Markov chain algorithm (LZMA) detection for other sizes of dictionary
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
 - Improve LZ4 and Zstandard (zstd) detection when the data start with skippable frames
 - Improve LZ4 detection for the legacy format
@@ -183,7 +182,53 @@
 
 ## Fixes
 
+- Fix `AdvancedStreamRedirector` media type from "video/x-ms-asx" to "application/x-ms-asx"
+- Fix `AppleItunesAudio` media type from "audio/x-m4a" to "audio/mp4"
+- Fix `AppleItunesVideo` media type from "video/x-m4v" to "video/mp4"
+- Fix `AutocadDrawing` media type from "application/x-dwg" to "image/vnd.dwg"
+- Fix `Av1ImageFileFormatSequence` media type from "image/avif-sequence" to "image/avif"
+- Fix `Bzip3` media type from "application/x-bzip3" to "application/vnd.bzip3"
+- Fix `DerCertificate` media type from "application/x-x509-ca-cert" to "application/pkix-cert"
+- Fix `DigitalPictureExchange` media type from "image/x-dpx" to "image/dpx"
+- Fix `DrawingInterchangeFormatAscii` media type from "application/x-dxf" to "image/vnd.dxf"
+- Fix `DrawingInterchangeFormatBinary` media type from "application/x-dxf" to "image/vnd.dxf"
 - Fix `FileFormat::from_reader` when the reader is not at its start, and keep its position
+- Fix `GoogleChromeExtension` media type from "application/x-google-chrome-extension" to
+  "application/x-chrome-extension"
+- Fix `Iso9660` media type from "application/x-iso9660-image" to "application/vnd.efi.iso"
+- Fix `Jpeg2000Codestream` media type from "image/x-jp2-codestream" to "image/j2c"
+- Fix `Matroska3dVideo` media type from "video/matroska" to "video/matroska-3d"
+- Fix `MicrosoftDigitalVideoRecording` media type from "video/x-ms-asf" to "video/x-ms-dvr"
+- Fix `MicrosoftVirtualHardDisk2` media type from "application/x-vhdx" to
+  "application/x-virtualbox-vhdx"
+- Fix `MicrosoftVirtualHardDisk` media type from "application/x-vhd" to
+  "application/x-virtualbox-vhd"
+- Fix `NeogeoPocketColorRom` media type from "application/x-neo-geo-pocket-rom" to
+  "application/x-neo-geo-pocket-color-rom"
+- Fix `NintendoDsRom` media type from "application/x-nintendo-ds-rom" to
+  "application/vnd.nintendo.nitro.rom"
+- Fix `NintendoEntertainmentSystemRom` media type from "application/x-nintendo-nes-rom" to
+  "application/x-nes-rom"
+- Fix `OggOpus` media type from "audio/opus" to "audio/ogg"
+- Fix `OpendocumentDatabase` media type from "application/vnd.oasis.opendocument.database" to
+  "application/vnd.oasis.opendocument.base"
+- Fix `PemCertificate` media type from "application/x-pem-file" to
+  "application/pem-certificate-chain"
+- Fix `PgpMessage` media type from "application/pgp" to "application/pgp-encrypted"
+- Fix `PictureExchange` media type from "image/x-pcx" to "image/vnd.zbrush.pcx"
+- Fix `Realvideo` media type from "video/x-pn-realvideo" to "video/vnd.rn-realvideo"
+- Fix `Shapefile` media type from "application/x-esri-shape" to "application/vnd.shp"
+- Fix `Sketch43` media type from "image/x-sketch" to "application/x-sketch"
+- Fix `Sketch` media type from "image/x-sketch" to "application/x-sketch"
+- Fix `SmallWebFormat` media type from "application/x-shockwave-flash" to
+  "application/vnd.adobe.flash.movie"
+- Fix `ThreeDimensionalManufacturingFormat` media type from
+  "application/vnd.ms-package.3dmanufacturing-3dmodel+xml" to "model/3mf"
+- Fix `Vcalendar` media type from "text/calendar" to "text/x-vcalendar"
+- Fix `VirtualMachineDisk` media type from "application/x-vmdk" to "application/x-virtualbox-vmdk"
+- Fix `Wavpack` media type from "audio/wavpack" to "audio/x-wavpack"
+- Fix `WindowsAppPackage` media type from "application/vnd.ms-appx" to "application/appx"
+- Fix `WordperfectGraphics` media type from "application/vnd.wordperfect" to "application/x-wpg"
 - Fix Adobe Integrated Runtime (AIR) and Flash CS5 Document (FLA) detected as ZIP when using
   `reader-zip` feature
 - Fix Atari 7800 ROM (A78) signature for the later versions of its header
@@ -195,27 +240,27 @@
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
 - Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
-- Fix extension and short name of OpenOffice.org XML Master Document (SXG)
-- Fix extensions of AVIFS (`avif`), COFF (`obj`), ID3v2 (`mp3`), IGES (`igs`), J2C (`j2k`), JPX
-  (`jpf`), Mach-O (`dylib`), MathML (`mml`), ODEX (`odex`), qcow (`qcow2`), Squashfs (`squashfs`)
-  and TIFF (`tif`) to use the most common ones
+- Fix extension ("sgw" to "sxg") and short name ("SGW" to "SXG") of OpenOffice.org XML Master
+  Document
+- Fix extensions to use the most common ones: AVIFS ("avifs" to "avif"), COFF ("coff" to "obj"),
+  ID3v2 ("id3" to "mp3"), IGES ("iges" to "igs"), J2C ("j2c" to "j2k"), JPX ("jpx" to "jpf"), Mach-O
+  ("mach" to "dylib"), MathML ("mathml" to "mml"), ODEX ("dey" to "odex"), qcow ("qcow" to "qcow2"),
+  Squashfs ("sqsh" to "squashfs"), TIFF ("tiff" to "tif")
 - Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
-- Fix kinds of Arrow, Avro and Parquet (`Database`), AXML (`Other`), CHM (`Document`), DICOM and
-  FITS (`Image`), MAR (`Package`), Squashfs and WIM (`Disk`)
-- Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
+- Fix kinds to follow the function of the formats: Arrow, Avro and Parquet (`Other` to `Database`),
+  AXML (`Metadata` to `Other`), CHM (`Other` to `Document`), DICOM and FITS (`Other` to `Image`),
+  MAR (`Archive` to `Package`), Squashfs and WIM (`Archive` to `Disk`)
+- Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature, which missed most sizes of dictionary
 - Fix Lotus 1-2-3 and Quattro Pro spreadsheets and TGA images detected as Windows Cursor (CUR)
-- Fix media types of 3DS, AAB, ALZ, AppImage, APPX, APPXBUNDLE, ASTC, ASX, BBeB, CRT, CRX, DEX,
-  DVR-MS, FB2, FBZ, FF, FIT, IAM, IDW, IPN, IPT, MNG, NES, NGPC, NSO, NSP, PRG, RV, Sketch, Sketch
-  43, SLDASM, SLDDRW, SLDPRT, Squashfs, TMX, TSX, VCS, VHD, VHDX, VMDK, WPG, WTV, WV and XCI to use
-  the ones of their vendors and of other tools
-- Fix media types of 3MF, age, AVIFS, BZ3, DER, DPX, DWG, DXF, ISO, J2C, M4A, M4V, MK3D, NDS, ODB,
-  Opus, PCX, PEM certificates, PGP messages, SF2, SHP, STL, SWF, USDA and WDB to use the ones that
-  the IANA registers
+- Fix media types of 3DS, AAB, ALZ, AppImage, APPXBUNDLE, ASTC, BBeB, CRT, DEX, FB2, FBZ, FF, FIT,
+  IAM, IDW, IPN, IPT, MNG, NSO, NSP, PRG, SLDASM, SLDDRW, SLDPRT, Squashfs, TMX, TSX, WTV and XCI to
+  use the ones of their vendors and of other tools
+- Fix media types of age, SF2, STL, USDA and WDB to use the ones that the IANA registers
 - Fix media types of ARSC, CIN, ODEX, PLY, SLN and WAT to follow the conventions of the types that
   no one declares
-- Fix Microsoft Virtual Hard Disk (VHD) signature
+- Fix Microsoft Virtual Hard Disk (VHD) signature, which missed all images
 - Fix MPEG-4 Part 14 Video (MP4) files larger than 4 GB detected as MPEG-4 Part 14 (MP4) when using
   `reader-mp4` feature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
@@ -223,7 +268,7 @@
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus RAW Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
-- Fix PCAP Now Generic Capture (pcapng) signature
+- Fix PCAP Now Generic Capture (pcapng) signature, which matched other data
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as bzip2
@@ -238,12 +283,15 @@
 - Fix plain text detected as zoo
 - Fix printer files of WordPerfect detected as Corel Presentations (SHW)
 - Fix raw photos of other cameras detected as Sony Alpha Raw (ARW)
-- Fix the short names of 3rd Generation Partnership Project (3GP), 3rd Generation Partnership
-  Project 2 (3G2), Apple Icon Image (icns), BitTorrent (torrent), Debian Package (deb), Design Web
-  Format XPS (DWFx), Long Range ZIP (lrzip), MS-DOS Batch (BAT), NEOGEO Pocket Color ROM (NGPC),
-  Nintendo 64 ROM (N64), Optimized Dalvik Executable (ODEX), PCAP Capture (pcap), PCAP Now Generic
-  Capture (pcapng), PEM Certificate Signing Request (CSR), QEMU Copy On Write (qcow) and Tape
-  Archive (tar)
+- Fix short names to use the most recognized abbreviations: 3rd Generation Partnership Project
+  ("3GPP" to "3GP"), 3rd Generation Partnership Project 2 ("3GPP2" to "3G2"), Apple Icon Image
+  ("ICNS" to "icns"), BitTorrent ("Torrent" to "torrent"), Debian Package ("DEB" to "deb"), Design
+  Web Format XPS ("DWFX" to "DWFx"), Long Range ZIP ("LRZIP" to "lrzip"), MS-DOS Batch ("Batch" to
+  "BAT"), NEOGEO Pocket Color ROM ("NGC" to "NGPC"), Nintendo 64 ROM ("Z64" to "N64"), Open XML
+  Paper Specification ("OXPS" to "OpenXPS"), Optimized Dalvik Executable ("DEY" to "ODEX"), PCAP
+  Capture ("PCAP" to "pcap"), PCAP Now Generic Capture ("PCAPNG" to "pcapng"), PEM Certificate
+  Signing Request ("PEM" to "CSR"), QEMU Copy On Write ("QCOW" to "qcow"), Tape Archive ("TAR" to
+  "tar")
 - Fix the spelling of the names of AU, Canon RAW (CRW), Canon RAW 2 (CR2), Canon RAW 3 (CR3),
   Dynamic-Link Library (DLL), eXtensible ARchive (XAR), Fujifilm RAW (RAF), Mozilla ARchive (MAR),
   MPEG-1/2 Audio Layer II (MP2), MPEG-1/2 Audio Layer III (MP3), Olympus RAW Format (ORF), Panasonic
@@ -252,17 +300,19 @@
 - Fix thin archives of `ar` detected as plain text
 - Fix thumbnails of XV detected as Portable Arbitrary Map (PAM)
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
-- Fix VirtualBox Virtual Disk Image (VDI) signature
+- Fix VirtualBox Virtual Disk Image (VDI) signature, which missed the images of QEMU and of recent
+  versions of VirtualBox
 - Fix width and alignment ignored when displaying a `FileFormat`
 - Fix WordPerfect Document (WPD) detected as WordPerfect Presentations (SHW)
 - Fix WordPerfect Graphics (WPG) detected as WordPerfect Document (WPD)
+- Remove the short names of `Ar` ("ar"), `DrawIo` ("DRAWIO"), `Latex` ("TeX"), `SevenZ` ("7Z"),
+  `SiliconGraphicsMovie` ("SGI") and `Xcf` ("XCF"), which are not distinct abbreviations
 
 ## Internal changes
 
 - Improve compile time, several times shorter for release builds
-- Improve performance, about twice as fast with the readers, by reading only the pages of the
-  files that matter
-- Raise the minimum supported Rust version to 1.93
+- Improve performance with the readers, which read only the pages that matter: on average, about 1.5
+  times faster for most files, 4 times for XML files and 40 times for ZIP files
 
 ## New formats support
 
