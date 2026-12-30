@@ -20,7 +20,7 @@
 
 ## Docs
 
-- Add the short names of the file formats to the search of the documentation
+- Add the short names and the extensions of the file formats to the search of the documentation
 
 ## Improvements
 

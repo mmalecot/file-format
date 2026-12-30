@@ -12,7 +12,8 @@
 /// - `short_name`: Abbreviated name of the file format (optional), also an alias in the
 ///   documentation.
 /// - `media_type`: Common media type associated with the file format.
-/// - `extension`: Common file extension used for the file format.
+/// - `extension`: Common file extension used for the file format, also an alias in the
+///   documentation.
 /// - `kind`: Type or category of the file format.
 macro_rules! formats {
     {
@@ -41,6 +42,7 @@ macro_rules! formats {
                 #[doc=concat!("- Extension: `.", $extension, "`")]
                 #[doc=concat!("- Kind: [", stringify!($kind), "](crate::Kind::", stringify!($kind), ")")]
                 $(#[doc(alias = $short_name)])?
+                #[doc(alias = $extension)]
                 $format,
             )*
         }
