@@ -313,6 +313,7 @@ mod macros;
 mod bytes;
 mod formats;
 mod headers;
+mod index;
 mod inflate;
 mod lists;
 mod readers;

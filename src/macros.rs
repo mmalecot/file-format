@@ -174,7 +174,8 @@ macro_rules! formats {
     };
 }
 
-/// Generates the [`FileFormat::from_signature`](crate::FileFormat::from_signature) function.
+/// Generates the [`Signature`](crate::index::Signature)s of the file formats, which the
+/// [index](crate::index) needs when compiling.
 ///
 /// # Parameters
 ///
@@ -189,39 +190,17 @@ macro_rules! signatures {
             $(value = $($($not:ident)? $value:literal $(offset = $offset:literal)?),+)+
         )*
     } => {
-        impl crate::FileFormat {
-            /// Maximum number of bytes needed to match any known signature.
-            pub(crate) const SIGNATURE_MAX_LEN: usize = {
-                let sizes: &[usize] = &[
-                    $($($(
-                        $($offset +)? $value.len(),
-                    )+)+)*
-                ];
-                let mut max = 0;
-                let mut i = 0;
-                while i < sizes.len() {
-                    if sizes[i] > max {
-                        max = sizes[i];
-                    }
-                    i += 1;
-                }
-                max
-            };
-
-            /// Attempts to identify the file format by matching `bytes` against all known
-            /// magic-byte signatures.
-            #[allow(clippy::bool_comparison, clippy::int_plus_one)]
-            pub(crate) fn from_signature(bytes: &[u8]) -> Option<Self> {
-                $(
-                    if $($(bytes.len() >= $($offset +)? $value.len()
-                        && (&bytes[$($offset)?..$($offset +)? $value.len()] == $value)
-                            $(!= negates!($not))?)&&*)||* {
-                        return Some(Self::$format);
-                    }
-                )*
-                None
-            }
-        }
+        /// Signatures of the file formats, the first of which wins when several ones match.
+        pub(crate) const SIGNATURES: &[crate::index::Signature] = &[
+            $($(crate::index::Signature {
+                fmt: crate::FileFormat::$format,
+                parts: &[$(crate::index::Part {
+                    offset: 0 $(+ $offset)?,
+                    value: $value,
+                    is_negated: false $(|| negates!($not))?,
+                }),+],
+            },)+)*
+        ];
     };
 }
 
