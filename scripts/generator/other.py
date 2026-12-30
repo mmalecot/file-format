@@ -1,15 +1,16 @@
-"""Markup, scripts, certificates, keys and other text files."""
+"""Markup, scripts, certificates, keys and other files, most of which are texts."""
 
 import base64
 import hashlib
 import json
 import shutil
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from ciphers import aes_encrypt
 from containers import CREATOR, DATE, XML, der, pack, zeros
-from readers import MissingProgram, command, every, python, xmllint
+from readers import MissingProgram, bun, command, every, python, xmllint
 from registry import Reader, fixture
 
 type Text = Callable[[], str]
@@ -623,6 +624,129 @@ for name, (first, code) in SCRIPTS.items():
     # The system runs an executable copy with the program that the first line names
     fixture(f"other/{name}", opens=shell(first.split()[-1], 'install "$0" copy && ./copy'))(
         f"#!{first}\n{code}\n".encode
+    )
+
+
+# Palettes and tablatures
+
+
+# Loads a palette in GIMP, whose profile holds nothing else but the interpreter of scripts
+PALETTE = """
+mkdir palettes plug-ins && cp "$0" palettes &&
+    ln -s /usr/lib/gimp/3.0/plug-ins/script-fu plug-ins || exit
+printf '(%s-path "%s")' palette "$PWD/palettes" plug-in "$PWD/plug-ins" > gimprc
+export HOME="$PWD" GIMP3_DIRECTORY="$PWD"
+gimp-console -i -f --quit --batch-interpreter plug-in-script-fu-eval -b '
+(let* ((palette (car (gimp-palette-get-by-name "Fixture"))) (port (open-output-string)))
+  (write (list (gimp-palette-get-columns palette) (gimp-palette-get-entry-name palette 0)
+               (gimp-palette-get-entry-color palette 0)) port)
+  (gimp-message (get-output-string port)))'
+"""
+
+
+@fixture(
+    "other/gimp_palette.gpl",
+    opens=shell("gimp-console", PALETTE, '((1) ("Red") ((255 0 0)))'),
+)
+def gimp_palette() -> bytes:
+    """A palette of one color, on one column."""
+    return b"""\
+GIMP Palette
+Name: Fixture
+Columns: 1
+#
+255   0   0\tRed
+"""
+
+
+def guitar_pro(version: str) -> bytes:
+    """Returns a tablature of one track and one bar, filled with a note of four beats.
+
+    Its format is private, and known from the documentation of DGuitar and from PyGuitarPro.
+    """
+    new = version >= "5"
+
+    def field(text: str, size: int) -> bytes:
+        """Returns a text after its size, in a field of a fixed size."""
+        return bytes([len(text)]) + text.encode().ljust(size, b"\0")
+
+    def string(text: str = "") -> bytes:
+        """Returns a text after its size and, before, the size of both."""
+        return pack("<I", len(text) + 1) + field(text, len(text))
+
+    data = field(f"FICHIER GUITAR PRO v{version}", 30) + string("Fixture")
+    # Subtitle, artist, album, author, composer (version 5), copyright, transcriber, advice
+    data += string() * (8 if new else 7)
+    # Number of comments, swing (which is a property of the bars since the version 5)
+    data += zeros(4 if new else 5)
+    if version >= "4":
+        # Lyrics: track (none), then first bar and size of each of the five lines
+        data += zeros(4 + 5 * 8)
+    if new:
+        # Volume (%), unknown field, equalizer
+        data += pack("<I15x", 100)
+        # Page (mm): width, height, left, right, top and bottom margins, scale (%), what it shows
+        data += pack("<7IH", 210, 297, 10, 10, 15, 10, 100, 0)
+        # Texts of the header and of the footer, name of the tempo
+        data += string() * 10 + string()
+    # Tempo, whether it is hidden (version 5), key (C) and its octave (since the version 4)
+    data += pack("<I", 120) + zeros(4 + (version >= "4") + new)
+    # Channels of the four MIDI ports: instrument (steel guitar), volume, balance, effects (none)
+    data += pack("<IBB6x", 25, 13, 8) * 64
+    if new:
+        # Bars of the jumps such as Da Capo (none), reverberation
+        data += pack("<19hI", *[-1] * 19, 0)
+    # Number of bars and of tracks, then given fields of the bar and its signature
+    data += pack("<II3B", 1, 1, 3, 4, 4)
+    if new:
+        # Eighth notes under each beam, other endings, swing, unknown field
+        data += pack("<7B", *[2] * 4, 0, 0, 0)
+    # Flags of the track (visible, since the version 5), name
+    data += bytes([8 if new else 0]) + field("Guitar", 40)
+    # Number of strings, their notes from the highest one and an unused one, MIDI port
+    data += pack("<9I", 6, 64, 59, 55, 50, 45, 40, 0, 1)
+    # Channels of the notes and of the effects, number of frets, capo, color
+    data += pack("<4I4B", 1, 2, 24, 0, 255, 0, 0, 0)
+    if new:
+        # What it shows (tablature and score), accents, bank, humanized playing, unknown fields
+        data += pack("<HBBB24x", 3, 0, 0, 0)
+        # Instrument (none), unknown field, bank and effect (none), equalizer, names of the effect
+        data += pack("<4i4x", -1, 0, -1, -1) + string() * 2
+        # Line break before the bar (none)
+        data += b"\0"
+    # Number of beats, flags, duration (whole note), strings (second one)
+    data += pack("<IBbB", 1, 0, -2, 1 << 5)
+    # Flags of the note (fret), type (normal), fret
+    data += bytes([1 << 5, 1, 1])
+    if new:
+        # Flags of the note and of the beat, then second voice: number of beats, flags (status),
+        # status (empty), duration, strings, flags
+        data += zeros(3) + pack("<I6B", 1, 1 << 6, 0, 0, 0, 0, 0)
+    elif version < "4":
+        # Number of diagrams of chords
+        data += zeros(4)
+    return data
+
+
+# Prints the names, the tempo and the only note of a tablature: its duration and its pitch
+TABLATURE = """
+import { importer, Settings } from "@coderline/alphatab@1.10.0";
+const data = new Uint8Array(await Bun.file(path).arrayBuffer());
+const score = importer.ScoreLoader.loadScoreFromBytes(data, new Settings());
+const [beat] = score.tracks[0].staves[0].bars[0].voices[0].beats;
+console.log(score.title, score.tempo, score.tracks[0].name, beat.duration, beat.notes[0].realValue);
+"""
+
+for index, version in enumerate(("3.00", "4.06", "5.10"), 1):
+    code = (
+        "import guitarpro; song = guitarpro.parse(path); track = song.tracks[0];"
+        "note = track.measures[0].voices[0].beats[0].notes[0];"
+        "print(song.version, song.title, song.tempo, track.name, note.string, note.value)"
+    )
+    reader = python(code, "pyguitarpro", output=f"v{version} Fixture 120 Guitar 2 1")
+    path = f"other/guitar_pro_{index}.gp{version[0]}"
+    fixture(path, opens=every(reader, bun(TABLATURE, "Fixture 120 Guitar 1 60")))(
+        partial(guitar_pro, version)
     )
 
 

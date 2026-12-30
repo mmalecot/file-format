@@ -1,8 +1,11 @@
 """Text documents."""
 
+import hashlib
 import tempfile
+from collections import Counter
 from functools import partial
 from pathlib import Path
+from zlib import crc32
 
 from containers import (
     CREATOR,
@@ -11,6 +14,7 @@ from containers import (
     XML,
     align,
     compound_file,
+    crc,
     guid,
     iff,
     open_document,
@@ -35,7 +39,7 @@ from office import (
     star_office,
     uniform_office,
 )
-from readers import command, exported, libreoffice, python, run
+from readers import bun, command, exported, libreoffice, python, run
 from registry import fixture
 
 # The text follows the byte order mark at once, unlike that of a file taken for plain text
@@ -756,6 +760,263 @@ def microsoft_publisher_document() -> bytes:
             "Escher": {"EscherStm": drawing},
         },
         "00021201-0000-0000-00c0-000000000046",
+    )
+
+
+# Properties of an object of OneNote: their data, or the numbers of the objects or of the spaces
+# that they reference. The bits 26 to 30 of an identifier give the type of its property
+type Properties = dict[int, bytes | list[int]]
+
+# A section, and the table of contents of the notebook that holds it, which is a directory
+SECTION, NOTEBOOK = "microsoft_onenote_1.one", "microsoft_onenote_2.onetoc2"
+
+
+def drawn(name: str) -> bytes:
+    """Returns a GUID, which OneNote draws at random."""
+    return hashlib.md5(name.encode()).digest()
+
+
+def one_note(name: str, parent: bytes, *spaces: dict[int, tuple[int, Properties]]) -> bytes:
+    """Returns a section of OneNote or, for the extension `onetoc2`, a table of contents.
+
+    It holds spaces, made of objects that have a number, a type and properties. The first object of
+    a space is the root of its content, and the second one of a section gives its metadata.
+    """
+    section = name.endswith(".one")
+    identity, nil = drawn(name), pack("<qI", -1, 0)
+    body = entries = b""
+
+    def named(number: int) -> bytes:
+        """Returns the identifier of an object, of a space or of its revision."""
+        return identity + pack("<I", number)
+
+    def store(data: bytes) -> bytes:
+        """Adds data after the header, and returns their position and their size."""
+        nonlocal body
+        body += data
+        return pack("<QI", 1024 + len(body) - len(data), len(data))
+
+    def node(kind: int, data: bytes = b"", target: int = 0) -> bytes:
+        """Returns a node, which can start with the position of an object (1) or of a list (2)."""
+        # Type, size, format of the position (not compressed), its target, reserved bit
+        return pack("<I", kind | 4 + len(data) << 10 | target << 27 | 1 << 31) + data
+
+    def listed(*nodes: bytes) -> bytes:
+        """Adds a list of nodes, and returns its position and its size."""
+        nonlocal entries
+        number = 16 + len(entries) // 8
+        entries += pack("<II", number, len(nodes))
+        # Signature, number of the list, rank of its only part, nodes, next part (none), end
+        header = pack("<QII", 0xA4567AB1F5F7F4C4, number, 0)
+        return store(header + b"".join(nodes) + nil + pack("<Q", 0x8BC215C38233BA4B))
+
+    def references(properties: Properties, *types: int) -> list[int]:
+        """Returns the numbers that the properties of the given types hold."""
+        values = [value for key, value in properties.items() if key >> 26 & 31 in types]
+        return [number for value in values for number in value]
+
+    def declared(number: int, kind: int, properties: Properties, count: int) -> bytes:
+        """Adds an object, and returns the node that declares it with the count of its users."""
+        objects, others = references(properties, 8, 9), references(properties, 11)
+        # Number of objects, whether it is the only list, objects, then number of spaces and spaces
+        data = pack(f"<{1 + len(objects)}I", len(objects) | (not others) << 31, *objects)
+        if others:
+            data += pack(f"<{1 + len(others)}I", len(others), *others)
+        data += pack(f"<H{len(properties)}I", len(properties), *properties)
+        for key, value in properties.items():
+            # The texts, the lists and so on come after their size
+            data += pack("<I", len(value)) if key >> 26 & 31 in (7, 9, 11) else b""
+            data += value if isinstance(value, bytes) else b""
+        data = align(data, 8)
+        # Whether it references objects and spaces
+        flags = bool(objects) | bool(others) << 1
+        if not section:
+            fields = pack("<IIHB", number, kind & 0x3FF | flags << 16, 0, count)
+            return node(0x2D, store(data) + fields, 1)
+        fields = pack("<IIBB", number, kind, flags, count)
+        # An object that never changes has a digest
+        if kind >> 20 & 1:
+            return node(0xC4, store(data) + fields + hashlib.md5(data).digest(), 1)
+        return node(0xA4, store(data) + fields, 1)
+
+    def revisions(space: int, objects: dict[int, tuple[int, Properties]]) -> bytes:
+        """Adds the only revision of a space, and returns the position and the size of its list."""
+        roots = [*objects][: 1 + section]
+        counts = Counter(roots)
+        for _, properties in objects.values():
+            counts.update(references(properties, 8, 9))
+        # Table of the GUIDs that complete the numbers: start, rank and only GUID, end
+        nodes = [node(0x22) if section else node(0x21, b"\0"), node(0x24, zeros(4) + identity)]
+        nodes.append(node(0x28))
+        nodes += [declared(number, *fields, counts[number]) for number, fields in objects.items()]
+        # Identifier, previous revision (none), role (1), not encrypted
+        if section:
+            start = node(0x1E, named(space) + zeros(20) + pack("<IH", 1, 0))
+            group = listed(node(0xB4, named(space)), *nodes, node(0xB8))
+            # Changes of the counts (none), then their checksum
+            checksum = crc32(b"".join(pack("<I", counts[number]) for number in objects))
+            changes = node(0x84, nil + pack("<III", 0, 0, checksum), 1)
+            nodes = [node(0xB0, group + named(space), 2), changes]
+            nodes += [node(0x5A, named(root) + pack("<I", i)) for i, root in enumerate(roots, 1)]
+        else:
+            # The same fields, with a date that is not used
+            start = node(0x1B, named(space) + zeros(20) + pack("<QIH", 0, 1, 0))
+            nodes += [node(0x59, pack("<II", root, i)) for i, root in enumerate(roots, 1)]
+        return listed(node(0x14, named(space) + zeros(4)), start, *nodes, node(0x1C))
+
+    # List of the spaces, each of which has a list for its revisions, then the root one
+    nodes = []
+    for space, objects in enumerate(spaces, 1):
+        manifest = listed(node(0x0C, named(space)), node(0x10, revisions(space, objects), 2))
+        nodes.append(node(8, manifest + named(space), 2))
+    root = listed(*nodes, node(4, named(1)))
+    # The only transaction: numbers of the lists and of their nodes, then checksum
+    checksum = crc32(entries) if section else crc(entries, 32, 0xAF)
+    log = store(entries + pack("<II", 1, checksum) + nil)
+
+    if section:
+        kind, version = "7b5c52e4-d88c-4da7-aeb1-5378d02996d3", 42
+    else:
+        kind, version = "43ff2fa1-efd9-4c76-9ee2-10ea5722765f", 27
+    # Type, identifier, previous version of the format (none), format
+    header = guid(kind) + identity + zeros(16) + guid("109add3f-911b-49f5-a5d0-1791edc8aed8")
+    # Versions of the programs that wrote and that can read it, then number of transactions among
+    # the null fields of the previous version of the format
+    header += pack("<4I", *[version] * 4) + pack("<8xi4xI12xi12x", -1, 1, -1)
+    # Identifier of the notebook, checksum of the name, digests of the objects (none), transactions
+    header += parent + pack("<I", crc32(wide(f"{name}\0"))) + nil + log
+    # Spaces, unused blocks (none), size of the file, size of the unused blocks
+    header += root + nil + pack("<QQ", 1024 + len(body), 0)
+    # Identifier and number of the last change, identifier of the last change of the content
+    header += drawn("change") + pack("<Q", 1) + drawn("change of the content")
+    return header.ljust(1024, b"\0") + body
+
+
+@fixture(
+    f"document/{SECTION}",
+    opens=python(
+        "from aspose.note import Document, Page, RichText;"
+        "pages = Document(path).GetChildNodes(Page);"
+        "print([[text.Text for text in page.GetChildNodes(RichText)] for page in pages])",
+        "aspose-note-foss",
+        output="[['Hello']]",
+    ),
+)
+def microsoft_onenote() -> bytes:
+    """A section with a page, which holds a paragraph."""
+    # Seconds since 1980, then intervals of 100 nanoseconds since 1601
+    changed = {0x14001D7A: pack("<I", DATE - 315_532_800)}
+    created = {0x18001C65: pack("<Q", (DATE + 11_644_473_600) * 10_000_000)}
+    # Versions of the content that a program needs to read and to change it
+    versions = {0x14001D82: pack("<I", 40), 0x1400348B: pack("<I", 40)}
+    english = 0x409
+    return one_note(
+        SECTION,
+        drawn(NOTEBOOK),
+        {
+            # Section: identifier, series of pages
+            10: (0x60007, {0x1C001C30: drawn("section"), 0x24001C20: [12], **created}),
+            # Metadata of the section: color
+            11: (0x20031, {**versions, 0x14001CBE: pack("<I", 0x808080)}),
+            # Series of pages: identifier, spaces of the pages
+            12: (0x60008, {0x1C001C30: drawn("series"), 0x2C001D63: [2], **created}),
+        },
+        {
+            # Content of the space: page
+            20: (0x60037, {0x24001C1F: [22]}),
+            # Metadata of the page: identifier, title
+            21: (
+                0x20030,
+                {0x1C001C30: drawn("page"), 0x1C001CF3: wide("Fixture\0"), **versions, **created},
+            ),
+            # Page: elements, title, margins (in half-inches), outlines that do not overlap
+            22: (
+                0x6000B,
+                {
+                    **changed,
+                    0x24001C20: [23],
+                    0x1C001D3C: wide("Fixture\0"),
+                    **{0x14001C4C + side: pack("<f", 1) for side in range(4)},
+                    0x88001CDC: b"",
+                },
+            ),
+            # Outline: paragraphs, their level, height and width, number and size of the
+            # indentations, alignment, position
+            23: (
+                0x6000C,
+                {
+                    **changed,
+                    0x24001C20: [24],
+                    0x0C001C03: b"\1",
+                    0x14001C1C: pack("<f", 1),
+                    0x14001C1B: pack("<f", 10),
+                    0x1C001C12: pack("<If", 1, 0),
+                    0x0C001C13: b"\0",
+                    0x14001C14: pack("<f", 1),
+                    0x14001C15: pack("<f", 1),
+                },
+            ),
+            # Paragraph: content, level of its children, first and last authors, creation
+            24: (
+                0x6000D,
+                {
+                    **changed,
+                    0x24001C1F: [25],
+                    0x0C001C03: b"\1",
+                    0x20001D78: [26],
+                    0x20001D79: [26],
+                    0x14001D09: changed[0x14001D7A],
+                },
+            ),
+            # Text: styles of its runs, style of the paragraph, characters, language
+            25: (
+                0x6000E,
+                {
+                    **changed,
+                    0x24001E13: [28],
+                    0x2000342C: [27],
+                    0x1C001C22: wide("Hello\0"),
+                    0x10001CFE: pack("<H", english),
+                },
+            ),
+            # Name of the author, identifier of the style, language of the run
+            26: (0x120001, {0x1C001D75: wide(f"{CREATOR}\0")}),
+            27: (0x12004D, {0x1C00345A: wide("p\0")}),
+            28: (0x12004D, {0x14001C3B: pack("<I", english)}),
+        },
+    )
+
+
+# Reads a notebook with its sections
+NOTES = """
+import { readFileSync } from "fs";
+import { dirname, join } from "path";
+import { parseOneNoteNotebook } from "@notesnook-importer/onenote@1.1.1";
+const read = (name) => readFileSync(join(dirname(path), name));
+for (const { section } of (await parseOneNoteNotebook(readFileSync(path), read)).entries)
+  console.log(section.displayName, section.pageSeries[0].pages[0].titleText);
+"""
+
+
+@fixture(
+    f"document/{NOTEBOOK}",
+    opens=bun(NOTES, "microsoft_onenote_1 Hello\n"),
+)
+def microsoft_onenote_table_of_contents() -> bytes:
+    """The contents of a notebook that has the previous section."""
+    order = pack("<I", 1)
+    return one_note(
+        NOTEBOOK,
+        zeros(16),
+        {
+            # Notebook: sections
+            10: (0x20001, {0x24001CF6: [11]}),
+            # Section: identifier of its file, rank, name of its file
+            11: (
+                0x20001,
+                {0x1C001D94: drawn(SECTION), 0x14001CB9: order, 0x1C001D6B: wide(f"{SECTION}\0")},
+            ),
+        },
     )
 
 

@@ -551,6 +551,79 @@ def openstreetmap_protocolbuffer_binary_format() -> bytes:
     )
 
 
+def arithmetic(*symbols: tuple[int, int]) -> bytes:
+    """Returns symbols compressed by the arithmetic coder of LASzip.
+
+    Each symbol comes with the size of its alphabet, whose symbols are equally likely at first.
+    """
+    first, length, size = 0, (1 << 32) - 1, 4
+    for symbol, count in symbols:
+        # Limits of the symbol in the interval, which is cut into 32,768 parts
+        step, part = (1 << 31) // count, length >> 15
+        start, end = (part * (step * rank >> 16) for rank in (symbol, symbol + 1))
+        first, length = first + start, (length if symbol + 1 == count else end) - start
+        while length < 1 << 24:
+            first, length, size = first << 8, length << 8, size + 1
+    # Any number of the interval, here one that ends with null bytes
+    return ((first >> 24) + 1 << 24).to_bytes(size)
+
+
+def laser(compressed: bool) -> bytes:
+    """Returns a cloud of one point, which LASzip can compress."""
+    place, unit = (LONGITUDE, LATITUDE, 42), 0.5
+
+    def record(owner: str, number: int, data: bytes) -> bytes:
+        # Reserved field, owner, number, size, description
+        return pack("<H16sHH32x", 0, owner.encode(), number, len(data)) + data
+
+    # Coordinates, intensity, rank and number of returns of the pulse, class (none), angle, free
+    # field, source
+    point = pack("<3iH4BH", *(int(value / unit) for value in place), 0, 1 | 1 << 3, 0, 0, 0, 0)
+    # Version of the keys and their number, then kind of the system (geographic) and its code
+    keys = pack("<12H", 1, 1, 0, 2, 1024, 0, 1, 2, 2048, 0, 1, 4326)
+    records = [record("LASF_Projection", 34735, keys)]
+    if compressed:
+        # Method (chunks of points), coder (arithmetic), version, options, points in a chunk,
+        # unused fields, number of items, then type (point), size and version of the only one
+        fields = pack("<HHBBHIIqqH", 2, 0, 3, 5, 0, 0, 50000, -1, -1, 1)
+        records.append(record("laszip encoded", 22204, fields + pack("<3H", 6, len(point), 2)))
+    start = 227 + sum(map(len, records))
+    points = point
+    if compressed:
+        # The first point is not compressed, and there is no other one
+        chunk = point + arithmetic()
+        # Sizes of the chunks: number of bits of the size less one, then this value
+        size = len(chunk) - 1
+        width = size.bit_length()
+        table = arithmetic((width, 33), (size, 1 << width))
+        # Position of the table, chunk, then the table: version, number of chunks, sizes
+        points = pack("<q", start + 8 + len(chunk)) + chunk + pack("<II", 0, 1) + table
+
+    # Signature, source, encoding of the dates, project (none), version
+    header = b"LASF" + pack("<HH16xBB", 0, 0, 1, 2)
+    # System, program, day and year, size of the header, position of the points, number of records
+    header += pack("<32s32sHHHII", b"OTHER", CREATOR.encode(), 1, 2026, 227, start, len(records))
+    # Format of the points, whose last bit marks the compressed ones, their size and their number,
+    # in total then by rank of return
+    header += pack("<BHI5I", compressed << 7, len(point), 1, 1, 0, 0, 0, 0)
+    # Units, offsets, then highest and lowest values of the coordinates
+    header += pack("<12d", *[unit] * 3, *[0] * 3, *(value for value in place for _ in range(2)))
+    return header + b"".join(records) + points
+
+
+# Decompresses the points with LASzip, the library of the author of the format
+for name, compressed in (("laser.las", False), ("laszip.laz", True)):
+    fixture(
+        f"geospatial/{name}",
+        opens=python(
+            "import laspy; cloud = laspy.read(path); header = cloud.header;"
+            "print(header.version, header.parse_crs(), cloud.xyz.tolist())",
+            "laspy[laszip,pyproj]",
+            output=f"1.2 EPSG:4326 [[{LONGITUDE}, {LATITUDE}, 42.0]]",
+        ),
+    )(partial(laser, compressed))
+
+
 @fixture("geospatial/flatgeobuf.fgb", opens=located)
 def flatgeobuf() -> bytes:
     """A point, without spatial index."""

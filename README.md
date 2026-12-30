@@ -118,6 +118,7 @@ Data (BIN).
 - Archived by Robert Jung (ARJ)
 - BinHex (HQX)
 - Cabinet (CAB)
+- Electron Archive (ASAR)
 - LArc (LZS)
 - LHA
 - Multi Layer Archive (MLA)
@@ -163,6 +164,7 @@ Data (BIN).
 - Digital Speech Standard Pro (DS2)
 - Digital Tracker Module (DTM)
 - Digitrakker Module (MDL)
+- Direct Stream Digital Interchange File Format (DSDIFF)
 - Farandole Composer Module (FAR)
 - FastTracker 2 Extended Module (XM)
 - Flash MP4 Audio (F4A)
@@ -182,6 +184,7 @@ Data (BIN).
 - MultiTracker Module (MTM)
 - Musepack (MPC)
 - Musical Instrument Digital Interface (MIDI)
+- NES Sound Format (NSF)
 - OctaMED Module (MED)
 - Ogg FLAC (OGA)
 - Ogg Opus (Opus)
@@ -199,6 +202,7 @@ Data (BIN).
 - SNES-SPC700 Sound File (SPC)
 - Scream Tracker 2 Module (STM)
 - Scream Tracker 3 Module (S3M)
+- Shorten (SHN)
 - Sony DSD Stream File (DSF)
 - Sony Wave64 (W64)
 - SoundFont 2 (SF2)
@@ -218,6 +222,7 @@ Data (BIN).
 - Lempel-Ziv Finite State Entropy (LZFSE)
 - Lempel-Ziv-Markov chain algorithm (LZMA)
 - Long Range ZIP (lrzip)
+- Pack200
 - Snappy
 - UNIX compress
 - XZ
@@ -244,12 +249,15 @@ Data (BIN).
 - SAS Data Set (SAS7BDAT)
 - SAS Transport File (XPT)
 - SPSS Data File (SAV)
+- SPSS Portable File (POR)
 - SQLite 3
 - Stata Data File (DTA)
+- Windows Registry Hive (REGF)
 - dBASE (DBF)
 
 ### Diagram
 
+- ChemDraw Exchange (CDX)
 - Circuit Diagram Document (CDDX)
 - Microsoft Visio 2013 Drawing (VSDX)
 - Microsoft Visio Drawing (VSD)
@@ -260,11 +268,13 @@ Data (BIN).
 
 - Amiga Disk File (ADF)
 - Apple Disk Image (DMG)
+- Expert Witness Compression Format (EWF)
 - ISO 9660 (ISO)
 - Microsoft Virtual Hard Disk (VHD)
 - Microsoft Virtual Hard Disk 2 (VHDX)
 - QEMU Copy On Write (qcow)
 - Squashfs
+- Unsorted Block Images (UBI)
 - Virtual Machine Disk (VMDK)
 - VirtualBox Virtual Disk Image (VDI)
 - Windows Imaging Format (WIM)
@@ -285,6 +295,7 @@ Data (BIN).
 - LaTeX
 - Lotus Word Pro (LWP)
 - Microsoft Compiled HTML Help (CHM)
+- Microsoft OneNote (ONE)
 - Microsoft Publisher Document (PUB)
 - Microsoft Word Document (DOC)
 - Microsoft Works Word Processor (WPS)
@@ -383,6 +394,8 @@ Data (BIN).
 - Geography Markup Language (GML)
 - Keyhole Markup Language (KML)
 - Keyhole Markup Language ZIP (KMZ)
+- LASer (LAS)
+- LASzip (LAZ)
 - MBTiles
 - MapInfo Interchange Format (MIF)
 - MapInfo Table (TAB)
@@ -401,6 +414,7 @@ Data (BIN).
 - Adaptive Scalable Texture Compression (ASTC)
 - Adobe Illustrator Artwork (AI)
 - Adobe Photoshop Document (PSD)
+- Adobe Photoshop Large Document (PSB)
 - Animated Portable Network Graphics (APNG)
 - Apple Icon Image (icns)
 - Basis Universal (Basis)
@@ -426,6 +440,7 @@ Data (BIN).
 - Free Lossless Image Format (FLIF)
 - Fujifilm RAW (RAF)
 - GIMP Brush (GBR)
+- GIMP Pattern (PAT)
 - Graphics Interchange Format (GIF)
 - Hasselblad 3F RAW (3FR)
 - High Efficiency Image Coding (HEIC)
@@ -458,6 +473,8 @@ Data (BIN).
 - Minolta RAW (MRW)
 - Multi-Picture Format (MPO)
 - Multiple-image Network Graphics (MNG)
+- Nearly Raw Raster Data (NRRD)
+- Neuroimaging Informatics Technology Initiative (NIfTI)
 - Nikon Electronic Format (NEF)
 - Olympus RAW Format (ORF)
 - OpenDocument Graphics (ODG)
@@ -586,6 +603,7 @@ Data (BIN).
 - Universal Scene Description Binary (USDC)
 - Universal Scene Description ZIP (USDZ)
 - Virtual Reality Modeling Language (VRML)
+- Visualization Toolkit (VTK)
 - Wavefront Object (OBJ)
 - X File
 - openNURBS (3DM)
@@ -609,6 +627,8 @@ Data (BIN).
 - Extensible Markup Language (XML)
 - Flash CS5 Document (FLA)
 - Flash Document (FLA)
+- GIMP Palette (GPL)
+- Guitar Pro (GP5)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
 - HyperText Markup Language (HTML)
@@ -617,6 +637,7 @@ Data (BIN).
 - JSON Lines (JSONL)
 - Java KeyStore (JKS)
 - JavaScript Object Notation (JSON)
+- LiteRT (TFLite)
 - Lua Script
 - MATLAB MAT-File (MAT)
 - MPEG-4 Part 14 (MP4)
@@ -626,6 +647,7 @@ Data (BIN).
 - MusicXML
 - MusicXML ZIP (MXL)
 - Network Common Data Form (netCDF)
+- NumPy Array (NPY)
 - Ogg Multiplex Profile (OGX)
 - PCAP Capture (pcap)
 - PCAP Now Generic Capture (pcapng)
@@ -656,6 +678,8 @@ Data (BIN).
 - Tool Command Language Script (Tcl)
 - Transport Neutral Encapsulation Format (TNEF)
 - WebAssembly Text (WAT)
+- Windows Event Log (EVT)
+- Windows XML Event Log (EVTX)
 - WordPerfect Macro (WPM)
 - XML Localization Interchange File Format (XLIFF)
 - XML Schema Definition (XSD)

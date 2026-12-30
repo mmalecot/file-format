@@ -40,6 +40,7 @@ from office import open_office, star_drawing, star_office
 from readers import (
     MissingProgram,
     Refused,
+    bun,
     command,
     every,
     ffmpeg,
@@ -62,36 +63,36 @@ def bits(digits: str, reverse: bool = False) -> bytes:
     return bytes(int(f"{byte:08b}"[::-1], 2) for byte in data) if reverse else data
 
 
-def bun(code: str, output: str) -> Reader:
-    """Returns a reader that runs JavaScript, `path` being the fixture, and fetches its packages."""
-    code = f"const path = process.argv.at(-1);\n{code}"
-    return command("bun", "-e", code, "{}", output=output, quiet=True)
-
-
 def pillow(output: str) -> Reader:
     """Returns a reader that decodes an image with Pillow and looks for the value of a pixel."""
     code = "from PIL import Image; print(Image.open(path).getpixel((0, 0)))"
     return python(code, "pillow", output=output)
 
 
-def gimp(name: str) -> Reader:
-    """Returns a reader that loads an image with a plug-in of GIMP, the only one that it starts."""
+def gimp(pixel: str, *names: str) -> Reader:
+    """Returns a reader that loads an image with GIMP and looks for the value of its first pixel.
+
+    `names` are the plug-ins that the format needs. No other one starts, except that of the scripts.
+    """
     plug_ins = Path("/usr/lib/gimp/3.0/plug-ins")
+    names = (*names, "script-fu")
 
     def read(path: Path) -> None:
-        if not Path(plug_ins, name).exists():
+        if not all(Path(plug_ins, name).exists() for name in names):
             raise MissingProgram("GIMP")
         with tempfile.TemporaryDirectory() as directory:
             # This directory replaces the one of the user, with its settings and its caches
             Path(directory, "plug-ins").mkdir()
-            for plug_in in (name, "script-fu"):
-                Path(directory, "plug-ins", plug_in).symlink_to(plug_ins / plug_in)
+            for name in names:
+                Path(directory, "plug-ins", name).symlink_to(plug_ins / name)
             Path(directory, "gimprc").write_text(f'(plug-in-path "{directory}/plug-ins")\n')
             environment = ["env", f"HOME={directory}", f"GIMP3_DIRECTORY={directory}"]
             options = ["-i", "-d", "-f", "--quit", "--batch-interpreter", "plug-in-script-fu-eval"]
-            script = f'(gimp-file-load RUN-NONINTERACTIVE "{path}")'
+            image = f'(car (gimp-file-load RUN-NONINTERACTIVE "{path}"))'
+            layer = f"(vector-ref (car (gimp-image-get-layers {image})) 0)"
+            script = f"(display (car (gimp-drawable-get-pixel {layer} 0 0)))"
             process = run([*environment, "gimp-console", *options, "-b", script], directory)
-        if process.returncode != 0:
+        if process.returncode != 0 or pixel not in process.stdout:
             raise Refused((process.stderr.strip() or process.stdout.strip())[-300:])
 
     return read
@@ -750,14 +751,17 @@ def x_bitmap() -> bytes:
     return size + b"static unsigned char fixture_bits[] = {\n   0x01};\n"
 
 
-@fixture(
-    "image/adobe_photoshop_document.psd",
-    opens=python(
-        "from psd_tools import PSDImage; print(PSDImage.open(path).topil().getpixel((0, 0)))",
+def psd_tools(version: int) -> Reader:
+    """Returns a reader that decodes a Photoshop document and checks its version and its pixel."""
+    return python(
+        "from psd_tools import PSDImage; image = PSDImage.open(path);"
+        "print(image.version, image.topil().getpixel((0, 0)))",
         "psd-tools",
-        output="128",
-    ),
-)
+        output=f"{version} 128\n",
+    )
+
+
+@fixture("image/adobe_photoshop_document.psd", opens=psd_tools(1))
 def adobe_photoshop_document() -> bytes:
     """One gray pixel, without any layer."""
     # Version, reserved field, channels, height, width, depth, mode (gray)
@@ -766,7 +770,16 @@ def adobe_photoshop_document() -> bytes:
     return header + pack(">IIIH", 0, 0, 0, 0) + b"\x80"
 
 
-@fixture("image/paintshop_pro_image.pspimage", opens=gimp("file-psp"))
+@fixture("image/adobe_photoshop_large_document.psb", opens=psd_tools(2))
+def adobe_photoshop_large_document() -> bytes:
+    """One gray pixel, in the version for the images of more than 30,000 pixels on a side."""
+    # Version, reserved field, channels, height, width, depth, mode (gray)
+    header = b"8BPS" + pack(">H6xHIIHH", 2, 1, 1, 1, 8, 1)
+    # Sizes of the palette and resources, then of the layers, on 8 bytes, no compression
+    return header + pack(">IIQH", 0, 0, 0, 0) + b"\x80"
+
+
+@fixture("image/paintshop_pro_image.pspimage", opens=gimp("(128 128 128)", "file-psp"))
 def paintshop_pro_image() -> bytes:
     """A line of four gray pixels, for the version 9 of the program."""
 
@@ -820,6 +833,15 @@ def gimp_brush() -> bytes:
     name = b"Fixture\0"
     # Size of the header, version, width, height, channels, signature, space between the prints
     header = pack(">5I4sI", 28 + len(name), 2, 1, 1, 1, b"GIMP", 10)
+    return header + name + b"\x80"
+
+
+@fixture("image/gimp_pattern.pat", opens=gimp("(128)"))
+def gimp_pattern() -> bytes:
+    """One gray pixel."""
+    name = b"Fixture\0"
+    # Size of the header, version, width, height, channels, signature
+    header = pack(">5I4s", 24 + len(name), 1, 1, 1, 1, b"GPAT")
     return header + name + b"\x80"
 
 
@@ -1186,6 +1208,74 @@ def openexr() -> bytes:
     header += attribute(b"screenWindowWidth", b"float", pack("<f", 1)) + b"\0"
     # Offset of the only line, then its position, size and pixel
     return header + pack("<Q", len(header) + 8) + pack("<iIe", 0, 2, 0.5)
+
+
+# Formats for medicine and science
+
+
+def nibabel(version: int, order: str) -> Reader:
+    """Returns a reader that loads a medical image and checks its header and its only voxel."""
+    return python(
+        # Refuses the slightest error
+        "import nibabel; nibabel.imageglobals.error_level = 1;"
+        "image = nibabel.load(path); header = image.header;"
+        "print(type(image).__name__, header.endianness, header.get_xyzt_units(),"
+        " header['descrip'].item(), image.dataobj[0, 0, 0])",
+        "nibabel",
+        output=f"Nifti{version}Image {order} ('mm', 'unknown') b'Fixture' 128\n",
+    )
+
+
+def nifti1(order: str) -> bytes:
+    """Returns one gray voxel, in the given byte order."""
+    # Size of the header, unused fields, number of dimensions and their sizes
+    header = pack(f"{order}i36x8h", 348, 3, 1, 1, 1, 1, 1, 1, 1)
+    # No statistics, type of the voxels (unsigned), their bits, first slice
+    header += pack(f"{order}14x3h", 2, 8, 0)
+    # Direction of the third axis, sizes of a voxel, offset of the voxels, no scaling
+    header += pack(f"{order}11f", 1, 1, 1, 1, 0, 0, 0, 0, 352, 1, 0)
+    # Unit (millimeter), then the description
+    header = header.ljust(123, b"\0") + b"\2"
+    header = header.ljust(148, b"\0") + b"Fixture"
+    # Signature, no extension
+    return header.ljust(344, b"\0") + b"n+1\0" + zeros(4) + b"\x80"
+
+
+for index, order in enumerate("<>", 1):
+    fixture(
+        f"image/neuroimaging_informatics_technology_initiative_{index}.nii",
+        opens=nibabel(1, order),
+    )(partial(nifti1, order))
+
+
+@fixture("image/neuroimaging_informatics_technology_initiative_3.nii", opens=nibabel(2, "<"))
+def nifti2() -> bytes:
+    """One gray voxel, in the version 2, whose dimensions take 64 bits."""
+    # Size of the header, signature, type of the voxels (unsigned), their bits
+    header = pack("<i8shh", 540, b"n+2\0\r\n\x1a\n", 2, 8)
+    # Number of dimensions and their sizes, no statistics
+    header += pack("<8q24x", 3, 1, 1, 1, 1, 1, 1, 1)
+    # Direction of the third axis, sizes of a voxel, offset of the voxels, no scaling
+    header += pack("<8dqdd", 1, 1, 1, 1, 0, 0, 0, 0, 544, 1, 0)
+    # Description, then the unit (millimeter)
+    header = header.ljust(240, b"\0") + b"Fixture"
+    header = header.ljust(500, b"\0") + pack("<i", 2)
+    # No extension
+    return header.ljust(544, b"\0") + b"\x80"
+
+
+@fixture(
+    "image/nearly_raw_raster_data.nrrd",
+    opens=python(
+        "import SimpleITK; image = SimpleITK.ReadImage(path);"
+        "print(image.GetPixelIDTypeAsString(), image.GetSize(), image[0, 0])",
+        "SimpleITK",
+        output="8-bit unsigned integer (1, 1) 128\n",
+    ),
+)
+def nearly_raw_raster_data() -> bytes:
+    """One gray pixel."""
+    return b"NRRD0004\ntype: uint8\ndimension: 2\nsizes: 1 1\nencoding: raw\n\n\x80"
 
 
 # Textures

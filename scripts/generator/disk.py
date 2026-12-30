@@ -4,12 +4,12 @@ import bz2
 import hmac
 from base64 import b64encode
 from collections.abc import Callable
-from hashlib import pbkdf2_hmac, sha1
+from hashlib import md5, pbkdf2_hmac, sha1
 from pathlib import Path
 from shutil import copy
 from struct import unpack
 from tempfile import TemporaryDirectory
-from zlib import crc32
+from zlib import adler32, crc32
 
 from ciphers import aes_encrypt
 from containers import (
@@ -229,6 +229,113 @@ def virtual_machine_disk_descriptor() -> bytes:
     return disk_descriptor("monolithicFlat", 'FLAT "virtual_machine_disk_2-flat.vmdk" 0')
 
 
+# Only sector of the disks that are kept as evidence
+SECTOR = align(b"Hello\n", 512)
+
+# Reads such a disk with the library of the author of its specification, and checks its digest
+evidence = python(
+    "import hashlib, pyewf; disk = pyewf.handle(); disk.open([path]);"
+    "data = disk.read_buffer(disk.get_media_size());"
+    "assert hashlib.md5(data).hexdigest() == disk.get_hash_value('MD5');"
+    "print(disk.get_header_value('description'), len(data), data[:6])",
+    "libewf-python",
+    output="Fixture 512 b'Hello\\n'",
+)
+
+
+def with_adler32(data: bytes) -> bytes:
+    """Returns data followed by their Adler-32 checksum."""
+    return data + pack("<I", adler32(data))
+
+
+def evidence_values(names: str, **values: str | int) -> str:
+    """Returns the values that describe an evidence, after the names of all those that exist."""
+    rows = names.split(), [str(values.get(name, "")) for name in names.split()]
+    # Number of objects, name of the only one, its two rows, end
+    return "\n".join(["1", "main", *map("\t".join, rows), "", ""])
+
+
+@fixture("disk/expert_witness_compression_format_1.e01", opens=evidence)
+def expert_witness_compression_format() -> bytes:
+    """A disk of one sector that is not compressed, in the layout of FTK Imager.
+
+    The format gives 1,052 bytes to the description of the disk, which comes twice.
+    """
+    # Signature, start of the fields, rank of the file, end of the fields
+    image = b"EVF\t\r\n\xff\0" + pack("<BHH", 1, 1, 0)
+
+    def section(kind: bytes, data: bytes = b"") -> None:
+        """Adds a section, which starts with its name, the position of the next one and its size."""
+        nonlocal image
+        size = 76 + len(data)
+        # The last section is its own next one
+        following = len(image) + (0 if kind == b"done" else size)
+        image += with_adler32(pack("<16sQQ40x", kind, following, size)) + data
+
+    date = "2026 1 1 0 0 0"
+    # Case, number, description, examiner, notes, version, system, dates, password, no compression
+    values = evidence_values("c n a e t av ov m u p r", a="Fixture", m=date, u=date, p=0, r="n")
+    header = zlib_stream(values.encode())
+    # Kind (fixed), number of chunks, sectors in a full one, size and number of the sectors
+    volume = pack("<B3xIIIQ", 1, 1, 64, 512, 1)
+    # Flags (image), no compression, sectors that a read error makes null, identifier
+    volume += pack("<12xB15xB3xI4x16s", 1, 0, 64, IDENTIFIER)
+    volume = with_adler32(volume.ljust(1048, b"\0"))
+    section(b"header", header)
+    section(b"header", header)
+    section(b"volume", volume)
+    section(b"sectors", with_adler32(SECTOR))
+    # Number of chunks, base of their positions, then those positions
+    table = with_adler32(pack("<I4xQ4x", 1, 0))
+    table += with_adler32(pack("<I", image.index(SECTOR)))
+    section(b"table", table)
+    section(b"table2", table)
+    section(b"data", volume)
+    section(b"hash", with_adler32(md5(SECTOR).digest() + zeros(16)))
+    section(b"done")
+    return image
+
+
+@fixture("disk/expert_witness_compression_format_2.ex01", opens=evidence)
+def expert_witness_compression_format_2() -> bytes:
+    """A disk of one sector that is not compressed, in the format of EnCase 7."""
+    # Signature, version, compression (zlib), rank of the file, identifier
+    image = b"EVF2\r\n\x81\0" + pack("<BBHI", 2, 1, 1, 1) + IDENTIFIER
+    previous = 0
+
+    def section(kind: int, data: bytes = b"", padding: int = 0) -> None:
+        """Adds a section, which ends with its kind, the position of the previous end and a hash."""
+        nonlocal image, previous
+        padding += -len(data) % 16
+        data = align(data, 16)
+        image += data
+        position = len(image)
+        # Kind, flags (hash), previous section, sizes of the data, of this end and of the padding
+        end = pack("<IIQQII", kind, 1, previous, len(data), 64, padding) + md5(data).digest()
+        image += with_adler32(end + zeros(12))
+        previous = position
+
+    def values(names: str, **others: str | int) -> bytes:
+        return zlib_stream(f"\ufeff{evidence_values(names, **others)}".encode("utf-16-le"))
+
+    # Number of sectors, kind of the disk (fixed), size of the sectors
+    section(1, values("sn md lb ts hs dc dt pid rs ls bp ph", ts=1, dt="f", bp=512))
+    # Name, dates, number of chunks, sectors in a full one, sectors that a read error makes null
+    case = {"nm": "Fixture", "tt": DATE, "at": DATE, "tb": 1, "sb": 64, "gr": 64}
+    section(2, values("nm cn en ex nt av os tt at tb cp sb gr wb", **case))
+    sector = with_adler32(SECTOR)
+    section(3, sector)
+    # First chunk, number of chunks, then position, size and flags (with a checksum) of each one
+    table = align(with_adler32(pack("<QI4x", 0, 1)), 16)
+    table += with_adler32(pack("<QII", image.index(sector), len(sector), 2))
+    # The 12 null bytes before the position count as padding too
+    section(4, table, 12)
+    section(8, with_adler32(md5(SECTOR).digest()))
+    section(9, with_adler32(sha1(SECTOR).digest()))
+    section(15)
+    return image
+
+
 @fixture(
     "disk/amiga_disk_file.adf",
     opens=command(
@@ -276,6 +383,48 @@ def amiga_disk_file() -> bytes:
     # File system, no sum since nothing starts, position of the directory
     disk = align(b"DOS\0" + pack(">II", 0, root), 512 * root) + b"".join(blocks)
     return disk.ljust(512 * count, b"\0")
+
+
+@fixture(
+    "disk/unsorted_block_images.ubi",
+    opens=python(
+        "from ubireader.ubi import ubi; from ubireader.ubi_io import ubi_file;"
+        "memory = ubi(ubi_file(path, 512)); (name, volume), = memory.images[0].volumes.items();"
+        "block, = volume.get_blocks(memory.blocks).values();"
+        "print(name, *volume.reader(memory), block.data_crc == block.vid_hdr.data_crc)",
+        "ubi_reader",
+        output="hello b'Hello\\n' True",
+    ),
+)
+def unsorted_block_images() -> bytes:
+    """A volume that holds a text, in a flash memory whose blocks are of 512 bytes."""
+    dynamic, static = 1, 2
+
+    def with_crc(data: bytes) -> bytes:
+        """Returns data followed by their CRC-32, without its final inversion."""
+        return data + pack(">I", crc32(data) ^ 0xFFFFFFFF)
+
+    def block(volume: int, rank: int, kind: int, compatibility: int, data: bytes) -> bytes:
+        """Returns a block, which ends with the bytes of an erased memory."""
+        # Version, number of erasures, positions of the second header and of the data, identifier
+        first = with_crc(b"UBI#" + pack(">B3xQIII32x", 1, 0, 64, 128, 1))
+        # Version, kind, not a copy, compatibility, volume, rank in this volume
+        second = b"UBI!" + pack(">BBBBII4x", 1, kind, 0, compatibility, volume, rank)
+        # Only a static volume gives the size and the check of its data, with its number of blocks
+        size, count, check = 0, 0, 0
+        if kind == static:
+            size, count, check = len(data), 1, crc32(data) ^ 0xFFFFFFFF
+        # These three numbers, unused bytes, sequence number
+        second += pack(">IIII4xQ12x", size, count, 0, check, 0)
+        return (first + with_crc(second) + data).ljust(512, b"\xff")
+
+    # Blocks, alignment, unused bytes, kind, complete, name, flags
+    table = with_crc(pack(">IIIBBH128sB23x", 1, 1, 0, static, 0, 5, b"hello", 0))
+    # A block has room for a second volume, which does not exist
+    table += with_crc(zeros(168))
+    # The table has two copies, which are a volume that every program must know
+    tables = [block(0x7FFFEFFF, rank, dynamic, 5, table) for rank in range(2)]
+    return b"".join(tables) + block(0, 0, static, 0, b"Hello\n")
 
 
 def disk_image(kind: int, compressed: Callable[[bytes], bytes]) -> bytes:

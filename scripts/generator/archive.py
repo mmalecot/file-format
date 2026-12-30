@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import json
 import re
 import tempfile
 import uuid
@@ -660,6 +661,32 @@ def ar_thin() -> bytes:
     names = align(NAME + b"/\n", 2, b"\n")
     # The name of the file is the offset of its path in this list
     return b"!<thin>\n" + b"%-48s%-10d`\n" % (b"//", len(names)) + names + ar_header(b"/0")
+
+
+@fixture(
+    "archive/electron_archive.asar",
+    opens=command(
+        *("bun", "-e"),
+        "import {extractFile, statFile} from '@electron/asar'; import {createHash} from 'crypto';"
+        "const file = [process.argv[1], 'hello.txt']; const data = extractFile(...file);"
+        "const {algorithm, hash, blocks} = statFile(...file).integrity;"
+        "const digest = createHash(algorithm).update(data).digest('hex');"
+        "console.log(hash === digest, blocks[0] === digest, `${data}`)",
+        "{}",
+        output="true true Hello",
+    ),
+)
+def electron_archive() -> bytes:
+    """A stored file, with the digest that Electron can check."""
+    digest = hashlib.sha256(TEXT).hexdigest()
+    # The file is hashed by blocks of 4 MB too
+    integrity = {"algorithm": "SHA256", "hash": digest, "blockSize": 4 << 20, "blocks": [digest]}
+    file = {"size": SIZE, "offset": "0", "integrity": integrity}
+    index = json.dumps({"files": {NAME.decode(): file}}, separators=(",", ":")).encode()
+    padded = align(index, 4)
+    # Size of the next number, which is the size of the whole index, then of its content and text
+    header = pack("<IIII", 4, len(padded) + 8, len(padded) + 4, len(index))
+    return header + padded + TEXT
 
 
 @fixture(

@@ -15,7 +15,7 @@ from containers import (
     zeros,
 )
 from office import star_office
-from readers import Refused, command, exported, run
+from readers import Refused, command, exported, python, run
 from registry import fixture
 
 CIRCUIT_DIAGRAM = "http://schemas.circuit-diagram.org/circuitDiagramDocument/2012"
@@ -205,6 +205,44 @@ def microsoft_visio2013_drawing() -> bytes:
             "visio/pages/_rels/pages.xml.rels": relationships({"page1.xml": f"{links}/page"}),
         },
     )
+
+
+@fixture(
+    "diagram/chemdraw_exchange.cdx",
+    # RDKit decodes the file with the library of the publisher of ChemDraw
+    opens=python(
+        "from rdkit import Chem; (molecule,) = Chem.MolsFromCDXMLFile(path);"
+        "print(Chem.MolToSmiles(molecule), molecule.GetConformer().GetPositions().tolist())",
+        "rdkit",
+        output="CO [[1.5, -1.5, 0.0], [3.0, -1.5, 0.0]]",
+    ),
+)
+def chemdraw_exchange() -> bytes:
+    """A molecule of two atoms and one bond."""
+
+    def item(kind: int, number: int, *content: bytes) -> bytes:
+        """Returns an object: type, number, properties then other objects, end."""
+        return pack("<HI", kind, number) + b"".join(content) + zeros(2)
+
+    def value(kind: int, layout: str, *values: int) -> bytes:
+        """Returns a property: type, size, values."""
+        data = pack(f"<{layout}", *values)
+        return pack("<HH", kind, len(data)) + data
+
+    # Length of the bonds: 30 points, whose fractions have 16 bits
+    length = 30 << 16
+    # Vertical then horizontal position. An atom is a carbon by default
+    carbon = item(0x8004, 3, value(0x200, "2i", length, length))
+    # Chemical element, number of hydrogens
+    label = value(0x402, "H", 8) + value(0x42B, "H", 1)
+    oxygen = item(0x8004, 4, value(0x200, "2i", length, 2 * length), label)
+    # Numbers of the atoms at both ends
+    bond = item(0x8005, 5, value(0x604, "I", 3), value(0x605, "I", 4))
+    page = item(0x8001, 1, item(0x8003, 2, carbon, oxygen, bond))
+    # Signature, byte order, reserved field
+    header = b"VjCD0100" + pack("<I10x", 0x01020304)
+    # Document, end of the file
+    return header + item(0x8000, 0, value(0x805, "i", length), page) + zeros(2)
 
 
 def staroffice(path: Path) -> None:

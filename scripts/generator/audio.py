@@ -2,6 +2,7 @@
 
 import hashlib
 import zlib
+from itertools import pairwise
 
 from ciphers import BOX, aes_encrypt, multiply
 from containers import (
@@ -31,13 +32,17 @@ from registry import Reader, fixture
 NAME = b"Fixture"
 
 
-def decoded(count: int, silent: bool = True, strict: bool = True, demuxer: str = "") -> Reader:
-    """Returns a reader that decodes a file, checksums included, into `count` samples.
+def decoded(
+    sound: int | bytes, silent: bool = True, strict: bool = True, demuxer: str = ""
+) -> Reader:
+    """Returns a reader that decodes a file, checksums included, into samples of 16 bits.
 
-    They must be null, unless `silent` is false because the decoder always makes some noise.
-    `strict` refuses the slightest error, and `demuxer` is for the files that are too short to be
-    recognized.
+    `sound` holds these samples, or is their number when they are null. `silent` is false when the
+    decoder always makes some noise, which hides their values. `strict` refuses the slightest error,
+    and `demuxer` is for the files that are too short to be recognized.
     """
+    if isinstance(sound, int):
+        sound = zeros(2 * sound)
     checks = ["-xerror", "-err_detect", "crccheck+explode"] if strict else []
     mute = [] if silent else ["-af", "volume=0"]
     if demuxer:
@@ -46,7 +51,7 @@ def decoded(count: int, silent: bool = True, strict: bool = True, demuxer: str =
         *("ffmpeg", "-nostdin", "-v", "error", *checks),
         # The bar hides the extension, which FFmpeg would trust in spite of a wrong signature
         *("-i", "concat:{}|", *mute, "-f", "md5", "-"),
-        output=hashlib.md5(zeros(2 * count)).hexdigest(),
+        output=hashlib.md5(sound).hexdigest(),
         quiet=strict,
     )
 
@@ -222,6 +227,22 @@ def sony_dsd_stream_file() -> bytes:
     chunks += b"data" + pack("<Q", 12 + block) + b"\x69".ljust(block, b"\0")
     # Sizes of the chunk and of the file, no metadata
     return b"DSD " + pack("<QQQ", 28, 28 + len(chunks), 0) + chunks
+
+
+@fixture("audio/direct_stream_digital_interchange_file_format.dff", opens=decoded(1, silent=False))
+def direct_stream_digital_interchange_file_format() -> bytes:
+    """Eight silent samples of one bit."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return kind + pack(">Q", len(data)) + align(data, 2)
+
+    # Samples per second, then the number of channels and the identifier of the only one (center)
+    properties = chunk(b"FS  ", pack(">I", 2_822_400)) + chunk(b"CHNL", pack(">H4s", 1, b"C   "))
+    # Codec (none), size of its name
+    properties += chunk(b"CMPR", b"DSD \x0enot compressed")
+    # Version of the format (1.5)
+    chunks = chunk(b"FVER", pack(">I", 0x1050000)) + chunk(b"PROP", b"SND " + properties)
+    return chunk(b"FRM8", b"DSD " + chunks + chunk(b"DSD ", b"\x69"))
 
 
 # Compressed frames
@@ -601,6 +622,37 @@ def true_audio() -> bytes:
 def true_audio_with_tag() -> bytes:
     """One silent sample after an ID3v2 tag."""
     return tagged(true_audio())
+
+
+# Period of a triangle wave at 1 kHz, which has 8 samples at 8 kHz
+TRIANGLE = 0, 1, 2, 1, 0, -1, -2, -1
+
+
+@fixture("audio/shorten.shn", opens=decoded(pack("<8h", *TRIANGLE), demuxer="shn"))
+def shorten() -> bytes:
+    """A period of a triangle wave, in the version 2 of the format."""
+
+    def code(value: int, size: int) -> tuple[int, int]:
+        """Returns a Rice code: the high bits as a number of zeros, a one, the `size` low bits."""
+        return 1 << size | value & (1 << size) - 1, (value >> size) + 1 + size
+
+    def number(value: int) -> list[tuple[int, int]]:
+        """Returns a number after its size in bits."""
+        return [code(value.bit_length(), 2), code(value, value.bit_length())]
+
+    # Type (signed, little-endian), channels, samples by block, no prediction, mean or byte to skip
+    fields = [field for value in (5, 1, len(TRIANGLE), 0, 0, 0) for field in number(value)]
+    # Start of the WAV file, up to the samples, kept as it is (9): size, bytes
+    data = riff_chunk(b"data", pack("<8h", *TRIANGLE))
+    start = riff(b"WAVE", wave_format(size=2), data)[:44]
+    fields += [code(9, 2), code(len(start), 5), *(code(byte, 8) for byte in start)]
+    # Block of differences with the previous sample (1), size of their low bits, then each one with
+    # its sign in the lowest bit
+    fields += [code(1, 2), code(0, 3)]
+    changes = [value - previous for previous, value in pairwise((0, *TRIANGLE))]
+    fields += [code(2 * change if change >= 0 else -2 * change - 1, 1) for change in changes]
+    # End (4), then the padding of the last word of 4 bytes
+    return b"ajkg\2" + align(bits(*fields, code(4, 2)), 4)
 
 
 @fixture("audio/quite_ok_audio.qoa", opens=decoded(1))
@@ -1152,15 +1204,15 @@ def musical_instrument_digital_interface() -> bytes:
     return header + riff_chunk(b"MTrk", track, ">")
 
 
-@fixture(
-    "audio/snes_spc700_sound_file.spc",
-    # Plays the program, which must not be silent
-    opens=command(
-        *("gst-launch-1.0", "-m", "filesrc", "location={}", "!", "typefind", "!", "gmedec"),
-        *("!", "cutter", "!", "fakesink"),
-        output="above=(boolean)true",
-    ),
+# Plays the program of a console, which must not be silent.
+emulated = command(
+    *("gst-launch-1.0", "-m", "filesrc", "location={}", "!", "typefind", "!", "gmedec"),
+    *("!", "cutter", "!", "fakesink"),
+    output="above=(boolean)true",
 )
+
+
+@fixture("audio/snes_spc700_sound_file.spc", opens=emulated)
 def snes_spc700_sound_file() -> bytes:
     """A program that plays a square wave, with the whole memory of the processor (64 KiB)."""
     code, table, sound = 0x200, 0x300, 0x304
@@ -1186,6 +1238,27 @@ def snes_spc700_sound_file() -> bytes:
     # Title, game, dumper, comment and date, then the seconds to play and no fade
     header += NAME.ljust(32 + 32 + 16 + 32 + 11, b"\0") + b"1\0\0" + b"0"
     return header.ljust(256, b"\0") + memory + registers + zeros(64 + 64)
+
+
+@fixture("audio/nes_sound_format.nsf", opens=emulated)
+def nes_sound_format() -> bytes:
+    """A program that plays a square wave."""
+
+    def store(value: int, register: int) -> bytes:
+        """Returns the instructions that write a value in a register."""
+        return pack("<BBBH", 0xA9, value, 0x8D, register)
+
+    # First voice, shape and full volume, pitch (440 Hz) and start of the note, then the return
+    code = store(1, 0x4015) + store(0xBF, 0x4000) + store(253, 0x4002) + store(0, 0x4003) + b"\x60"
+    start = 0x8000
+    # Version, songs, first one, addresses of the code, of what starts the song and of what each
+    # frame calls, which is only the return
+    header = b"NESM\x1a" + pack("<BBBHHH", 1, 1, 1, start, start, start + len(code) - 1)
+    # Title, unknown author and copyright
+    header += b"".join(text.ljust(32, b"\0") for text in (NAME, b"<?>", b"<?>"))
+    # Microseconds by frame for NTSC, no bank, the same for PAL, NTSC only, no other sound chip
+    header += pack("<H8xHBB4x", 16_666, 20_000, 0, 0)
+    return header + code
 
 
 def module(channels: int, identifier: bytes) -> bytes:

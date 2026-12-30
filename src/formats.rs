@@ -246,6 +246,15 @@ formats! {
         signatures: [b"8BPS"],
     ),
 
+    AdobePhotoshopLargeDocument: (
+        name: "Adobe Photoshop Large Document",
+        short_name: "PSB",
+        media_type: "image/vnd.adobe.photoshop",
+        extension: "psb",
+        kind: Image,
+        signatures: [b"8BPS\0\x02"],
+    ),
+
     AdvancedAudioCoding: (
         name: "Advanced Audio Coding",
         short_name: "AAC",
@@ -1115,6 +1124,15 @@ formats! {
         signatures: [{ 0: b"RIFF", 8: b"CDDAfmt " }],
     ),
 
+    ChemdrawExchange: (
+        name: "ChemDraw Exchange",
+        short_name: "CDX",
+        media_type: "chemical/x-cdx",
+        extension: "cdx",
+        kind: Diagram,
+        signatures: [b"VjCD0100"],
+    ),
+
     Cinema4d: (
         name: "Cinema 4D",
         short_name: "C4D",
@@ -1485,6 +1503,15 @@ formats! {
         ],
     ),
 
+    DirectStreamDigitalInterchangeFileFormat: (
+        name: "Direct Stream Digital Interchange File Format",
+        short_name: "DSDIFF",
+        media_type: "audio/x-dff",
+        extension: "dff",
+        kind: Audio,
+        signatures: [{ 0: b"FRM8", 12: b"DSD " }],
+    ),
+
     Djvu: (
         name: "DjVu",
         media_type: "image/vnd.djvu",
@@ -1577,6 +1604,15 @@ formats! {
         signatures: [{ 0: b"FORM", 8: b"8SVX" }],
     ),
 
+    ElectronArchive: (
+        name: "Electron Archive",
+        short_name: "ASAR",
+        media_type: "application/x-asar",
+        extension: "asar",
+        kind: Archive,
+        signatures: [{ 0: b"\x04\x00\x00\x00", 16: b"{\"files\":" }],
+    ),
+
     ElectronicPublication: (
         name: "Electronic Publication",
         short_name: "EPUB",
@@ -1641,6 +1677,20 @@ formats! {
         extension: "elf",
         kind: Executable,
         signatures: [b"\x7FELF"],
+    ),
+
+    ExpertWitnessCompressionFormat: (
+        name: "Expert Witness Compression Format",
+        short_name: "EWF",
+        media_type: "application/x-ewf",
+        extension: "e01",
+        kind: Disk,
+        signatures: [
+            b"EVF\t\r\n\xFF\0",
+            b"EVF2\r\n\x81\0",
+            b"LEF2\r\n\x81\0",
+            b"LVF\t\r\n\xFF\0",
+        ],
     ),
 
     Extensible3d: (
@@ -2053,6 +2103,27 @@ formats! {
         ],
     ),
 
+    GimpPalette: (
+        name: "GIMP Palette",
+        short_name: "GPL",
+        media_type: "application/x-gimp-palette",
+        extension: "gpl",
+        kind: Other,
+        signatures: [
+            b"GIMP Palette\n",
+            b"GIMP Palette\r\n",
+        ],
+    ),
+
+    GimpPattern: (
+        name: "GIMP Pattern",
+        short_name: "PAT",
+        media_type: "image/x-gimp-pat",
+        extension: "pat",
+        kind: Image,
+        signatures: [{ 4: b"\x00\x00\x00\x01", 20: b"GPAT" }],
+    ),
+
     GlTransmissionFormat: (
         name: "GL Transmission Format",
         short_name: "glTF",
@@ -2147,6 +2218,19 @@ formats! {
         signatures: [
             { 0: b"GRIB", 7: b"\x01" },
             { 0: b"GRIB", 7: b"\x02" },
+        ],
+    ),
+
+    GuitarPro: (
+        name: "Guitar Pro",
+        short_name: "GP5",
+        media_type: "application/x-guitar-pro",
+        extension: "gp5",
+        kind: Other,
+        signatures: [
+            b"\x16FICHIER GUITARE PRO v",
+            b"\x18FICHIER GUITAR PRO ",
+            b"\x19FICHIER GUITARE PRO v",
         ],
     ),
 
@@ -2720,6 +2804,36 @@ formats! {
         ],
     ),
 
+    Laser: (
+        name: "LASer",
+        short_name: "LAS",
+        media_type: "application/vnd.las",
+        extension: "las",
+        kind: Geospatial,
+        signatures: [{ 0: b"LASF", 24: b"\x01" }],
+    ),
+
+    Laszip: (
+        name: "LASzip",
+        short_name: "LAZ",
+        media_type: "application/vnd.laszip",
+        extension: "laz",
+        kind: Geospatial,
+        signatures: [
+            { 0: b"LASF", 24: b"\x01", 104: b"\x80" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x81" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x82" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x83" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x84" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x85" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x86" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x87" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x88" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x89" },
+            { 0: b"LASF", 24: b"\x01", 104: b"\x8A" },
+        ],
+    ),
+
     Latex: (
         name: "LaTeX",
         media_type: "text/x-tex",
@@ -2816,6 +2930,15 @@ formats! {
             { 0: b"Liquid Module:", 64: b"\x1A" },
             b"NO\0\0",
         ],
+    ),
+
+    Litert: (
+        name: "LiteRT",
+        short_name: "TFLite",
+        media_type: "application/x-tflite",
+        extension: "tflite",
+        kind: Other,
+        signatures: [{ 4: b"TFL3" }],
     ),
 
     LlvmBitcode: (
@@ -3217,6 +3340,18 @@ formats! {
             { 0: b"\x09\x00\x04\x00", 6: b"\x10\x00" },
             { 0: b"\x09\x02\x06\x00", 6: b"\x10\x00" },
             { 0: b"\x09\x04\x06\x00", 6: b"\x10\x00" },
+        ],
+    ),
+
+    MicrosoftOnenote: (
+        name: "Microsoft OneNote",
+        short_name: "ONE",
+        media_type: "application/onenote",
+        extension: "one",
+        kind: Document,
+        signatures: [
+            b"\xA1\x2F\xFF\x43\xD9\xEF\x76\x4C\x9E\xE2\x10\xEA\x57\x22\x76\x5F",
+            b"\xE4\x52\x5C\x7B\x8C\xD8\xA7\x4D\xAE\xB1\x53\x78\xD0\x29\x96\xD3",
         ],
     ),
 
@@ -3770,6 +3905,15 @@ formats! {
         ],
     ),
 
+    NearlyRawRasterData: (
+        name: "Nearly Raw Raster Data",
+        short_name: "NRRD",
+        media_type: "image/x.nrrd",
+        extension: "nrrd",
+        kind: Image,
+        signatures: [b"NRRD00"],
+    ),
+
     NeogeoPocketColorRom: (
         name: "NEOGEO Pocket Color ROM",
         short_name: "NGPC",
@@ -3794,6 +3938,15 @@ formats! {
         ],
     ),
 
+    NesSoundFormat: (
+        name: "NES Sound Format",
+        short_name: "NSF",
+        media_type: "audio/x-nsf",
+        extension: "nsf",
+        kind: Audio,
+        signatures: [b"NESM\x1A"],
+    ),
+
     NetworkCommonDataForm: (
         name: "Network Common Data Form",
         short_name: "netCDF",
@@ -3804,6 +3957,22 @@ formats! {
             b"CDF\x01",
             b"CDF\x02",
             b"CDF\x05",
+        ],
+    ),
+
+    NeuroimagingInformaticsTechnologyInitiative: (
+        name: "Neuroimaging Informatics Technology Initiative",
+        short_name: "NIfTI",
+        media_type: "image/x.nifti",
+        extension: "nii",
+        kind: Image,
+        signatures: [
+            { 0: b"\x00\x00\x01\x5C", 344: b"n+1\0" },
+            { 0: b"\x00\x00\x01\x5C", 344: b"ni1\0" },
+            { 0: b"\x5C\x01\x00\x00", 344: b"n+1\0" },
+            { 0: b"\x5C\x01\x00\x00", 344: b"ni1\0" },
+            { 4: b"n+2\0\r\n\x1A\n" },
+            { 4: b"ni2\0\r\n\x1A\n" },
         ],
     ),
 
@@ -3940,6 +4109,15 @@ formats! {
             b"NSVf",
             b"NSVs",
         ],
+    ),
+
+    NumpyArray: (
+        name: "NumPy Array",
+        short_name: "NPY",
+        media_type: "application/x-numpy-data",
+        extension: "npy",
+        kind: Other,
+        signatures: [b"\x93NUMPY"],
     ),
 
     Nuppelvideo: (
@@ -4403,6 +4581,14 @@ formats! {
         extension: "odex",
         kind: Executable,
         signatures: [b"dey\n"],
+    ),
+
+    Pack200: (
+        name: "Pack200",
+        media_type: "application/x-java-pack200",
+        extension: "pack",
+        kind: Compressed,
+        signatures: [b"\xCA\xFE\xD0\x0D"],
     ),
 
     PaintshopProImage: (
@@ -5339,6 +5525,19 @@ formats! {
         ],
     ),
 
+    Shorten: (
+        name: "Shorten",
+        short_name: "SHN",
+        media_type: "application/x-shorten",
+        extension: "shn",
+        kind: Audio,
+        signatures: [
+            b"ajkg\x01",
+            b"ajkg\x02",
+            b"ajkg\x03",
+        ],
+    ),
+
     ShoutcastPlaylist: (
         name: "SHOUTcast Playlist",
         short_name: "PLS",
@@ -5578,6 +5777,15 @@ formats! {
             b"$FL2",
             b"$FL3",
         ],
+    ),
+
+    SpssPortableFile: (
+        name: "SPSS Portable File",
+        short_name: "POR",
+        media_type: "application/x-spss-por",
+        extension: "por",
+        kind: Database,
+        signatures: [{ 40: b"ASCII SPSS PORT FILE" }],
     ),
 
     Sqlite3: (
@@ -6112,6 +6320,15 @@ formats! {
         ],
     ),
 
+    UnsortedBlockImages: (
+        name: "Unsorted Block Images",
+        short_name: "UBI",
+        media_type: "application/x-ubi-image",
+        extension: "ubi",
+        kind: Disk,
+        signatures: [b"UBI#\x01"],
+    ),
+
     Vcalendar: (
         name: "vCalendar",
         short_name: "VCS",
@@ -6177,6 +6394,15 @@ formats! {
         extension: "vdi",
         kind: Disk,
         signatures: [{ 64: b"\x7F\x10\xDA\xBE" }],
+    ),
+
+    VisualizationToolkit: (
+        name: "Visualization Toolkit",
+        short_name: "VTK",
+        media_type: "model/x-vtk",
+        extension: "vtk",
+        kind: Model,
+        signatures: [b"# vtk DataFile Version "],
     ),
 
     WaveformAudio: (
@@ -6339,6 +6565,15 @@ formats! {
         signatures: [{ 0: b"\x00\x00\x02\x00", 4: Not(b"\x00"), 5: b"\x00" }],
     ),
 
+    WindowsEventLog: (
+        name: "Windows Event Log",
+        short_name: "EVT",
+        media_type: "application/x-ms-evt",
+        extension: "evt",
+        kind: Other,
+        signatures: [b"\x30\0\0\0LfLe"],
+    ),
+
     WindowsIcon: (
         name: "Windows Icon",
         short_name: "ICO",
@@ -6415,6 +6650,15 @@ formats! {
         signatures: [b"\xB7\xD8\x00\x20\x37\x49\xDA\x11\xA6\x4E\x00\x07\xE9\x5E\xAD\x8D"],
     ),
 
+    WindowsRegistryHive: (
+        name: "Windows Registry Hive",
+        short_name: "REGF",
+        media_type: "application/x-windows-registry-hive",
+        extension: "hiv",
+        kind: Database,
+        signatures: [{ 0: b"regf", 20: b"\x01\x00\x00\x00" }],
+    ),
+
     WindowsShortcut: (
         name: "Windows Shortcut",
         short_name: "LNK",
@@ -6424,6 +6668,15 @@ formats! {
         signatures: [
             b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46",
         ],
+    ),
+
+    WindowsXmlEventLog: (
+        name: "Windows XML Event Log",
+        short_name: "EVTX",
+        media_type: "application/x-ms-evtx",
+        extension: "evtx",
+        kind: Other,
+        signatures: [b"ElfFile\0"],
     ),
 
     WordperfectDocument: (

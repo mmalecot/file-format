@@ -266,6 +266,25 @@ def polygon_file_format_binary() -> bytes:
     return polygon("binary_little_endian").encode() + FLOATS + pack("<B3i", 3, 0, 1, 2)
 
 
+@fixture(
+    "model/visualization_toolkit.vtk",
+    opens=python(
+        "from vtkmodules.vtkIOLegacy import vtkPolyDataReader; reader = vtkPolyDataReader();"
+        " reader.SetFileName(path); reader.Update(); triangle = reader.GetOutput().GetCell(0);"
+        " points = [triangle.GetPoints().GetPoint(index) for index in range(3)];"
+        " print(reader.GetHeader(), triangle.GetClassName(), points)",
+        "vtk",
+        output="Fixture vtkTriangle [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)]",
+    ),
+)
+def visualization_toolkit() -> bytes:
+    """A triangle."""
+    points = "".join(f"{x} {y} {z}\n" for x, y, z in TRIANGLE)
+    # Version, title, encoding, points, number of polygons and of their values, then the polygon
+    header = "# vtk DataFile Version 3.0\nFixture\nASCII\nDATASET POLYDATA\n"
+    return f"{header}POINTS 3 float\n{points}POLYGONS 1 4\n3 0 1 2\n".encode()
+
+
 # Tags of a drawing of AutoCAD R12 that holds the triangle, whose last corner is there twice
 DXF_TAGS = [
     *((0, "SECTION"), (2, "HEADER"), (9, "$ACADVER"), (1, "AC1009"), (0, "ENDSEC")),

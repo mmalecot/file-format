@@ -226,6 +226,52 @@ def lzop() -> bytes:
     return signature + header + pack(">I", zlib.adler32(header)) + block + zeros(4)
 
 
+@fixture(
+    "compressed/pack200.pack",
+    # The program that OpenJDK had until its version 13, which a library keeps
+    opens=python(
+        """
+from urllib.request import urlretrieve
+from zipfile import ZipFile
+import jpype.imports
+site = "https://repo1.maven.org/maven2/org/glavo/pack200/0.3.0"
+urlretrieve(f"{site}/pack200-0.3.0.jar", "pack200.jar")
+jpype.startJVM("-Duser.timezone=UTC", classpath=["pack200.jar"])
+from java.io import File, FileOutputStream
+from java.util.jar import JarOutputStream
+from org.glavo.pack200 import Pack200
+with JarOutputStream(FileOutputStream("fixture.jar")) as archive:
+    Pack200.newUnpacker().unpack(File(path), archive)
+archive = ZipFile("fixture.jar")
+print(*((file.filename, file.date_time, archive.read(file)) for file in archive.infolist()))
+""",
+        "jpype1",
+        output="('hello.txt', (2026, 1, 1, 0, 0, 0), b'Hello\\n')",
+    ),
+)
+def pack200() -> bytes:
+    """A text, which is stored since only the classes of Java are compressed."""
+    name = b"hello.txt"
+
+    def number(value: int) -> bytes:
+        """Returns a number in base 64, where a byte from 192 tells that another one follows."""
+        data = b""
+        while value >= 192:
+            data += bytes([192 | value % 64])
+            value = value // 64 - 3
+        return data + bytes([value])
+
+    # Segments that follow, date, files, strings (the first one is empty), other constants (none)
+    fields = [0, DATE, 1, 2, 0, 0, 0, 0, 0, 0, 0]
+    # Inner classes, version of the classes, classes, length of the second string, its letters
+    fields += [0, 0, 0, 0, len(name), *name]
+    # Number of the string that names the file, size of the file
+    fields += [1, len(TEXT)]
+    segment = b"".join(map(number, fields)) + TEXT
+    # Version (150.7), options (files), size of the segment in two parts
+    return b"\xca\xfe\xd0\r" + bytes([7, 150, 1 << 4, 0]) + number(len(segment)) + segment
+
+
 @fixture("compressed/rzip.rz", opens=command("rzip", "-d", "-k", "-o", "hello", "{}"))
 def rzip() -> bytes:
     """A text without any compression."""

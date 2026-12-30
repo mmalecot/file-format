@@ -321,6 +321,7 @@
 - 4X Movie (4XM)
 - AC3D
 - Adobe Font Metrics (AFM)
+- Adobe Photoshop Large Document (PSB)
 - Advanced Module Format (AMF)
 - Ami Pro (SAM)
 - Apache ORC (ORC)
@@ -349,6 +350,7 @@
 - Blizzard Picture (BLP)
 - BSB Nautical Chart (KAP)
 - Caligari trueSpace (COB)
+- ChemDraw Exchange (CDX)
 - Common Data Format (CDF)
 - Computer Graphics Metafile (CGM)
 - Core Audio Format (CAF)
@@ -364,10 +366,13 @@
 - Digital Tracker Module (DTM)
 - Digital Video (DV)
 - Digitrakker Module (MDL)
+- Direct Stream Digital Interchange File Format (DSDIFF)
 - DTS Coherent Acoustics (DTS)
 - DTS-HD
 - DuckDB
 - E57
+- Electron Archive (ASAR)
+- Expert Witness Compression Format (EWF)
 - Extensible Image Serialization Format (XISF)
 - Farandole Composer Module (FAR)
 - FlashPix (FPX)
@@ -378,10 +383,13 @@
 - GeoJSON
 - GeoPackage (GPKG)
 - GIMP Brush (GBR)
+- GIMP Palette (GPL)
+- GIMP Pattern (PAT)
 - GL Transmission Format (glTF)
 - Glyph Bitmap Distribution Format (BDF)
 - Gnumeric
 - GRIB
+- Guitar Pro (GP5)
 - Half-Life Model (MDL)
 - Hangul Word Processor (HWP)
 - Hasselblad 3F RAW (3FR)
@@ -404,9 +412,12 @@
 - Kodak Digital Camera (KDC)
 - Kodak Digital Camera Raw (DCR)
 - Kodak Photo CD (PCD)
+- LASer (LAS)
+- LASzip (LAZ)
 - Leaf Mosaic (MOS)
 - LightWave Object (LWO)
 - Liquid Tracker Module (LIQ)
+- LiteRT (TFLite)
 - Lotus 1-2-3 Worksheet (WK1)
 - Lotus Word Pro (LWP)
 - LRC
@@ -418,6 +429,7 @@
 - MBTiles
 - MD5 Mesh
 - Microsoft Excel Binary Workbook (XLSB)
+- Microsoft OneNote (ONE)
 - Microsoft Paint (MSP)
 - MicroStation Design (DGN)
 - MilkShape 3D (MS3D)
@@ -427,9 +439,13 @@
 - Multi-Picture Format (MPO)
 - MultiTracker Module (MTM)
 - National Imagery Transmission Format (NITF)
+- Nearly Raw Raster Data (NRRD)
+- NES Sound Format (NSF)
 - Network Common Data Form (netCDF)
+- Neuroimaging Informatics Technology Initiative (NIfTI)
 - Nintendo Relocatable Object (NRO)
 - Nullsoft Video (NSV)
+- NumPy Array (NPY)
 - NuppelVideo (NUV)
 - NUT
 - Object File Format (OFF)
@@ -443,6 +459,7 @@
 - OpenMG Audio (OMA)
 - OpenStreetMap Protocolbuffer Binary Format (PBF)
 - OpenStreetMap XML (OSM)
+- Pack200
 - PaintShop Pro Image (PSP)
 - Pentax Electronic File (PEF)
 - Phantom Cine (Cine)
@@ -476,11 +493,13 @@
 - Scalable Vector Graphics GZIP (SVGZ)
 - Scenarist Closed Caption (SCC)
 - Scream Tracker 2 Module (STM)
+- Shorten (SHN)
 - Sigma RAW (X3F)
 - Smacker Video (SMK)
 - SNES-SPC700 Sound File (SPC)
 - Sony Wave64 (W64)
 - SPSS Data File (SAV)
+- SPSS Portable File (POR)
 - StarView Metafile (SVM)
 - Stata Data File (DTA)
 - StereoLithography Binary (STL)
@@ -494,9 +513,14 @@
 - Truevision TGA (TGA)
 - TwinVQ (VQF)
 - Ultra Tracker Module (ULT)
+- Unsorted Block Images (UBI)
 - Vector Quantized Animation (VQA)
+- Visualization Toolkit (VTK)
 - Wavefront Object (OBJ)
 - Web ARChive (WARC)
+- Windows Event Log (EVT)
+- Windows Registry Hive (REGF)
+- Windows XML Event Log (EVTX)
 - X BitMap (XBM)
 - X File
 - XML Schema Definition (XSD)

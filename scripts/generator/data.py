@@ -10,6 +10,7 @@ from collections.abc import Callable
 from functools import partial
 from itertools import accumulate
 
+from archive import WINDOWS_DATE
 from containers import (
     CREATOR,
     DATE,
@@ -834,6 +835,63 @@ def matlab_mat_file_7_3() -> bytes:
     return header + hdf5_file(partial(hdf5_group, {"number": number}), base=len(header))
 
 
+@fixture(
+    "other/numpy_array.npy",
+    opens=python(
+        "import numpy; print(repr(numpy.load(path)))", "numpy", output="array([42], dtype=int32)"
+    ),
+)
+def numpy_array() -> bytes:
+    """An array of one number."""
+    # Type (32-bit integers, little-endian), order of the values, dimensions, then spaces, so that
+    # the values start at a multiple of 64 bytes
+    header = b"{'descr': '<i4', 'fortran_order': False, 'shape': (1,), }".ljust(117) + b"\n"
+    # Signature, version, size of the header
+    return b"\x93NUMPY" + pack("<BBH", 1, 0, len(header)) + header + pack("<i", 42)
+
+
+@fixture(
+    "other/litert.tflite",
+    opens=python(
+        "import numpy; from ai_edge_litert.interpreter import Interpreter;"
+        "model = Interpreter(path); model.allocate_tensors();"
+        "(number,), (double,) = model.get_input_details(), model.get_output_details();"
+        "model.set_tensor(number['index'], numpy.int32([21])); model.invoke();"
+        "print(number['name'], double['name'], model.get_tensor(double['index']))",
+        "ai-edge-litert",
+        output="number double [42]",
+    ),
+)
+def litert() -> bytes:
+    """A model that adds a number to itself."""
+
+    def numbers(*values: int) -> list[bytes]:
+        return [flat(pack(f"<{len(values) + 1}I", len(values), *values))]
+
+    def tables(*items: bytes) -> list[bytes]:
+        places = zeros(4 * len(items))
+        references = {4 * rank: item for rank, item in enumerate(items, 1)}
+        return [flat(pack("<I", len(items)) + places, references)]
+
+    def tensor(name: bytes) -> bytes:
+        """Returns the description of an array of one number, which the model does not hold."""
+        # Dimensions, type (32-bit integers), no value, name
+        text = flat(pack("<I", len(name)) + name + b"\0")
+        return flat_table(numbers(1), b"\2", None, [text])
+
+    # Operator (the first one), terms, sum, type of the options (addition), options
+    addition = flat_table(None, numbers(0, 0), numbers(1), b"\x0b", [flat_table()])
+    tensors = tables(tensor(b"number"), tensor(b"double"))
+    # Arrays, those that the model takes and gives, operations
+    graph = flat_table(tensors, numbers(0), numbers(1), tables(addition))
+    # An operator is an addition by default, and the first content of the arrays must be empty
+    operators = contents = tables(flat_table())
+    # Version, operators, graphs, no description, contents
+    model = flat_table(pack("<I", 3), operators, tables(graph), None, contents)
+    # Position of the model, signature, padding
+    return pack("<I4s4x", 12, b"TFL3") + model
+
+
 # Translations
 
 
@@ -1270,6 +1328,153 @@ for index, order in enumerate("<>", 1):
     for number, magic in enumerate((0xA1B2C3D4, 0xA1B23C4D)):
         path = f"other/pcap_capture_{index + 2 * number}.pcap"
         fixture(path, opens=received)(partial(capture, order, magic))
+
+
+# Logs
+
+
+def logged(name: str) -> Reader:
+    """Returns a reader that finds the only event of a log with a library of the libyal project."""
+    module = f"py{name}"
+    code = (
+        f"import {module}; file = {module}.file(); file.open(path); (event,) = file.records;"
+        "print(file.is_corrupted(), event.source_name, event.event_identifier,"
+        "event.computer_name, event.written_time, *event.strings)"
+    )
+    output = "False Fixture 1 localhost 2026-01-01 00:00:00 Hello"
+    return python(code, f"lib{name}-python", output=output)
+
+
+@fixture("other/windows_event_log.evt", opens=logged("evt"))
+def windows_event_log() -> bytes:
+    """An event with a text, for Windows XP and earlier."""
+
+    def record(*content: bytes) -> bytes:
+        """Returns a record, whose size comes both first and last."""
+        data = align(b"".join(content), 4)
+        size = pack("<I", len(data) + 8)
+        return size + data + size
+
+    signature = b"LfLe"
+    # Source and computer, then the text of the event
+    names, text = "Fixture\0localhost\0".encode("utf-16-le"), "Hello\0".encode("utf-16-le")
+    place = 56 + len(names)
+    # Number, dates of creation and of writing, identifier, type (information), number of texts,
+    # category, reserved
+    numbers = pack("<4I4HI", 1, DATE, DATE, 1, 4, 1, 0, 0, 0)
+    # Position of the texts, then size and position of the user and of the data (none)
+    numbers += pack("<5I", place, 0, place, 0, place + len(text))
+    event = record(signature, numbers, names, text)
+    # Positions of the first event and of the end, numbers of the next event and of the first one
+    places = pack("<4I", 48, 48 + len(event), 2, 1)
+    # Version, places, largest size of the file, no flag, events that newer ones can replace
+    header = record(signature, pack("<II", 1, 1), places, pack("<III", 1 << 16, 0, 0))
+    # The end has a signature of its own
+    end = record(pack("<4I", *(0x11111111 * number for number in range(1, 5))), places)
+    return header + event + end
+
+
+@fixture("other/windows_xml_event_log.evtx", opens=logged("evtx"))
+def windows_xml_event_log() -> bytes:
+    """The same event, for Windows Vista and later, in the only chunk of 64 KB."""
+    names, templates = [0] * 64, [0] * 32
+
+    def link(table: list[int], key: bytes, place: int) -> tuple[int, int]:
+        """Adds a place to a table, by hash of its key.
+
+        Returns the place that it replaces there, which it must then refer to, and the hash.
+        """
+        value = 0
+        for (unit,) in struct.iter_unpack("<H", key):
+            value = value * 65599 + unit & 0xFFFFFFFF
+        rank = value % len(table)
+        replaced, table[rank] = table[rank], place
+        return replaced, value & 0xFFFF
+
+    def name(value: str, at: int) -> bytes:
+        """Returns the position of a name, then the name itself, since none is used twice."""
+        key = value.encode("utf-16-le")
+        # Position, the one that it replaces in the table, hash, length, name
+        return pack("<IIHH", at + 4, *link(names, key, at + 4), len(value)) + key + zeros(2)
+
+    def text(value: str) -> bytes:
+        # Token, type (text), length
+        return pack("<BBH", 5, 1, len(value)) + value.encode("utf-16-le")
+
+    def variable(rank: int, kind: int) -> bytes:
+        """Returns a reference to a value that the event gives to its template."""
+        return pack("<BHB", 13, rank, kind)
+
+    def element(
+        tag: str, *children: bytes | Callable[[int], bytes], **attribute: bytes
+    ) -> Callable[[int], bytes]:
+        """Returns an element with at most one attribute, as a function of its position."""
+
+        def make(at: int) -> bytes:
+            start = at + 7
+            content = name(tag, start)
+            for key, value in attribute.items():
+                # Size, token, name, value
+                data = b"\6" + name(key, start + len(content) + 5) + value
+                content += pack("<I", len(data)) + data
+            # Each tag ends with a token, and so does the element unless it is empty
+            content += b"\2" if children else b"\3"
+            for child in children:
+                content += child if isinstance(child, bytes) else child(start + len(content))
+            content += b"\4" if children else b""
+            # Token, no dependency on a value, size
+            return pack("<BHI", 0x41 if attribute else 1, 0xFFFF, len(content)) + content
+
+        return make
+
+    event = element(
+        "Event",
+        element(
+            "System",
+            element("Provider", Name=text("Fixture")),
+            element("EventID", variable(0, 6)),
+            element("TimeCreated", SystemTime=variable(1, 17)),
+            element("Computer", text("localhost")),
+        ),
+        element("EventData", element("Data", variable(2, 1))),
+        xmlns=text("http://schemas.microsoft.com/win/2004/08/events/event"),
+    )
+    # Types (16-bit integer, date, text) and contents of the values
+    values = [(6, pack("<H", 1)), (17, pack("<Q", WINDOWS_DATE)), (1, "Hello".encode("utf-16-le"))]
+
+    # Token, version and flags of a document
+    start = b"\x0f\1\1\0"
+    # The template follows the headers of the chunk, of the record and of the document, then the
+    # reference to it
+    place = 512 + 24 + len(start) + 10
+    template = start + event(place + 24 + len(start)) + b"\0"
+    # Any identifier suits, as long as it is unique
+    identifier = hashlib.md5(b"template").digest()
+    link(templates, identifier, place)
+    # Token, constant, beginning of the identifier, position
+    document = start + pack("<BB4sI", 12, 1, identifier, place)
+    # No other template in the table, identifier, size
+    document += pack("<I16sI", 0, identifier, len(template)) + template
+    # Number of values, their sizes and types, their contents, end
+    document += pack("<I", len(values))
+    document += b"".join(pack("<HBx", len(content), kind) for kind, content in values)
+    document += b"".join(content for _, content in values) + b"\0"
+
+    size = len(align(document + zeros(28), 8))
+    # Signature, size, number, date
+    record = b"**\0\0" + pack("<IQQ", size, 1, WINDOWS_DATE) + document
+    record = record.ljust(size - 4, b"\0") + pack("<I", size)
+    # First and last events by number, then by identifier, size of the header, last event, end
+    chunk = b"ElfChnk\0" + pack("<4Q3I", 1, 1, 1, 1, 128, 512, 512 + size)
+    chunk += pack("<I64x", zlib.crc32(record))
+    tables = pack("<96I", *names, *templates)
+    # Flag that every chunk has, checksum
+    chunk += pack("<II", 1, zlib.crc32(chunk + tables)) + tables + record
+    # First and last chunks, next event, size of the header, version, size of its block, chunks
+    header = b"ElfFile\0" + pack("<3QI3HI74x", 0, 0, 2, 128, 1, 3, 4096, 1)
+    # No flag, checksum
+    header += pack("<II", 0, zlib.crc32(header))
+    return header.ljust(4096, b"\0") + chunk.ljust(1 << 16, b"\0")
 
 
 # Secrets

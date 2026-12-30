@@ -4,13 +4,24 @@ import base64
 import hashlib
 import hmac
 import math
+import string
 import sys
 from collections.abc import Iterable
 from itertools import accumulate, zip_longest
 from struct import iter_unpack
 
+from archive import WINDOWS_DATE
 from ciphers import aes_encrypt
-from containers import DATE, compound_file, open_document, pack, zeros, zlib_stream
+from containers import (
+    CREATOR,
+    DATE,
+    align,
+    compound_file,
+    open_document,
+    pack,
+    zeros,
+    zlib_stream,
+)
 from office import record, works
 from readers import command, every, libreoffice, python
 from registry import Reader, fixture
@@ -66,10 +77,10 @@ def dbase_table(row: str, value: str) -> Reader:
     return every(python(code, "dbfread", output=row), libreoffice(value, "csv"))
 
 
-def statistics(kind: str) -> Reader:
+def statistics(kind: str, value: str = "Hello") -> Reader:
     """Returns a reader that looks for the only value of a table with a function of ReadStat."""
     code = f"import pyreadstat; print(pyreadstat.read_{kind}(path)[0].to_csv())"
-    return python(code, "pyreadstat", "pandas", output="\n0,Hello")
+    return python(code, "pyreadstat", "pandas", output=f"\n0,{value}")
 
 
 def dbase(version: int, page: int, field: bytes, value: bytes, link: bytes = b"") -> bytes:
@@ -227,6 +238,85 @@ def sqlite3() -> bytes:
     return leaf(schema, header) + leaf(bytes([2, 23]) + b"Hello")
 
 
+@fixture(
+    "database/windows_registry_hive.hiv",
+    # The first library checks the blocks of the file, the second one also reads the rights
+    opens=every(
+        python(
+            "import pyregf; file = pyregf.file(); file.open(path); key = file.get_root_key();"
+            "(value,) = key.values;"
+            "print(file.is_corrupted(), key.name, value.name, value.get_data_as_string())",
+            "libregf-python",
+            output="False Fixture Text Hello",
+        ),
+        python(
+            "from regipy.registry import RegistryHive; key = RegistryHive(path).root;"
+            "(value,) = key.iter_values(); rights = key.get_security_key_info();"
+            "print(value.value, rights['owner'], [right['sid'] for right in rights['dacl']])",
+            "regipy",
+            output="Hello S-1-5-32-544 ['S-1-5-32-544']",
+        ),
+    ),
+)
+def windows_registry_hive() -> bytes:
+    """A key with a text."""
+
+    def cell(content: bytes) -> bytes:
+        """Returns a cell in use, whose size is negative."""
+        data = align(zeros(4) + content, 8)
+        return pack("<i", -len(data)) + data[4:]
+
+    title, name, text = b"Fixture", b"Text", "Hello\0".encode("utf-16-le")
+    # Administrators: version, count of the numbers, authority, numbers
+    group = pack(">BBHI", 1, 2, 0, 5) + pack("<II", 32, 544)
+    # Type (allowed), inherited by the keys below, size, every right
+    right = pack("<BBHI", 0, 2, 8 + len(group), 0xF003F) + group
+    # Version, size, count
+    rights = pack("<HHI", 2, 8 + len(right), 1) + right
+    # Version, flags (rights, positions rather than addresses), then the positions of the owner, of
+    # its group, of the audited accesses (none) and of the rights
+    descriptor = pack("<HHIIII", 1, 0x8004, 20, 36, 0, 52) + group * 2 + rights
+
+    # The positions, which the first turn finds, do not change the sizes
+    places = [0] * 5
+    for _ in range(2):
+        first, security, values, value, data = places
+        # Flags (first key, permanent, name in ASCII), date, accesses, no parent
+        key = b"nk" + pack("<HQIi", 0x2C, WINDOWS_DATE, 0, -1)
+        # Numbers of keys below, on the disk and in memory, then their lists (none)
+        key += pack("<IIii", 0, 0, -1, -1)
+        # Number of values, their list, rights, no class
+        key += pack("<IIIi", 1, values, security, -1)
+        # Longest name and class of a key below, name in UTF-16 and content of a value, unused
+        key += pack("<5I", 0, 0, 2 * len(name), len(text), 0)
+        # Sizes of the name and of the class
+        key += pack("<HH", len(title), 0) + title
+        contents = [
+            key,
+            # Next and previous rights (the same ones), number of keys that have them, size
+            b"sk" + pack("<HIIII", 0, security, security, 1, len(descriptor)) + descriptor,
+            pack("<I", value),
+            # Size of the name, size, position and type (text) of the content, name in ASCII
+            b"vk" + pack("<HIIIHH", len(name), len(text), data, 1, 1, 0) + name,
+            text,
+        ]
+        cells = [cell(content) for content in contents]
+        places = list(accumulate(map(len, cells), initial=32))[:-1]
+    # Position, size, date
+    block = b"hbin" + pack("<II8xQ4x", 0, 4096, WINDOWS_DATE) + b"".join(cells)
+    # The size of a free cell is positive
+    block = (block + pack("<I", 4096 - len(block))).ljust(4096, b"\0")
+
+    # Changes begun and done, date, version, kind (main file), format, first key, size of the
+    # blocks, size of the sectors divided by 512, then name of the file
+    header = b"regf" + pack("<IIQ7I", 1, 1, WINDOWS_DATE, 1, 5, 0, 1, first, len(block), 1)
+    header = (header + "fixture.hiv".encode("utf-16-le")).ljust(508, b"\0")
+    checksum = 0
+    for (number,) in iter_unpack("<I", header):
+        checksum ^= number
+    return (header + pack("<I", checksum)).ljust(4096, b"\0") + block
+
+
 @fixture("database/sas_data_set.sas7bdat", opens=statistics("sas7bdat"))
 def sas_data_set() -> bytes:
     """A row with a text, in the 32-bit format of SAS 9."""
@@ -366,6 +456,31 @@ def spss_compressed_data_file() -> bytes:
     # Positions of the block without and with compression, sizes without and with it
     trailer += pack("<qqii", start, start + 24, len(data), len(block))
     return description + header + block + trailer
+
+
+@fixture("database/spss_portable_file.por", opens=statistics("por", "42.0"))
+def spss_portable_file() -> bytes:
+    """A row with a number, as a text in lines of 80 characters."""
+    digits = string.digits + string.ascii_uppercase
+
+    def field(value: str) -> str:
+        """Returns a text after its length, which is in base 30 as every number."""
+        return f"{digits[len(value)]}/{value}"
+
+    # Characters that the file can use, by position, a zero replacing the ones that it cannot
+    table = "0" * 64 + digits + string.ascii_lowercase
+    table += " .<(+0&[]!$*);^-/|,%_>?`:#@'=\"".ljust(36, "0")
+    table += "~".ljust(22, "0") + "{}\\".ljust(72, "0")
+    # Signature, version, date, time, program
+    text = f"SPSSPORTA{field('20260101')}{field('000000')}1{field(CREATOR)}"
+    # Number of variables, of digits, then variable: size (none for a number), name, formats (F8.0)
+    text += f"41/5B/70/{field('NUMBER')}{'5/8/0/' * 2}"
+    # Values (42), end
+    text += "F1C/Z"
+    # The title is in EBCDIC, in ASCII, then in three obsolete sets that ASCII can replace
+    title = "ASCII SPSS PORT FILE".ljust(40)
+    data = align(title.encode("cp037") + (title * 4 + table + text).encode(), 80, b"Z")
+    return b"".join(data[at : at + 80] + b"\r\n" for at in range(0, len(data), 80))
 
 
 @fixture("database/stata_data_file_1.dta", opens=statistics("dta"))

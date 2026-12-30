@@ -88,6 +88,12 @@ def python(code: str, *packages: str, output: str = "") -> Reader:
     )
 
 
+def bun(code: str, output: str) -> Reader:
+    """Returns a reader that runs JavaScript, `path` being the fixture, and fetches its packages."""
+    code = f"const path = process.argv.at(-1);\n{code}"
+    return command("bun", "-e", code, "{}", output=output, quiet=True)
+
+
 def emulator(core: str, address: int = 0) -> Reader:
     """Returns a reader that runs a program and looks for the 42 that it writes at an address.
 
