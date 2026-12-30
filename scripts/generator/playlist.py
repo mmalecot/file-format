@@ -59,14 +59,14 @@ MEDIA_PRESENTATION = (
 )
 
 
-@fixture("playlist/mpeg_dash_mpd_1.mpd", opens=presented)
-def mpeg_dash_mpd() -> bytes:
+@fixture("playlist/mpeg_dash_media_presentation_description_1.mpd", opens=presented)
+def mpeg_dash_media_presentation_description() -> bytes:
     """A video of one second."""
     return MEDIA_PRESENTATION.encode()
 
 
-@fixture("playlist/mpeg_dash_mpd_2.mpd", opens=presented)
-def mpeg_dash_mpd_with_declaration() -> bytes:
+@fixture("playlist/mpeg_dash_media_presentation_description_2.mpd", opens=presented)
+def mpeg_dash_media_presentation_description_with_declaration() -> bytes:
     """A video of one second, after an XML declaration."""
     return (XML + MEDIA_PRESENTATION).encode()
 

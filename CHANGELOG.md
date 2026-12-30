@@ -15,25 +15,42 @@
 - Change `FileFormat::from_extension` argument type to also accept the extension of a `Path`
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
+- Change the short name of `OpenXmlPaperSpecification` from "OXPS" to "OpenXPS"
 - Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
-- Drop the short name of `Xcf`, which is now its name
+- Drop the short names of `Ar`, `SevenZ` and `Xcf`, which are now their names
 - Enable `reader` feature by default (use `default-features = false` to only check the signatures)
 - Rename `AdaptableScalableTextureCompression` to `AdaptiveScalableTextureCompression`
+- Rename `AdditiveManufacturingFormat` to `AdditiveManufacturingFileFormat`
+- Rename `AgeEncryption` to `Age`
 - Rename `AndroidResourceStorageContainer` to `AndroidResourceTable`
 - Rename `ApacheArrowColumnar` to `ApacheArrowIpcFile`
+- Rename `DrawingExchangeFormatAscii` to `DrawingInterchangeFormatAscii`
+- Rename `DrawingExchangeFormatBinary` to `DrawingInterchangeFormatBinary`
+- Rename `ExecutableAndLinkableFormat` to `ExecutableAndLinkingFormat`
 - Rename `ExperimentalComputingFacility` to `Xcf`
+- Rename `ExtensibleStylesheetLanguageTransformations` to `XslTransformations`
 - Rename `FigletFont` to `Figfont`
+- Rename `FlashCs5Project` to `FlashCs5Document`
+- Rename `FlashProject` to `FlashDocument`
+- Rename `Jpeg2000Part3` to `MotionJpeg2000`
+- Rename `JpegExtendedRange` to `JpegXr`
 - Rename `MicrosoftSoftwareInstaller` to `WindowsInstallerPackage`
+- Rename `MpegDashMpd` to `MpegDashMediaPresentationDescription`
+- Rename `NikonElectronicFile` to `NikonElectronicFormat`
+- Rename `NintendoSwitchExecutable` to `NintendoSharedObject`
 - Rename `NintendoSwitchPackage` to `NintendoSubmissionPackage`
 - Rename `OfficeOpenXmlDrawing` to `MicrosoftVisio2013Drawing`
 - Rename `OggMultiplexedMedia` to `OggMultiplexProfile`
 - Rename `OpendocumentTextMaster` to `OpendocumentGlobalText`
 - Rename `OpendocumentTextMasterTemplate` to `OpendocumentGlobalTextTemplate`
+- Rename `Openxps` to `OpenXmlPaperSpecification`
 - Rename `PcapDump` to `PcapCapture`
 - Rename `PcapNextGenerationDump` to `PcapNowGenericCapture`
 - Rename `PolygonAscii` to `PolygonFileFormatAscii`
 - Rename `PolygonBinary` to `PolygonFileFormatBinary`
+- Rename `PortablePixmap` to `PortablePixelMap`
 - Rename `RedHatPackageManager` to `RpmPackageManager`
+- Rename `SevenZip` to `SevenZ`
 - Rename `SunXmlCalc` to `OpenofficeOrgXmlSpreadsheet`
 - Rename `SunXmlCalcTemplate` to `OpenofficeOrgXmlSpreadsheetTemplate`
 - Rename `SunXmlDraw` to `OpenofficeOrgXmlDrawing`
@@ -47,6 +64,8 @@
 - Rename `ThreeDimensionalStudioMax` to `ThreeDsMax`
 - Rename `TiledMapXml` to `TileMapXml`
 - Rename `TiledTilesetXml` to `TileSetXml`
+- Rename `UnixArchiver` to `Ar`
+- Rename `Xap` to `SilverlightApplicationPackage`
 
 ## Docs
 
@@ -56,10 +75,10 @@
 
 - Improve 3D Studio (3DS) detection for files without version
 - Improve 3rd Generation Partnership Project 2 (3G2) detection for KDDI phones
-- Improve Additive Manufacturing Format (AMF) detection for compressed files when using `reader-zip`
-  feature
+- Improve Additive Manufacturing File Format (AMF) detection for compressed files when using
+  `reader-zip` feature
 - Improve Advanced Audio Coding (AAC) detection when it has checksums
-- Improve age encryption detection for armored files
+- Improve age detection for armored files
 - Improve Amiga Disk File (ADF) detection for disks with long file names
 - Improve Animated Portable Network Graphics (APNG) detection when it gives its resolution
 - Improve AppImage detection for type 1 files
@@ -81,9 +100,9 @@
 - Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
 - Improve detection of ZIP-based formats for truncated archives when using `reader-zip` feature
-- Improve Drawing Exchange Format ASCII (DXF) detection for drawings that start with comments when
-  using `reader-txt` feature
-- Improve Drawing Exchange Format ASCII (DXF) detection for other programs than AutoCAD
+- Improve Drawing Interchange Format ASCII (DXF) detection for drawings that start with comments
+  when using `reader-txt` feature
+- Improve Drawing Interchange Format ASCII (DXF) detection for other programs than AutoCAD
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
@@ -117,7 +136,7 @@
 - Improve MPEG-2 Transport Stream (TS) detection for packets of 204 bytes
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases
-- Improve Nikon Electronic File (NEF) and Sony Alpha Raw (ARW) detection for other cameras when
+- Improve Nikon Electronic Format (NEF) and Sony Alpha Raw (ARW) detection for other cameras when
   using `reader-tiff` feature
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
 - Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
@@ -159,7 +178,7 @@
 ## Fixes
 
 - Fix `FileFormat::from_reader` when the reader is not at its start, and keep its position
-- Fix Adobe Integrated Runtime (AIR) and Flash CS5 Project (FLA) detected as ZIP when using
+- Fix Adobe Integrated Runtime (AIR) and Flash CS5 Document (FLA) detected as ZIP when using
   `reader-zip` feature
 - Fix Atari 7800 ROM (A78) signature for the later versions of its header
 - Fix binary files that start with lines of text detected as Plain Text (TXT) when using
@@ -176,13 +195,13 @@
 - Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
 - Fix Lotus 1-2-3 and Quattro Pro spreadsheets and TGA images detected as Windows Cursor (CUR)
-- Fix media types of 3MF, age encryption, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus,
-  PCX, SF2, SHP, STL, SWF and USDA to use the ones that the IANA registers
+- Fix media types of 3MF, age, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus, PCX, SF2,
+  SHP, STL, SWF and USDA to use the ones that the IANA registers
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix MPEG-4 Part 14 Video (MP4) files larger than 4 GB detected as MPEG-4 Part 14 (MP4) when using
   `reader-mp4` feature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
-- Fix Nikon Electronic File (NEF) signature, which missed most cameras
+- Fix Nikon Electronic Format (NEF) signature, which missed most cameras
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus Raw Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
@@ -242,8 +261,8 @@
 - Binary CTR Stream (BCSTM)
 - Binary Revolution Stream (BRSTM)
 - BinHex (HQX)
+- Bink 2 (BK2)
 - Bink Video (BIK)
-- Bink Video 2 (BK2)
 - Biovision Hierarchy (BVH)
 - Blitz3D (B3D)
 - Blizzard Picture (BLP)
@@ -284,13 +303,14 @@
 - GRIB
 - Half-Life Model (MDL)
 - Hangul Word Processor (HWP)
-- Hasselblad Raw (3FR)
+- Hasselblad 3F RAW (3FR)
 - Hermes Bytecode (HBC)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
 - Imago Orpheus Module (IMF)
 - Immersive Audio Model and Formats (IAMF)
 - InDesign Interchange (INX)
+- Intelligent Image Quality (IIQ)
 - Interleaved Bitmap (ILBM)
 - IVF
 - JavaScript Object Notation (JSON)
@@ -345,7 +365,6 @@
 - PaintShop Pro Image (PSP)
 - Pentax Electronic File (PEF)
 - Phantom Cine
-- Phase One Raw (IIQ)
 - PlayStation VAG (VAG)
 - PMTiles
 - Poly Tracker Module (PTM)

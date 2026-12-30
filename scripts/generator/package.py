@@ -805,7 +805,7 @@ def silverlight_library() -> bytes:
 
 
 @fixture(
-    "package/xap.xap",
+    "package/silverlight_application_package.xap",
     opens=python(
         "import dnfile, zipfile; from xml.etree import ElementTree;"
         "archive = zipfile.ZipFile(path); manifest = archive.read('AppManifest.xaml');"
@@ -818,7 +818,7 @@ def silverlight_library() -> bytes:
         output="True",
     ),
 )
-def xap() -> bytes:
+def silverlight_application_package() -> bytes:
     """An empty application for Silverlight 5."""
     manifest = (
         '<Deployment xmlns="http://schemas.microsoft.com/client/2007/deployment"'

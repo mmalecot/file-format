@@ -130,8 +130,8 @@ formats! {
     extension = "astc"
     kind = Image
 
-    format = AdditiveManufacturingFormat
-    name = "Additive Manufacturing Format"
+    format = AdditiveManufacturingFileFormat
+    name = "Additive Manufacturing File Format"
     short_name = "AMF"
     media_type = "application/x-amf"
     extension = "amf"
@@ -200,8 +200,8 @@ formats! {
     extension = "asf"
     kind = Other
 
-    format = AgeEncryption
-    name = "age encryption"
+    format = Age
+    name = "age"
     media_type = "application/vnd.age"
     extension = "age"
     kind = Other
@@ -390,6 +390,12 @@ formats! {
     media_type = "application/x-appleworks"
     extension = "cwk"
     kind = Document
+
+    format = Ar
+    name = "ar"
+    media_type = "application/x-archive"
+    extension = "a"
+    kind = Archive
 
     format = ArbitraryBinaryData
     name = "Arbitrary Binary Data"
@@ -620,18 +626,18 @@ formats! {
     extension = "hqx"
     kind = Archive
 
+    format = Bink2
+    name = "Bink 2"
+    short_name = "BK2"
+    media_type = "video/vnd.radgamettools.bink"
+    extension = "bk2"
+    kind = Video
+
     format = BinkVideo
     name = "Bink Video"
     short_name = "BIK"
     media_type = "video/vnd.radgamettools.bink"
     extension = "bik"
-    kind = Video
-
-    format = BinkVideo2
-    name = "Bink Video 2"
-    short_name = "BK2"
-    media_type = "video/vnd.radgamettools.bink"
-    extension = "bk2"
     kind = Video
 
     format = BiovisionHierarchy
@@ -1015,15 +1021,15 @@ formats! {
     extension = "drawio"
     kind = Diagram
 
-    format = DrawingExchangeFormatAscii
-    name = "Drawing Exchange Format ASCII"
+    format = DrawingInterchangeFormatAscii
+    name = "Drawing Interchange Format ASCII"
     short_name = "DXF"
     media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
 
-    format = DrawingExchangeFormatBinary
-    name = "Drawing Exchange Format Binary"
+    format = DrawingInterchangeFormatBinary
+    name = "Drawing Interchange Format Binary"
     short_name = "DXF"
     media_type = "image/vnd.dxf"
     extension = "dxf"
@@ -1109,8 +1115,8 @@ formats! {
     extension = "ear"
     kind = Package
 
-    format = ExecutableAndLinkableFormat
-    name = "Executable and Linkable Format"
+    format = ExecutableAndLinkingFormat
+    name = "Executable and Linking Format"
     short_name = "ELF"
     media_type = "application/x-executable"
     extension = "elf"
@@ -1149,13 +1155,6 @@ formats! {
     short_name = "XML"
     media_type = "text/xml"
     extension = "xml"
-    kind = Other
-
-    format = ExtensibleStylesheetLanguageTransformations
-    name = "Extensible Stylesheet Language Transformations"
-    short_name = "XSLT"
-    media_type = "application/xslt+xml"
-    extension = "xsl"
     kind = Other
 
     format = FarandoleComposerModule
@@ -1214,8 +1213,15 @@ formats! {
     extension = "fbx"
     kind = Model
 
-    format = FlashCs5Project
-    name = "Flash CS5 Project"
+    format = FlashCs5Document
+    name = "Flash CS5 Document"
+    short_name = "FLA"
+    media_type = "application/vnd.adobe.fla"
+    extension = "fla"
+    kind = Other
+
+    format = FlashDocument
+    name = "Flash Document"
     short_name = "FLA"
     media_type = "application/vnd.adobe.fla"
     extension = "fla"
@@ -1248,13 +1254,6 @@ formats! {
     media_type = "video/mp4"
     extension = "f4v"
     kind = Video
-
-    format = FlashProject
-    name = "Flash Project"
-    short_name = "FLA"
-    media_type = "application/vnd.adobe.fla"
-    extension = "fla"
-    kind = Other
 
     format = FlashVideo
     name = "Flash Video"
@@ -1497,8 +1496,8 @@ formats! {
     extension = "hwp"
     kind = Document
 
-    format = HasselbladRaw
-    name = "Hasselblad Raw"
+    format = Hasselblad3fRaw
+    name = "Hasselblad 3F RAW"
     short_name = "3FR"
     media_type = "image/x-hasselblad-3fr"
     extension = "3fr"
@@ -1623,6 +1622,13 @@ formats! {
     extension = "iges"
     kind = Model
 
+    format = IntelligentImageQuality
+    name = "Intelligent Image Quality"
+    short_name = "IIQ"
+    media_type = "image/x-phaseone-iiq"
+    extension = "iiq"
+    kind = Image
+
     format = InterQuakeExport
     name = "Inter-Quake Export"
     short_name = "IQE"
@@ -1719,25 +1725,11 @@ formats! {
     extension = "jpx"
     kind = Image
 
-    format = Jpeg2000Part3
-    name = "JPEG 2000 Part 3"
-    short_name = "MJ2"
-    media_type = "video/mj2"
-    extension = "mj2"
-    kind = Video
-
     format = Jpeg2000Part6
     name = "JPEG 2000 Part 6"
     short_name = "JPM"
     media_type = "image/jpm"
     extension = "jpm"
-    kind = Image
-
-    format = JpegExtendedRange
-    name = "JPEG Extended Range"
-    short_name = "JXR"
-    media_type = "image/jxr"
-    extension = "jxr"
     kind = Image
 
     format = JpegLs
@@ -1759,6 +1751,13 @@ formats! {
     short_name = "JXL"
     media_type = "image/jxl"
     extension = "jxl"
+    kind = Image
+
+    format = JpegXr
+    name = "JPEG XR"
+    short_name = "JXR"
+    media_type = "image/jxr"
+    extension = "jxr"
     kind = Image
 
     format = JpegXs
@@ -2358,6 +2357,13 @@ formats! {
     extension = "ape"
     kind = Audio
 
+    format = MotionJpeg2000
+    name = "Motion JPEG 2000"
+    short_name = "MJ2"
+    media_type = "video/mj2"
+    extension = "mj2"
+    kind = Video
+
     format = MozillaArchive
     name = "Mozilla Archive"
     short_name = "MAR"
@@ -2428,8 +2434,8 @@ formats! {
     extension = "mp4"
     kind = Video
 
-    format = MpegDashMpd
-    name = "MPEG-DASH MPD"
+    format = MpegDashMediaPresentationDescription
+    name = "MPEG-DASH Media Presentation Description"
     short_name = "MPD"
     media_type = "application/dash+xml"
     extension = "mpd"
@@ -2545,8 +2551,8 @@ formats! {
     extension = "exe"
     kind = Executable
 
-    format = NikonElectronicFile
-    name = "Nikon Electronic File"
+    format = NikonElectronicFormat
+    name = "Nikon Electronic Format"
     short_name = "NEF"
     media_type = "image/x-nikon-nef"
     extension = "nef"
@@ -2580,19 +2586,19 @@ formats! {
     extension = "nro"
     kind = Executable
 
+    format = NintendoSharedObject
+    name = "Nintendo Shared Object"
+    short_name = "NSO"
+    media_type = "application/x-nintendo-switch-executable"
+    extension = "nso"
+    kind = Executable
+
     format = NintendoSubmissionPackage
     name = "Nintendo Submission Package"
     short_name = "NSP"
     media_type = "application/x-nintendo-switch-package"
     extension = "nsp"
     kind = Package
-
-    format = NintendoSwitchExecutable
-    name = "Nintendo Switch Executable"
-    short_name = "NSO"
-    media_type = "application/x-nintendo-switch-executable"
-    extension = "nso"
-    kind = Executable
 
     format = NintendoSwitchRom
     name = "Nintendo Switch ROM"
@@ -2724,6 +2730,13 @@ formats! {
     short_name = "HWPX"
     media_type = "application/hwp+zip"
     extension = "hwpx"
+    kind = Document
+
+    format = OpenXmlPaperSpecification
+    name = "Open XML Paper Specification"
+    short_name = "OpenXPS"
+    media_type = "application/oxps"
+    extension = "oxps"
     kind = Document
 
     format = OpendocumentDatabase
@@ -2964,13 +2977,6 @@ formats! {
     extension = "otf"
     kind = Font
 
-    format = Openxps
-    name = "OpenXPS"
-    short_name = "OXPS"
-    media_type = "application/oxps"
-    extension = "oxps"
-    kind = Document
-
     format = OptimizedDalvikExecutable
     name = "Optimized Dalvik Executable"
     short_name = "DEY"
@@ -3094,13 +3100,6 @@ formats! {
     media_type = "video/x-cine"
     extension = "cine"
     kind = Video
-
-    format = PhaseOneRaw
-    name = "Phase One Raw"
-    short_name = "IIQ"
-    media_type = "image/x-phaseone-iiq"
-    extension = "iiq"
-    kind = Image
 
     format = PictureExchange
     name = "Picture Exchange"
@@ -3227,8 +3226,8 @@ formats! {
     extension = "png"
     kind = Image
 
-    format = PortablePixmap
-    name = "Portable PixMap"
+    format = PortablePixelMap
+    name = "Portable Pixel Map"
     short_name = "PPM"
     media_type = "image/x-portable-pixmap"
     extension = "ppm"
@@ -3540,9 +3539,8 @@ formats! {
     extension = "sbx"
     kind = Archive
 
-    format = SevenZip
-    name = "7-Zip"
-    short_name = "7Z"
+    format = SevenZ
+    name = "7z"
     media_type = "application/x-7z-compressed"
     extension = "7z"
     kind = Archive
@@ -3587,6 +3585,13 @@ formats! {
     media_type = "video/x-sgi-movie"
     extension = "movie"
     kind = Video
+
+    format = SilverlightApplicationPackage
+    name = "Silverlight Application Package"
+    short_name = "XAP"
+    media_type = "application/x-silverlight-app"
+    extension = "xap"
+    kind = Package
 
     format = SimpleObjectAccessProtocol
     name = "Simple Object Access Protocol"
@@ -4057,13 +4062,6 @@ formats! {
     extension = "usf"
     kind = Subtitle
 
-    format = UnixArchiver
-    name = "UNIX archiver"
-    short_name = "ar"
-    media_type = "application/x-archive"
-    extension = "a"
-    kind = Archive
-
     format = UnixCompress
     name = "UNIX compress"
     media_type = "application/x-compress"
@@ -4341,12 +4339,6 @@ formats! {
     extension = "xpm"
     kind = Image
 
-    format = Xap
-    name = "XAP"
-    media_type = "application/x-silverlight-app"
-    extension = "xap"
-    kind = Package
-
     format = Xbox360Executable
     name = "Xbox 360 Executable"
     short_name = "XEX"
@@ -4394,6 +4386,13 @@ formats! {
     media_type = "application/x-xpinstall"
     extension = "xpi"
     kind = Package
+
+    format = XslTransformations
+    name = "XSL Transformations"
+    short_name = "XSLT"
+    media_type = "application/xslt+xml"
+    extension = "xsl"
+    kind = Other
 
     format = Xwma
     name = "xWMA"

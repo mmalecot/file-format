@@ -1045,8 +1045,8 @@ def fla_convert(output: str, quiet: bool = False) -> Reader:
     return command("fla_convert", "convert", *options, output=output, quiet=quiet)
 
 
-@fixture("other/flash_cs5_project.fla", opens=fla_convert("OK (CS6", quiet=True))
-def flash_cs5_project() -> bytes:
+@fixture("other/flash_cs5_document.fla", opens=fla_convert("OK (CS6", quiet=True))
+def flash_cs5_document() -> bytes:
     """A blank stage of 20 by 20 pixels, as XML."""
     frame = '<DOMFrame index="0"><elements/></DOMFrame>'
     layer = f'<DOMLayer name="Layer"><frames>{frame}</frames></DOMLayer>'
@@ -1084,8 +1084,8 @@ NOWHERE = pack("<ii", -(1 << 31), -(1 << 31))
 
 
 # The report of the converter would begin with the errors, before the missing color of the layer
-@fixture("other/flash_project_1.fla", opens=fla_convert("backup.\n\nLAYER_COLOR"))
-def flash_project() -> bytes:
+@fixture("other/flash_document_1.fla", opens=fla_convert("backup.\n\nLAYER_COLOR"))
+def flash_document() -> bytes:
     """A blank stage, for Flash 2."""
 
     def text(value: bytes) -> bytes:
@@ -1201,7 +1201,7 @@ programs = {
     "00000000-0000-0000-0000-000000000000": 10,
 }
 for index, (class_id, program) in enumerate(programs.items(), 2):
-    fixture(f"other/flash_project_{index}.fla", opens=fla_convert("backup.\n\nEXPORT_SCOPE"))(
+    fixture(f"other/flash_document_{index}.fla", opens=fla_convert("backup.\n\nEXPORT_SCOPE"))(
         partial(flash_cs4_project, program, class_id)
     )
 
@@ -1308,8 +1308,8 @@ decrypted = python(
 )
 
 
-@fixture("other/age_encryption_1.age", opens=decrypted)
-def age_encryption() -> bytes:
+@fixture("other/age_1.age", opens=decrypted)
+def age() -> bytes:
     """A text encrypted with the passphrase `test`."""
     # A real file draws these values at random
     key, salt, nonce = (hashlib.md5(name).digest() for name in (b"key", b"salt", b"nonce"))
@@ -1331,10 +1331,10 @@ def age_encryption() -> bytes:
     return header + b" " + signature + b"\n" + nonce + data
 
 
-@fixture("other/age_encryption_2.age", opens=decrypted)
-def armored_age_encryption() -> bytes:
+@fixture("other/age_2.age", opens=decrypted)
+def armored_age() -> bytes:
     """The same file as text."""
-    return armor("AGE ENCRYPTED FILE", *rows(age_encryption()))
+    return armor("AGE ENCRYPTED FILE", *rows(age()))
 
 
 def java_keystore(signature: int) -> bytes:

@@ -194,8 +194,8 @@ def sony_alpha_raw_with_last_directories() -> bytes:
     return sony({MODEL: "NEX-3", **resolution}, last=True)
 
 
-@fixture("image/nikon_electronic_file_1.nef", opens=developed(24, 22, 2048))
-def nikon_electronic_file() -> bytes:
+@fixture("image/nikon_electronic_format_1.nef", opens=developed(24, 22, 2048))
+def nikon_electronic_format() -> bytes:
     """A photo with Nikon's lossless compression and a preview, as the Z 9 lays them out."""
     width, height = 24, 22
     # The code 11110 stands for a difference of zero with the previous pixel
@@ -210,8 +210,8 @@ def nikon_electronic_file() -> bytes:
     return tiff([{SUBFILE: ("I", 1), **camera, **preview, CHILD: photo, **exif}])
 
 
-@fixture("image/nikon_electronic_file_2.nef", opens=developed(32, 22, 0x888))
-def nikon_electronic_file_with_thumbnail() -> bytes:
+@fixture("image/nikon_electronic_format_2.nef", opens=developed(32, 22, 0x888))
+def nikon_electronic_format_with_thumbnail() -> bytes:
     """A photo without compression, then the directories: thumbnail, preview and photo."""
     width, height = 32, 22
     # Pixels of 12 bits
@@ -263,8 +263,8 @@ def samsung_raw() -> bytes:
     return tiff([{**camera, CHILD: [preview, photo]}], ">")
 
 
-@fixture("image/hasselblad_raw.3fr", opens=developed(24, 22, 1000))
-def hasselblad_raw() -> bytes:
+@fixture("image/hasselblad3f_raw.3fr", opens=developed(24, 22, 1000))
+def hasselblad3f_raw() -> bytes:
     """A photo without compression, whose directory does not give the pattern of the filter."""
     width, height = 24, 22
     photo = sensor(width, height, 16, 1, pack("<H", 1000) * (width * height))
@@ -342,8 +342,8 @@ def leaf_mosaic() -> bytes:
     )
 
 
-@fixture("image/phase_one_raw.iiq", opens=developed(24, 22, 2000))
-def phase_one_raw() -> bytes:
+@fixture("image/intelligent_image_quality.iiq", opens=developed(24, 22, 2000))
+def intelligent_image_quality() -> bytes:
     """A photo with Phase One's lossless compression, before the directories of two previews."""
     width, height = 24, 22
     # Each group of 8 pixels starts with the size in bits of the differences of its even pixels,

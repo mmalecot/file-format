@@ -36,10 +36,10 @@ def coff_arm64() -> bytes:
 
 
 @fixture(
-    "executable/executable_and_linkable_format.elf",
+    "executable/executable_and_linking_format.elf",
     opens=command("readelf", "--all", "{}", quiet=True),
 )
-def executable_and_linkable_format() -> bytes:
+def executable_and_linking_format() -> bytes:
     """A program for Linux on x86-64 that exits at once."""
     code = bytes.fromhex("31ff b03c 0f05")  # xor edi, edi; mov al, 60; syscall
     base, size = 0x400000, 120 + len(code)
@@ -491,10 +491,10 @@ def mach_o_universal() -> bytes:
 
 
 @fixture(
-    "executable/nintendo_switch_executable.nso",
+    "executable/nintendo_shared_object.nso",
     opens=command("nstool", "-t", "nso", "--verify", "{}"),
 )
-def nintendo_switch_executable() -> bytes:
+def nintendo_shared_object() -> bytes:
     """A program for the Nintendo Switch that exits at once."""
     # b 8; offset of what follows the program; svc #7, which ends the program
     code = pack("<III", 0x14000002, 0x1000, 0xD40000E1)

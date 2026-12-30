@@ -71,7 +71,7 @@ def extensible_markup_language() -> bytes:
 
 
 @document("xsl", command("xsltproc", "{}", "{}", output="Hello", quiet=True))
-def extensible_stylesheet_language_transformations() -> str:
+def xsl_transformations() -> str:
     """A stylesheet that turns any document into the same text."""
     return """\
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">

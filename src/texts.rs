@@ -332,7 +332,7 @@ impl FileFormat {
         );
         Ok(
             if first == "999" && check(is_drawing_exchange_format(text))? {
-                Some(Self::DrawingExchangeFormatAscii)
+                Some(Self::DrawingInterchangeFormatAscii)
             } else if first.bytes().all(|byte| byte.is_ascii_digit()) && is_subrip_timing(second) {
                 Some(Self::SubripText)
             } else if first.starts_with('[') && check(is_lrc(text))? {
@@ -356,7 +356,7 @@ impl FileFormat {
                 Self::AbiwordTemplate
             }
             "abiword" | "awml" => Self::Abiword,
-            "amf" => Self::AdditiveManufacturingFormat,
+            "amf" => Self::AdditiveManufacturingFileFormat,
             "ASX" | "Asx" | "asx" => Self::AdvancedStreamRedirector,
             "feed"
                 if namespace == "http://www.w3.org/2005/Atom"
@@ -368,7 +368,7 @@ impl FileFormat {
             "mxfile" | "mxGraphModel" => Self::DrawIo,
             "X3D" => Self::Extensible3d,
             "stylesheet" | "transform" if namespace == "http://www.w3.org/1999/XSL/Transform" => {
-                Self::ExtensibleStylesheetLanguageTransformations
+                Self::XslTransformations
             }
             "FictionBook" => Self::Fictionbook,
             "CityModel" | "FeatureCollection"
@@ -393,7 +393,7 @@ impl FileFormat {
             "docu" if root.prolog.contains("<?aid ") => Self::IndesignInterchange,
             "kml" => Self::KeyholeMarkupLanguage,
             "math" => Self::MathematicalMarkupLanguage,
-            "MPD" => Self::MpegDashMpd,
+            "MPD" => Self::MpegDashMediaPresentationDescription,
             "score-partwise" | "score-timewise" => Self::Musicxml,
             "document" if namespace == "urn:oasis:names:tc:opendocument:xmlns:office:1.0" => {
                 match root.attribute("office:mimetype")? {

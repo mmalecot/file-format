@@ -427,8 +427,8 @@ def seqbox() -> bytes:
     return block(0, metadata) + block(1, TEXT)
 
 
-@fixture("archive/seven_zip.7z", opens=seven_zip("hello.txt"))
-def seven_zip_archive() -> bytes:
+@fixture("archive/seven_z.7z", opens=seven_zip("hello.txt"))
+def seven_z() -> bytes:
     """A stored file."""
     size = bytes([SIZE])
     # Position, number and sizes of the packed streams
@@ -645,17 +645,17 @@ def ar_header(name: bytes) -> bytes:
 printed = command("ar", "p", "{}", output="Hello")
 
 
-@fixture("archive/unix_archiver_1.a", opens=printed)
-def unix_archiver() -> bytes:
+@fixture("archive/ar_1.a", opens=printed)
+def ar() -> bytes:
     """A file, whose name ends with a slash as in the System V variant."""
     return b"!<arch>\n" + ar_header(NAME + b"/") + TEXT
 
 
 @fixture(
-    "archive/unix_archiver_2.a",
+    "archive/ar_2.a",
     opens=among(lambda data: {"fixture.a": data, NAME.decode(): TEXT}, printed),
 )
-def unix_archiver_thin() -> bytes:
+def ar_thin() -> bytes:
     """A thin archive of GNU, which only gives the path of a file kept outside of it."""
     names = align(NAME + b"/\n", 2, b"\n")
     # The name of the file is the offset of its path in this list

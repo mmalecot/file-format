@@ -282,14 +282,14 @@ def jpeg2000_part6() -> bytes:
 
 
 @fixture(
-    "image/jpeg_extended_range.jxr",
+    "image/jpeg_xr.jxr",
     opens=python(
         "import imagecodecs; print(imagecodecs.jpegxr_decode(open(path, 'rb').read()))",
         "imagecodecs",
         output="[[128]]",
     ),
 )
-def jpeg_extended_range() -> bytes:
+def jpeg_xr() -> bytes:
     """One gray pixel, in a block that has no other coefficient than its average."""
     # Versions, no tile, spatial order, no rotation, index or overlap, short sizes, long words
     data = b"WMPHOTO\0" + bits("0001 0 001 0 0 000 0 00 1 1 000000")
@@ -549,7 +549,7 @@ for kind, (name, extension, maximum, text, data) in enumerate(
     (
         ("portable_bitmap", "pbm", b"", b"1\n", b"\x80"),
         ("portable_graymap", "pgm", b"255\n", b"128\n", b"\x80"),
-        ("portable_pixmap", "ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
+        ("portable_pixel_map", "ppm", b"255\n", b"128 128 128\n", b"\x80" * 3),
     ),
     1,
 ):

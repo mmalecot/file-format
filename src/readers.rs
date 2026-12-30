@@ -194,9 +194,9 @@ impl FileFormat {
             0x76283a80_50dd_11d3_a7e3_00c04f79d7bc => Self::AutodeskInventorPresentation,
             0x402efe62_1999_101b_99ae_04021c007002 => Self::CorelPresentations7,
             0x56616700_c154_11ce_8553_00aa00a1f95b => Self::Flashpix,
-            0x08fcfece_b230_461b_9f84_d72f31db07ae => Self::FlashProject,
-            0x597caa70_72aa_11cf_831e_524153480000 => Self::FlashProject,
-            0xb4f235fe_dca6_4803_b7b2_c25a453c836b => Self::FlashProject,
+            0x08fcfece_b230_461b_9f84_d72f31db07ae => Self::FlashDocument,
+            0x597caa70_72aa_11cf_831e_524153480000 => Self::FlashDocument,
+            0xb4f235fe_dca6_4803_b7b2_c25a453c836b => Self::FlashDocument,
             0x00020810_0000_0000_c000_000000000046 => Self::MicrosoftExcelSpreadsheet,
             0x00020820_0000_0000_c000_000000000046 => Self::MicrosoftExcelSpreadsheet,
             0x00044851_0000_0000_c000_000000000046 => Self::MicrosoftPowerpointPresentation,
@@ -269,7 +269,7 @@ impl FileFormat {
                         .iter()
                         .any(|name| name.starts_with("P ") || name.starts_with("Page "))
                 {
-                    Self::FlashProject
+                    Self::FlashDocument
                 } else {
                     Self::CompoundFileBinary
                 }
@@ -1005,7 +1005,7 @@ impl FileFormat {
         let has_preview = is_reduced && is_old_jpeg && offsets.len() > 1;
         let is_made_by = |name: &str| make.starts_with(name.as_bytes());
         Some(if has_sensor && is_made_by("NIKON") {
-            Self::NikonElectronicFile
+            Self::NikonElectronicFormat
         } else if has_preview && (is_made_by("SONY") || is_made_by("HASSELBLAD")) {
             Self::SonyAlphaRaw
         } else if has_first_sensor
@@ -1019,7 +1019,7 @@ impl FileFormat {
         } else if fmt != Self::TagImageFileFormat {
             fmt
         } else if has_sensor && is_made_by("Hasselblad") {
-            Self::HasselbladRaw
+            Self::Hasselblad3fRaw
         } else if has_sensor && is_made_by("Kodak") {
             Self::KodakDigitalCameraRaw
         } else if has_sensor && make[..13].eq_ignore_ascii_case(b"EASTMAN KODAK") {
@@ -1310,10 +1310,10 @@ impl ZipClue {
         };
         Some(match (directory, name) {
             (None, b"AndroidManifest.xml") => Self::Format(FileFormat::AndroidPackage),
-            (None, b"AppManifest.xaml") => Self::Format(FileFormat::Xap),
+            (None, b"AppManifest.xaml") => Self::Format(FileFormat::SilverlightApplicationPackage),
             (None, b"AppxManifest.xml") => Self::Format(FileFormat::WindowsAppPackage),
             (None, b"BundleConfig.pb") => Self::Format(FileFormat::AndroidAppBundle),
-            (None, b"DOMDocument.xml") => Self::Format(FileFormat::FlashCs5Project),
+            (None, b"DOMDocument.xml") => Self::Format(FileFormat::FlashCs5Document),
             (None, b"Index.zip") => Self::Content(ZipContent::IworkArchive),
             (None, b"canvas.fig") => Self::Format(FileFormat::FigmaDesign),
             (None, b"document.json") => Self::Format(FileFormat::Sketch43),
@@ -1328,7 +1328,7 @@ impl ZipClue {
             (None, b"install.rdf") => Self::Format(FileFormat::Xpinstall),
             (None, b"mimetype") => Self::Content(ZipContent::MediaType),
             (None, _) if name.ends_with(b".amf") => {
-                Self::Format(FileFormat::AdditiveManufacturingFormat)
+                Self::Format(FileFormat::AdditiveManufacturingFileFormat)
             }
             (None, _) if name.ends_with(b".fb2") => Self::Format(FileFormat::FictionbookZip),
             (None, _) if name.ends_with(b".kml") => {
@@ -1349,7 +1349,7 @@ impl ZipClue {
                 Self::Format(FileFormat::WindowsAppBundle)
             }
             (Some(b"Documents"), _) if name.ends_with(b".fpage") => {
-                Self::Format(FileFormat::Openxps)
+                Self::Format(FileFormat::OpenXmlPaperSpecification)
             }
             (Some(b"Fusion[Active]"), _) => Self::Format(FileFormat::Autodesk123d),
             (Some(b"Index"), b"Document.iwa") => Self::Content(ZipContent::IworkDocument),

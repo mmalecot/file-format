@@ -111,7 +111,7 @@ Binary Data (BIN).
 
 ### Archive
 
-- 7-Zip (7Z)
+- 7z
 - ACE
 - ALZ
 - Archived by Robert Jung (ARJ)
@@ -128,11 +128,11 @@ Binary Data (BIN).
 - StuffIt (SIT)
 - StuffIt X (SITX)
 - Tape Archive (TAR)
-- UNIX archiver (ar)
 - Web ARChive (WARC)
 - Windows Imaging Format (WIM)
 - ZIP
 - ZPAQ
+- ar
 - cpio
 - squashfs
 - zoo
@@ -286,6 +286,7 @@ Binary Data (BIN).
 - Microsoft Write (WRI)
 - Office Open XML Document (DOCX)
 - Open Word-Processor Markup Language (HWPX)
+- Open XML Paper Specification (OpenXPS)
 - OpenDocument Global Text (ODM)
 - OpenDocument Global Text Template (OTM)
 - OpenDocument Text (ODT)
@@ -294,7 +295,6 @@ Binary Data (BIN).
 - OpenOffice.org XML Master Document (SXG)
 - OpenOffice.org XML Text Document (SXW)
 - OpenOffice.org XML Text Document Template (STW)
-- OpenXPS (OXPS)
 - Portable Document Format (PDF)
 - PostScript (PS)
 - Rich Text Format (RTF)
@@ -318,7 +318,7 @@ Binary Data (BIN).
 - Common Object File Format (COFF)
 - Dalvik Executable (DEX)
 - Dynamic Link Library (DLL)
-- Executable and Linkable Format (ELF)
+- Executable and Linking Format (ELF)
 - Hermes Bytecode (HBC)
 - Java Class
 - LLVM Bitcode (BC)
@@ -328,7 +328,7 @@ Binary Data (BIN).
 - Mach-O
 - New Executable (NE)
 - Nintendo Relocatable Object (NRO)
-- Nintendo Switch Executable (NSO)
+- Nintendo Shared Object (NSO)
 - Optimized Dalvik Executable (DEY)
 - Portable Executable (PE)
 - Program Database (PDB)
@@ -421,19 +421,20 @@ Binary Data (BIN).
 - Fujifilm Raw (RAF)
 - GIMP Brush (GBR)
 - Graphics Interchange Format (GIF)
-- Hasselblad Raw (3FR)
+- Hasselblad 3F RAW (3FR)
 - High Efficiency Image Coding (HEIC)
 - High Efficiency Image Coding Sequence (HEICS)
 - High Efficiency Image File Format (HEIF)
 - High Efficiency Image File Format Sequence (HEIFS)
+- Intelligent Image Quality (IIQ)
 - Interleaved Bitmap (ILBM)
 - JPEG 2000 Codestream (J2C)
 - JPEG 2000 Part 1 (JP2)
 - JPEG 2000 Part 2 (JPX)
 - JPEG 2000 Part 6 (JPM)
-- JPEG Extended Range (JXR)
 - JPEG Network Graphics (JNG)
 - JPEG XL (JXL)
+- JPEG XR (JXR)
 - JPEG XS (JXS)
 - JPEG XS Codestream (JXSC)
 - JPEG-LS (JLS)
@@ -451,7 +452,7 @@ Binary Data (BIN).
 - Minolta Raw (MRW)
 - Multi-Picture Format (MPO)
 - Multiple-image Network Graphics (MNG)
-- Nikon Electronic File (NEF)
+- Nikon Electronic Format (NEF)
 - Olympus Raw Format (ORF)
 - OpenDocument Graphics (ODG)
 - OpenDocument Graphics Flat XML (FODG)
@@ -463,14 +464,13 @@ Binary Data (BIN).
 - PaintShop Pro Image (PSP)
 - Panasonic Raw (RW2)
 - Pentax Electronic File (PEF)
-- Phase One Raw (IIQ)
 - Picture Exchange (PCX)
 - Portable Arbitrary Map (PAM)
 - Portable BitMap (PBM)
 - Portable FloatMap (PFM)
 - Portable GrayMap (PGM)
 - Portable Network Graphics (PNG)
-- Portable PixMap (PPM)
+- Portable Pixel Map (PPM)
 - Progressive Graphics File (PGF)
 - QuickDraw Picture (PICT)
 - Quite OK Image (QOI)
@@ -518,7 +518,7 @@ Binary Data (BIN).
 - 3ds Max (MAX)
 - AC3D
 - ASCII Scene Export (ASE)
-- Additive Manufacturing Format (AMF)
+- Additive Manufacturing File Format (AMF)
 - AutoCAD Drawing (DWG)
 - Autodesk 123D (123DX)
 - Autodesk Alias (WIRE)
@@ -534,8 +534,8 @@ Binary Data (BIN).
 - Collaborative Design Activity (COLLADA)
 - Design Web Format (DWF)
 - Design Web Format XPS (DWFX)
-- Drawing Exchange Format ASCII (DXF)
-- Drawing Exchange Format Binary (DXF)
+- Drawing Interchange Format ASCII (DXF)
+- Drawing Interchange Format Binary (DXF)
 - E57
 - Extensible 3D (X3D)
 - Filmbox (FBX)
@@ -605,9 +605,8 @@ Binary Data (BIN).
 - Empty
 - Extensible Binary Meta Language (EBML)
 - Extensible Markup Language (XML)
-- Extensible Stylesheet Language Transformations (XSLT)
-- Flash CS5 Project (FLA)
-- Flash Project (FLA)
+- Flash CS5 Document (FLA)
+- Flash Document (FLA)
 - Flexible Image Transport System (FITS)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
@@ -660,7 +659,8 @@ Binary Data (BIN).
 - WordPerfect Macro (WPM)
 - XML Localization Interchange File Format (XLIFF)
 - XML Schema Definition (XSD)
-- age encryption
+- XSL Transformations (XSLT)
+- age
 - gettext Machine Object (MO)
 - iCalendar (ICS)
 - vCalendar (VCS)
@@ -679,11 +679,11 @@ Binary Data (BIN).
 - Microsoft Visual Studio Extension (VSIX)
 - Nintendo Submission Package (NSP)
 - RPM Package Manager (RPM)
+- Silverlight Application Package (XAP)
 - Web Application Archive (WAR)
 - Windows App Bundle (APPXBUNDLE)
 - Windows App Package (APPX)
 - Windows Installer Package (MSI)
-- XAP
 - XPInstall (XPI)
 - iOS App Store Package (IPA)
 
@@ -691,7 +691,7 @@ Binary Data (BIN).
 
 - Advanced Stream Redirector (ASX)
 - MP3 URL (M3U)
-- MPEG-DASH MPD (MPD)
+- MPEG-DASH Media Presentation Description (MPD)
 - SHOUTcast Playlist (PLS)
 - Windows Media Playlist (WPL)
 - XML Shareable Playlist Format (XSPF)
@@ -776,14 +776,13 @@ Binary Data (BIN).
 - Autodesk Animator (FLI)
 - Autodesk Animator Pro (FLC)
 - BDAV MPEG-2 Transport Stream (M2TS)
+- Bink 2 (BK2)
 - Bink Video (BIK)
-- Bink Video 2 (BK2)
 - Digital Video (DV)
 - Flash MP4 Protected Video (F4P)
 - Flash MP4 Video (F4V)
 - Flash Video (FLV)
 - IVF
-- JPEG 2000 Part 3 (MJ2)
 - MPEG-1/2 Video (MPG)
 - MPEG-2 Transport Stream (TS)
 - MPEG-4 Part 14 Video (MP4)
@@ -793,6 +792,7 @@ Binary Data (BIN).
 - Matroska Video (MKV)
 - Microsoft Digital Video Recording (DVR-MS)
 - Moflex
+- Motion JPEG 2000 (MJ2)
 - NUT
 - Nullsoft Video (NSV)
 - NuppelVideo (NUV)

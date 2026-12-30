@@ -221,8 +221,8 @@ def xml_paper_specification(schema: str) -> bytes:
 
 # The namespaces of Microsoft and of the standard ECMA-388
 for name, schema in (
-    ("openxps_1.xps", "http://schemas.microsoft.com/xps/2005/06"),
-    ("openxps_2.oxps", "http://schemas.openxps.org/oxps/v1.0"),
+    ("open_xml_paper_specification_1.xps", "http://schemas.microsoft.com/xps/2005/06"),
+    ("open_xml_paper_specification_2.oxps", "http://schemas.openxps.org/oxps/v1.0"),
 ):
     code = "import pymupdf; page = pymupdf.open(path, filetype='xps')[0]"
     reader = python(f"{code}\nassert page.get_pixmap().pixel(3, 3) == (0, 0, 0)", "pymupdf")

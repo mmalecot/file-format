@@ -572,8 +572,8 @@ def apple_quicktime_with_data_first() -> bytes:
     return quicktime(b"", data_first=True)
 
 
-@fixture("video/jpeg2000_part3.mj2", opens=decoded("mov", "jpeg2000|1|1|1"))
-def jpeg2000_part3() -> bytes:
+@fixture("video/motion_jpeg2000.mj2", opens=decoded("mov", "jpeg2000|1|1|1"))
+def motion_jpeg2000() -> bytes:
     """One gray picture of one pixel, encoded with JPEG 2000."""
 
     def segment(marker: int, data: bytes) -> bytes:
@@ -1228,8 +1228,8 @@ def bink_video() -> bytes:
 
 
 # The program comes from https://github.com/ferivoq/bk2-rs
-@fixture("video/bink_video2.bk2", opens=command("bk2", "check", "{}"))
-def bink_video2() -> bytes:
+@fixture("video/bink2.bk2", opens=command("bk2", "check", "{}"))
+def bink2() -> bytes:
     """One gray picture of one pixel."""
     # Default quantizer, then for each plane neither coefficient nor difference with gray
     blocks = [(1, 1), (1, 1), (0, 1), (0, 1), (1, 1), (0, 1), (1, 1), (0, 1)]

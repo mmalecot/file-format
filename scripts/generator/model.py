@@ -88,7 +88,7 @@ with open_document(path) as document:
     return python(code, package, output=f"{output}\n")
 
 
-def additive_manufacturing_format(start: str) -> bytes:
+def additive_manufacturing_file_format(start: str) -> bytes:
     """A triangle, with or without an XML declaration."""
     vertices = "".join(
         f"<vertex><coordinates><x>{x}</x><y>{y}</y><z>{z}</z></coordinates></vertex>"
@@ -159,7 +159,7 @@ DOCUMENT_TYPE = (
 )
 
 for extension, make, reader, start in (
-    ("amf", additive_manufacturing_format, assimp(), XML),
+    ("amf", additive_manufacturing_file_format, assimp(), XML),
     ("dae", collaborative_design_activity, COLLADA, XML),
     ("x3d", extensible3d, every(assimp(), VALID_X3D), XML + DOCUMENT_TYPE),
 ):
@@ -286,14 +286,14 @@ DXF = python(
 )
 
 
-@fixture("model/drawing_exchange_format_ascii.dxf", opens=DXF)
-def drawing_exchange_format_ascii() -> bytes:
+@fixture("model/drawing_interchange_format_ascii.dxf", opens=DXF)
+def drawing_interchange_format_ascii() -> bytes:
     """A triangle."""
     return "".join(f"{code:3}\r\n{value}\r\n" for code, value in DXF_TAGS).encode()
 
 
-@fixture("model/drawing_exchange_format_binary.dxf", opens=DXF)
-def drawing_exchange_format_binary() -> bytes:
+@fixture("model/drawing_interchange_format_binary.dxf", opens=DXF)
+def drawing_interchange_format_binary() -> bytes:
     """A triangle."""
     data = b"AutoCAD Binary DXF\r\n\x1a\0"
     for code, value in DXF_TAGS:

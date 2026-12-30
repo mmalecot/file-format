@@ -124,11 +124,11 @@ fn test_der_certificate_other_structures() {
 
 #[cfg(feature = "reader-txt")]
 #[test]
-fn test_drawing_exchange_format_ascii_comments() {
+fn test_drawing_interchange_format_ascii_comments() {
     // Comments can precede the first section
     let comments = "999\r\nProgram\r\n".repeat(3);
     let fmt = FileFormat::from_bytes(format!("{comments}  0\r\nSECTION\r\n"));
-    assert_eq!(fmt, FileFormat::DrawingExchangeFormatAscii);
+    assert_eq!(fmt, FileFormat::DrawingInterchangeFormatAscii);
     let fmt = FileFormat::from_bytes(format!("{comments}1000\r\n"));
     assert_eq!(fmt, FileFormat::PlainText);
 }

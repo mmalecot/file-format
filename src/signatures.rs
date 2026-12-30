@@ -65,7 +65,7 @@ signatures! {
     format = Binhex
     value = b"(This file must be converted with BinHex"
 
-    format = NikonElectronicFile
+    format = NikonElectronicFormat
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 10
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0E\x01\x02\x00\x0B\x00\x00\x00" offset = 82, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 94, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 166
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 82, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 154
@@ -104,7 +104,7 @@ signatures! {
     value = b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11", b"DATA" offset = 156
 
     // 34 bytes
-    format = AgeEncryption
+    format = Age
     value = b"-----BEGIN AGE ENCRYPTED FILE-----"
     value = b"age-encryption.org/"
 
@@ -375,7 +375,7 @@ signatures! {
     value = b"#!/usr/bin/perl"
 
     // 18 bytes
-    format = DrawingExchangeFormatBinary
+    format = DrawingInterchangeFormatBinary
     value = b"AutoCAD Binary DXF"
 
     format = Glyphs
@@ -590,7 +590,7 @@ signatures! {
     value = b"AT&TFORM", b"DJVU" offset = 12
     value = b"AT&TFORM", b"THUM" offset = 12
 
-    format = DrawingExchangeFormatAscii
+    format = DrawingInterchangeFormatAscii
     value = b"999\r\ndxflib"
     value = b"999\r\ndxfrw"
     value = b"999\ndxflib"
@@ -940,6 +940,10 @@ signatures! {
     value = b"ftypavcs" offset = 4
     value = b"ftypmsf1" offset = 4
 
+    format = IntelligentImageQuality
+    value = b"\x49\x49\x2A\x00", b"IIII" offset = 8
+    value = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
+
     format = InterleavedBitmap
     value = b"FORM", b"ILBM" offset = 8
     value = b"FORM", b"PBM " offset = 8
@@ -953,9 +957,6 @@ signatures! {
 
     format = Jpeg2000Part2
     value = b"ftypjpx " offset = 16
-
-    format = Jpeg2000Part3
-    value = b"ftypmjp2" offset = 16
 
     format = Jpeg2000Part6
     value = b"ftypjpm " offset = 16
@@ -1009,6 +1010,9 @@ signatures! {
 
     format = ModoScene
     value = b"FORM", b"LXOB" offset = 8
+
+    format = MotionJpeg2000
+    value = b"ftypmjp2" offset = 16
 
     format = Mpeg4Part14
     value = b"ftypARRI" offset = 4
@@ -1077,10 +1081,6 @@ signatures! {
     format = PcapNowGenericCapture
     value = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
     value = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
-
-    format = PhaseOneRaw
-    value = b"\x49\x49\x2A\x00", b"IIII" offset = 8
-    value = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
 
     format = PolygonModelExtended
     value = b"\x50\x4D\x58\x20\x00\x00\x00\x40"
@@ -1178,7 +1178,7 @@ signatures! {
     format = Ace
     value = b"**ACE**" offset = 7
 
-    format = AdditiveManufacturingFormat
+    format = AdditiveManufacturingFileFormat
     value = b"\xEF\xBB\xBF<amf"
     value = b"<amf"
 
@@ -1202,6 +1202,10 @@ signatures! {
     format = AppleItunesVideo
     value = b"ftypM4V" offset = 4
 
+    format = Ar
+    value = b"!<arch>"
+    value = b"!<thin>"
+
     format = ArcinfoInterchangeFile
     value = b"EXP  0 "
     value = b"EXP  1 "
@@ -1221,10 +1225,6 @@ signatures! {
     format = CoreldrawDrawing
     value = b"RIFF", b"CDR" offset = 8, not b"X" offset = 11
     value = b"RIFF", b"cdr" offset = 8
-
-    format = ExtensibleStylesheetLanguageTransformations
-    value = b"\xEF\xBB\xBF<xsl"
-    value = b"<xsl"
 
     format = FarandoleComposerModule
     value = b"\x46\x41\x52\xFE", b"\x0D\x0A\x1A" offset = 44
@@ -1274,7 +1274,7 @@ signatures! {
     format = Model3dAscii
     value = b"3dmodel"
 
-    format = MpegDashMpd
+    format = MpegDashMediaPresentationDescription
     value = b"\xEF\xBB\xBF<MPD"
     value = b"<MPD"
 
@@ -1312,16 +1312,16 @@ signatures! {
     value = b"\xEF\xBB\xBF<map"
     value = b"<map"
 
-    format = UnixArchiver
-    value = b"!<arch>"
-    value = b"!<thin>"
-
     format = WebArchive
     value = b"WARC/0."
     value = b"WARC/1."
 
     format = WebassemblyText
     value = b"(module"
+
+    format = XslTransformations
+    value = b"\xEF\xBB\xBF<xsl"
+    value = b"<xsl"
 
     // 6 bytes
     format = ApacheArrowIpcFile
@@ -1423,7 +1423,7 @@ signatures! {
     value = b"\x00\x00", b"RED1" offset = 4
     value = b"\x00\x00", b"RED2" offset = 4
 
-    format = SevenZip
+    format = SevenZ
     value = b"7z\xBC\xAF\x27\x1C"
 
     format = StarviewMetafile
@@ -1696,16 +1696,7 @@ signatures! {
     format = BetterPortableGraphics
     value = b"BPG\xFB"
 
-    format = BinkVideo
-    value = b"BIKb"
-    value = b"BIKd"
-    value = b"BIKf"
-    value = b"BIKg"
-    value = b"BIKh"
-    value = b"BIKi"
-    value = b"BIKk"
-
-    format = BinkVideo2
+    format = Bink2
     value = b"KB2a"
     value = b"KB2d"
     value = b"KB2f"
@@ -1716,6 +1707,15 @@ signatures! {
     value = b"KB2k"
     value = b"KB2m"
     value = b"KB2n"
+
+    format = BinkVideo
+    value = b"BIKb"
+    value = b"BIKd"
+    value = b"BIKf"
+    value = b"BIKg"
+    value = b"BIKh"
+    value = b"BIKi"
+    value = b"BIKk"
 
     format = BmfontBinary
     value = b"BMF\x03"
@@ -1753,7 +1753,7 @@ signatures! {
     format = Duckdb
     value = b"DUCK" offset = 8
 
-    format = ExecutableAndLinkableFormat
+    format = ExecutableAndLinkingFormat
     value = b"\x7FELF"
 
     format = ExtensibleArchive
@@ -1897,11 +1897,11 @@ signatures! {
     format = NintendoRelocatableObject
     value = b"NRO0" offset = 16
 
+    format = NintendoSharedObject
+    value = b"NSO0"
+
     format = NintendoSubmissionPackage
     value = b"PFS0"
-
-    format = NintendoSwitchExecutable
-    value = b"NSO0"
 
     format = NullsoftVideo
     value = b"NSVf"
@@ -2082,7 +2082,7 @@ signatures! {
     format = JointPhotographicExpertsGroup
     value = b"\xFF\xD8\xFF"
 
-    format = JpegExtendedRange
+    format = JpegXr
     value = b"\x49\x49\xBC"
 
     format = Mpeg2TransportStream
@@ -2124,7 +2124,7 @@ signatures! {
     value = b"P5\r"
     value = b"P5\t"
 
-    format = PortablePixmap
+    format = PortablePixelMap
     value = b"P3 "
     value = b"P3\n"
     value = b"P3\r"
