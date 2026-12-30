@@ -13,6 +13,9 @@ documentation = "https://docs.rs/file-format"
 exclude = ["/.github", "/examples", "/fixtures", "/scripts", "/tests", ".gitattributes", ".gitignore"]
 rust-version = "1.93"
 
+[package.metadata.docs.rs]
+all-features = true
+
 [dependencies]
 serde = { version = "1.0", default-features = false, optional = true }
 
