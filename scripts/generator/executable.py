@@ -515,7 +515,7 @@ def nintendo_shared_object() -> bytes:
 
 
 @fixture(
-    "executable/program_database_1.pdb",
+    "metadata/program_database_1.pdb",
     opens=command("llvm-pdbutil", "dump", "--summary", "--types", "{}", output="`Fixture`"),
 )
 def program_database() -> bytes:
@@ -556,7 +556,7 @@ def program_database() -> bytes:
 
 
 @fixture(
-    "executable/program_database_2.pdb",
+    "metadata/program_database_2.pdb",
     opens=every(
         python(
             "from symbolic.debuginfo import Archive; [file] = Archive.open(path).iter_objects();"

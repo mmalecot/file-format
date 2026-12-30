@@ -202,6 +202,8 @@
 - Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
+- Fix kinds of Arrow, Avro and Parquet (`Database`), AXML (`Other`), CHM (`Document`), DICOM and
+  FITS (`Image`), MAR (`Package`), Squashfs and WIM (`Disk`)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
 - Fix Lotus 1-2-3 and Quattro Pro spreadsheets and TGA images detected as Windows Cursor (CUR)
 - Fix media types of 3DS, AAB, ALZ, AppImage, APPX, APPXBUNDLE, ASTC, ASX, BBeB, CRT, CRX, DEX,

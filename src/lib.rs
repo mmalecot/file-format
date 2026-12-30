@@ -506,9 +506,9 @@ pub enum Kind {
     Database,
     /// Visual information using graphics and spatial relationships.
     Diagram,
-    /// Floppy disk images, optical disc images and virtual machine disks.
+    /// Images of floppy disks, optical discs, virtual machine disks and file systems.
     Disk,
-    /// Word processing and desktop publishing documents.
+    /// Word processing documents, desktop publishing documents and documentation.
     Document,
     /// Electronic books.
     Ebook,
@@ -536,7 +536,7 @@ pub enum Kind {
     Presentation,
     /// Copies of a read-only memory chip of computers, cartridges, or other electronic devices.
     Rom,
-    /// Data in tabular form.
+    /// Sheets of cells, which hold values or formulas.
     Spreadsheet,
     /// Subtitles and captions.
     Subtitle,

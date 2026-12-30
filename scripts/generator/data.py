@@ -140,7 +140,7 @@ def applesingle() -> bytes:
 
 
 @fixture(
-    "other/appledouble.adf", opens=command("exiftool", "-XAttrFixture", "{}", output=": Hello")
+    "metadata/appledouble.adf", opens=command("exiftool", "-XAttrFixture", "{}", output=": Hello")
 )
 def appledouble() -> bytes:
     """An attribute that macOS keeps next to a file, on a system that has no place for it."""
@@ -164,7 +164,7 @@ def appledouble() -> bytes:
 
 
 @fixture(
-    "other/apache_avro.avro",
+    "database/apache_avro.avro",
     opens=python(
         "from avro import datafile, io;"
         "print(list(datafile.DataFileReader(open(path, 'rb'), io.DatumReader())))",
@@ -221,7 +221,7 @@ def flat_table(*fields: bytes | list[bytes] | None) -> bytes:
 
 
 @fixture(
-    "other/apache_arrow_ipc_file.arrow",
+    "database/apache_arrow_ipc_file.arrow",
     opens=python(
         "from pyarrow import feather; table = feather.read_table(path);"
         "table.validate(full=True); print(table.to_pylist())",
@@ -293,7 +293,7 @@ def i64(value: int) -> Thrift:
 
 
 @fixture(
-    "other/apache_parquet.parquet",
+    "database/apache_parquet.parquet",
     opens=python(
         "import fastparquet; file = fastparquet.ParquetFile(path, verify=True);"
         "print(file.to_pandas().to_dict('records'))",
@@ -328,7 +328,7 @@ def apache_parquet() -> bytes:
 
 
 @fixture(
-    "other/apache_orc.orc",
+    "database/apache_orc.orc",
     opens=python(
         "from pyarrow import orc; print(orc.read_table(path).to_pylist())",
         "pyarrow",
@@ -413,7 +413,7 @@ def dicom(elements: dict[str, str | int | bytes]) -> bytes:
 
 
 @fixture(
-    "other/digital_imaging_and_communications_in_medicine.dcm",
+    "image/digital_imaging_and_communications_in_medicine.dcm",
     opens=python(
         "import pydicom; pydicom.config.settings.reading_validation_mode = pydicom.config.RAISE;"
         "image = pydicom.dcmread(path); print(image.PatientName, image.pixel_array)",
@@ -448,7 +448,7 @@ def digital_imaging_and_communications_in_medicine() -> bytes:
 
 
 @fixture(
-    "other/flexible_image_transport_system.fits",
+    "image/flexible_image_transport_system.fits",
     opens=python(
         "from astropy.io import fits; file = fits.open(path); file.verify('exception');"
         "print(file[0].header['OBJECT'])",
@@ -1383,7 +1383,7 @@ def activemime() -> bytes:
     return header + pack("<IIIII", 4, 4, 0, 2, len(content)) + data
 
 
-@fixture("other/microsoft_compiled_html_help.chm", opens=seven_zip("index.htm"))
+@fixture("document/microsoft_compiled_html_help.chm", opens=seven_zip("index.htm"))
 def microsoft_compiled_html_help() -> bytes:
     """A page, without compression."""
 

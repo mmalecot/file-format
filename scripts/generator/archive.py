@@ -284,7 +284,7 @@ def pmarc() -> bytes:
 
 
 @fixture(
-    "archive/mozilla_archive.mar",
+    "package/mozilla_archive.mar",
     opens=python(
         "from mardor.reader import MarReader\n"
         "with open(path, 'rb') as file, MarReader(file) as archive:\n"
@@ -449,7 +449,7 @@ def seven_z() -> bytes:
 unsquashed = command("unsquashfs", "-cat", "{}", "hello.txt", output="Hello")
 
 
-@fixture("archive/squashfs_1.squashfs", opens=unsquashed)
+@fixture("disk/squashfs_1.squashfs", opens=unsquashed)
 def squashfs() -> bytes:
     """A stored file, in version 4 of the format."""
     none = 2**64 - 1
@@ -484,7 +484,7 @@ def squashfs() -> bytes:
     return header + TEXT + inodes + listings + owners + pack("<Q", third)
 
 
-@fixture("archive/squashfs_2.squashfs", opens=unsquashed)
+@fixture("disk/squashfs_2.squashfs", opens=unsquashed)
 def squashfs_big_endian() -> bytes:
     """A stored file, in version 3 of the format, for a big-endian system."""
 
@@ -688,7 +688,7 @@ def web_archive() -> bytes:
     return f"{header}\r\n".encode() + TEXT + b"\r\n\r\n"
 
 
-@fixture("archive/windows_imaging_format.wim", opens=seven_zip("hello.txt"))
+@fixture("disk/windows_imaging_format.wim", opens=seven_zip("hello.txt"))
 def windows_imaging_format() -> bytes:
     """An image of a stored file."""
 

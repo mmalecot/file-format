@@ -119,17 +119,14 @@ Binary Data (BIN).
 - Cabinet (CAB)
 - LArc (LZS)
 - LHA
-- Mozilla ARchive (MAR)
 - Multi Layer Archive (MLA)
 - PMarc (PMA)
 - Roshal ARchive (RAR)
 - SeqBox (SBX)
-- Squashfs
 - StuffIt (SIT)
 - StuffIt X (SITX)
 - Tape Archive (tar)
 - Web ARChive (WARC)
-- Windows Imaging Format (WIM)
 - ZIP
 - ZPAQ
 - ar
@@ -233,6 +230,10 @@ Binary Data (BIN).
 
 ### Database
 
+- Apache Arrow IPC File (Arrow)
+- Apache Avro (Avro)
+- Apache ORC (ORC)
+- Apache Parquet (Parquet)
 - DuckDB
 - KeePass Database (KDBX)
 - Microsoft Access 2007 Database (ACCDB)
@@ -262,8 +263,10 @@ Binary Data (BIN).
 - Microsoft Virtual Hard Disk (VHD)
 - Microsoft Virtual Hard Disk 2 (VHDX)
 - QEMU Copy On Write (qcow)
+- Squashfs
 - Virtual Machine Disk (VMDK)
 - VirtualBox Virtual Disk Image (VDI)
+- Windows Imaging Format (WIM)
 
 ### Document
 
@@ -280,6 +283,7 @@ Binary Data (BIN).
 - Jupyter Notebook (ipynb)
 - LaTeX
 - Lotus Word Pro (LWP)
+- Microsoft Compiled HTML Help (CHM)
 - Microsoft Publisher Document (PUB)
 - Microsoft Word Document (DOC)
 - Microsoft Works Word Processor (WPS)
@@ -331,7 +335,6 @@ Binary Data (BIN).
 - Nintendo Shared Object (NSO)
 - Optimized Dalvik Executable (ODEX)
 - Portable Executable (PE)
-- Program Database (PDB)
 - Python Bytecode (PYC)
 - WebAssembly Binary (Wasm)
 - Xbox 360 Executable (XEX)
@@ -409,6 +412,7 @@ Binary Data (BIN).
 - Computer Graphics Metafile (CGM)
 - CorelDRAW Drawing (CDR)
 - DCX
+- Digital Imaging and Communications in Medicine (DICOM)
 - Digital Negative (DNG)
 - Digital Picture Exchange (DPX)
 - Encapsulated PostScript (EPS)
@@ -417,6 +421,7 @@ Binary Data (BIN).
 - Figma Design (FIG)
 - FlashPix (FPX)
 - Flexible File Format (3F)
+- Flexible Image Transport System (FITS)
 - Free Lossless Image Format (FLIF)
 - Fujifilm RAW (RAF)
 - GIMP Brush (GBR)
@@ -502,11 +507,12 @@ Binary Data (BIN).
 
 ### Metadata
 
-- Android Binary XML (AXML)
+- AppleDouble
 - BitTorrent (torrent)
 - CD Audio (CDA)
 - ID3v2 (ID3)
 - Meta Information Encapsulation (MIE)
+- Program Database (PDB)
 - TASTy
 - Windows Shortcut (LNK)
 - macOS Alias
@@ -588,12 +594,8 @@ Binary Data (BIN).
 
 - ActiveMime (MSO)
 - Advanced Systems Format (ASF)
+- Android Binary XML (AXML)
 - Android Resource Table (ARSC)
-- Apache Arrow IPC File (Arrow)
-- Apache Avro (Avro)
-- Apache ORC (ORC)
-- Apache Parquet (Parquet)
-- AppleDouble
 - AppleSingle
 - Arbitrary Binary Data (BIN)
 - Atom
@@ -601,13 +603,11 @@ Binary Data (BIN).
 - Common Data Format (CDF)
 - Compound File Binary (CFB)
 - DER Certificate (DER)
-- Digital Imaging and Communications in Medicine (DICOM)
 - Empty
 - Extensible Binary Meta Language (EBML)
 - Extensible Markup Language (XML)
 - Flash CS5 Document (FLA)
 - Flash Document (FLA)
-- Flexible Image Transport System (FITS)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
 - HyperText Markup Language (HTML)
@@ -620,7 +620,6 @@ Binary Data (BIN).
 - MATLAB MAT-File (MAT)
 - MPEG-4 Part 14 (MP4)
 - MS-DOS Batch (BAT)
-- Microsoft Compiled HTML Help (CHM)
 - Microsoft Project Plan (MPP)
 - Microsoft Visual Studio Solution (SLN)
 - MusicXML
@@ -677,6 +676,7 @@ Binary Data (BIN).
 - Google Chrome Extension (CRX)
 - Java Archive (JAR)
 - Microsoft Visual Studio Extension (VSIX)
+- Mozilla ARchive (MAR)
 - Nintendo Submission Package (NSP)
 - RPM Package Manager (RPM)
 - Silverlight Application Package (XAP)

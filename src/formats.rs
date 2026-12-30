@@ -263,7 +263,7 @@ formats! {
     short_name = "AXML"
     media_type = "application/vnd.android.axml"
     extension = "xml"
-    kind = Metadata
+    kind = Other
 
     format = AndroidPackage
     name = "Android Package"
@@ -291,28 +291,28 @@ formats! {
     short_name = "Arrow"
     media_type = "application/vnd.apache.arrow.file"
     extension = "arrow"
-    kind = Other
+    kind = Database
 
     format = ApacheAvro
     name = "Apache Avro"
     short_name = "Avro"
     media_type = "application/vnd.apache.avro"
     extension = "avro"
-    kind = Other
+    kind = Database
 
     format = ApacheOrc
     name = "Apache ORC"
     short_name = "ORC"
     media_type = "application/x-orc"
     extension = "orc"
-    kind = Other
+    kind = Database
 
     format = ApacheParquet
     name = "Apache Parquet"
     short_name = "Parquet"
     media_type = "application/vnd.apache.parquet"
     extension = "parquet"
-    kind = Other
+    kind = Database
 
     format = Appimage
     name = "AppImage"
@@ -401,7 +401,7 @@ formats! {
     name = "AppleDouble"
     media_type = "application/applefile"
     extension = "adf"
-    kind = Other
+    kind = Metadata
 
     format = Applesingle
     name = "AppleSingle"
@@ -982,7 +982,7 @@ formats! {
     short_name = "DICOM"
     media_type = "application/dicom"
     extension = "dcm"
-    kind = Other
+    kind = Image
 
     format = DigitalNegative
     name = "Digital Negative"
@@ -1319,7 +1319,7 @@ formats! {
     short_name = "FITS"
     media_type = "application/fits"
     extension = "fits"
-    kind = Other
+    kind = Image
 
     format = FourXMovie
     name = "4X Movie"
@@ -2170,7 +2170,7 @@ formats! {
     short_name = "CHM"
     media_type = "application/vnd.ms-htmlhelp"
     extension = "chm"
-    kind = Other
+    kind = Document
 
     format = MicrosoftDigitalVideoRecording
     name = "Microsoft Digital Video Recording"
@@ -2393,7 +2393,7 @@ formats! {
     short_name = "MAR"
     media_type = "application/x-mozilla-archive"
     extension = "mar"
-    kind = Archive
+    kind = Package
 
     format = Mp3Url
     name = "MP3 URL"
@@ -3291,7 +3291,7 @@ formats! {
     short_name = "PDB"
     media_type = "application/x-ms-pdb"
     extension = "pdb"
-    kind = Executable
+    kind = Metadata
 
     format = ProgressiveGraphicsFile
     name = "Progressive Graphics File"
@@ -3750,7 +3750,7 @@ formats! {
     name = "Squashfs"
     media_type = "application/vnd.squashfs"
     extension = "squashfs"
-    kind = Archive
+    kind = Disk
 
     format = StandardForTheExchangeOfProductModelData
     name = "Standard for the Exchange of Product model data"
@@ -4263,7 +4263,7 @@ formats! {
     short_name = "WIM"
     media_type = "application/x-ms-wim"
     extension = "wim"
-    kind = Archive
+    kind = Disk
 
     format = WindowsInstallerPackage
     name = "Windows Installer Package"

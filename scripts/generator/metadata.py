@@ -9,7 +9,7 @@ from registry import fixture
 
 
 @fixture(
-    "metadata/android_binary_xml.xml",
+    "other/android_binary_xml.xml",
     opens=python(
         "from androguard.core.axml import AXMLPrinter;"
         "print(AXMLPrinter(open(path, 'rb').read()).get_xml(pretty=False).decode())",
