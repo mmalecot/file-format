@@ -58,9 +58,9 @@ assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
 
 # Crate features
 
-All features below are disabled by default.
-
 ## Ecosystem features
+
+These features are disabled by default.
 
 - `serde` - Enables [Serde](https://serde.rs) serialization and deserialization of [`FileFormat`]
   and [`Kind`]. Values are represented by the name of their variant, such as `"Zip"`, whatever the
@@ -69,7 +69,12 @@ All features below are disabled by default.
 ## Reader features
 
 These features enable the detection of file formats that require a specific reader for
-identification.
+identification. All of them are enabled by default.
+
+Disable the default features to choose the readers, which makes programs smaller. Without its
+reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`) is detected as
+[ZIP](`FileFormat::Zip`), and a [Plain Text (TXT)](`FileFormat::PlainText`) as
+[Arbitrary Binary Data (BIN)](`FileFormat::ArbitraryBinaryData`).
 
 - `reader` - Enables all reader features.
 - `reader-asf` - Enables [Advanced Systems Format (ASF)](`FileFormat::AdvancedSystemsFormat`) based

@@ -28,8 +28,8 @@ jobs:
           rustup component add clippy
       - name: Check warnings
         run: cargo clippy --all-features --examples --tests -- -Dwarnings
-      - name: Run tests
-        run: cargo test
+      - name: Run tests (no default features)
+        run: cargo test --no-default-features
       - name: Run tests (all features)
         run: cargo test --all-features
 

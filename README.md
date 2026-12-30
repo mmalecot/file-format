@@ -71,16 +71,20 @@ file-format = "0.29"
 
 ## Crate features
 
-All features below are disabled by default.
-
 ### Ecosystem features
+
+These features are disabled by default.
 
 - `serde` - Enables serialization and deserialization of `FileFormat` and `Kind` by variant name.
 
 ### Reader features
 
 These features enable the detection of file formats that require a specific reader for
-identification.
+identification. All of them are enabled by default.
+
+Disable the default features to choose the readers, which makes programs smaller. Without its
+reader, an Office Open XML Document (DOCX) is detected as ZIP, and a Plain Text (TXT) as Arbitrary
+Binary Data (BIN).
 
 - `reader` - Enables all reader features.
 - `reader-asf` - Enables Advanced Systems Format (ASF) based file formats detection.

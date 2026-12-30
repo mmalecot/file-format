@@ -20,6 +20,8 @@ serde = { version = "1.0", default-features = false, optional = true }
 serde_test = "1.0"
 
 [features]
+default = ["reader"]
+
 ## Ecosystem features
 serde = ["dep:serde"]
 
