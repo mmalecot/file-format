@@ -63,6 +63,17 @@ fn test_der_certificate_other_structures() {
     }
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_drawing_exchange_format_ascii_comments() {
+    // Comments can precede the first section
+    let comments = "999\r\nProgram\r\n".repeat(3);
+    let fmt = FileFormat::from_bytes(format!("{comments}  0\r\nSECTION\r\n"));
+    assert_eq!(fmt, FileFormat::DrawingExchangeFormatAscii);
+    let fmt = FileFormat::from_bytes(format!("{comments}1000\r\n"));
+    assert_eq!(fmt, FileFormat::PlainText);
+}
+
 #[cfg(feature = "reader-xml")]
 #[test]
 fn test_extensible_markup_language_document_type() {
@@ -344,6 +355,17 @@ fn test_json_lines() {
     assert_ne!(fmt, FileFormat::JsonLines);
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_lrc_in_logs() {
+    // The times of the lyrics have a fraction
+    let fmt = FileFormat::from_bytes("[au: Author]\n[00:12.00][00:42.00]Text\n");
+    assert_eq!(fmt, FileFormat::Lrc);
+    for data in ["[12:34:56] Text\n", "[12:34] Text\n", "[a:b]\nText\n"] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
+}
+
 #[test]
 fn test_monkeys_audio_in_text() {
     for text in ["MAC ", "MAC 1\r\nMAC 2\r\n", "MAC address: 00:1A:2B"] {
@@ -553,6 +575,19 @@ fn test_skippable_frames() {
     }
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_subrip_text_other_numbers() {
+    for data in [
+        "\r\n\r\n53\r\n00:00:02,000 --> 00:00:04,500 X1:10 X2:20\r\nText\r\n",
+        "7\n0:00:02.0 --> 0:00:04.5\nText\n",
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::SubripText);
+    }
+    let fmt = FileFormat::from_bytes("1\n2 --> 3\n");
+    assert_eq!(fmt, FileFormat::PlainText);
+}
+
 #[test]
 fn test_tag_image_file_format_directory_offset() {
     // The offset of the directory, 0x3D3D, looks like the main chunk of a 3D Studio file
@@ -593,6 +628,23 @@ fn test_truetype_apple_tag_in_text() {
     }
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_wavefront_object_in_text() {
+    let fmt = FileFormat::from_bytes("# Comment\nmtllib \\\nfile.mtl\no Name\nv -1 0.5 1e-3\n");
+    assert_eq!(fmt, FileFormat::WavefrontObject);
+    for data in [
+        "v\n",
+        "v 1 2\n",
+        "v for value\n",
+        "g\ns\n",
+        "# Title\n\nText\n",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::PlainText, "{data}");
+    }
+}
+
 #[test]
 fn test_windows_cursor_and_icon_without_image() {
     // Beginnings of a Targa image, of worksheets of Lotus 1-2-3 and Quattro Pro, and of a resource
@@ -607,6 +659,15 @@ fn test_windows_cursor_and_icon_without_image() {
         assert_ne!(fmt, FileFormat::WindowsCursor);
         assert_ne!(fmt, FileFormat::WindowsIcon);
     }
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_x_bitmap_in_c() {
+    let fmt = FileFormat::from_bytes("/* Icon\n */\n#define a_width 8\n#define a_height 8\n");
+    assert_eq!(fmt, FileFormat::XBitmap);
+    let fmt = FileFormat::from_bytes("#define MAX_width 8\n#include <stdio.h>\n");
+    assert_eq!(fmt, FileFormat::PlainText);
 }
 
 #[test]

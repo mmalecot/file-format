@@ -1508,6 +1508,12 @@ formats! {
     extension = "lrz"
     kind = Compressed
 
+    format = Lrc
+    name = "LRC"
+    media_type = "text/x-lrc"
+    extension = "lrc"
+    kind = Subtitle
+
     format = LuaBytecode
     name = "Lua Bytecode"
     media_type = "application/x-lua-bytecode"
@@ -3223,6 +3229,13 @@ formats! {
     extension = "wav"
     kind = Audio
 
+    format = WavefrontObject
+    name = "Wavefront Object"
+    short_name = "OBJ"
+    media_type = "model/obj"
+    extension = "obj"
+    kind = Model
+
     format = Wavpack
     name = "WavPack"
     short_name = "WV"
@@ -3402,6 +3415,13 @@ formats! {
     media_type = "application/vnd.wordperfect"
     extension = "shw"
     kind = Presentation
+
+    format = XBitmap
+    name = "X BitMap"
+    short_name = "XBM"
+    media_type = "image/x-xbitmap"
+    extension = "xbm"
+    kind = Image
 
     format = XPixmap
     name = "X PixMap"

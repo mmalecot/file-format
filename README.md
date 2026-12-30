@@ -99,7 +99,7 @@ identification.
 - `reader-rm` - Enables RealMedia (RM) based file formats detection.
 - `reader-sqlite3` - Enables SQLite 3 based file formats detection.
 - `reader-tiff` - Enables Tag Image File Format (TIFF) based file formats detection.
-- `reader-txt` - Enables Plain Text (TXT) file format detection.
+- `reader-txt` - Enables Plain Text (TXT) based file formats detection.
 - `reader-xml` - Enables Extensible Markup Language (XML) based file formats detection.
 - `reader-zip` - Enables ZIP-based file formats detection.
 
@@ -407,6 +407,7 @@ identification.
 - Windows Icon (ICO)
 - Windows Metafile (WMF)
 - WordPerfect Graphics (WPG)
+- X BitMap (XBM)
 - X PixMap (XPM)
 - farbfeld (FF)
 
@@ -470,6 +471,7 @@ identification.
 - Universal Scene Description Binary (USDC)
 - Universal Scene Description ZIP (USDZ)
 - Virtual Reality Modeling Language (VRML)
+- Wavefront Object (OBJ)
 - openNURBS (3DM)
 
 ### Other
@@ -628,6 +630,7 @@ identification.
 
 ### Subtitle
 
+- LRC
 - MPEG-4 Part 14 Subtitles (MP4)
 - Matroska Subtitles (MKS)
 - SubRip Text (SRT)

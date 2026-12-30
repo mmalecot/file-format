@@ -38,6 +38,8 @@
   `reader-txt` feature
 - Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
+- Improve Drawing Exchange Format ASCII (DXF) detection for drawings that start with comments when
+  using `reader-txt` feature
 - Improve Drawing Exchange Format ASCII (DXF) detection for other programs than AutoCAD
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
@@ -91,6 +93,8 @@
 - Improve squashfs detection for images in big-endian order
 - Improve Stereolithography ASCII (STL) detection for solids without a name
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
+- Improve SubRip Text (SRT) detection when the first subtitle has any number when using `reader-txt`
+  feature
 - Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
   line
 - Improve Tape Archive (TAR) detection for archives older than the POSIX standard
@@ -187,6 +191,7 @@
 - Kodak Digital Camera (KDC)
 - Kodak Digital Camera Raw (DCR)
 - Leaf Mosaic (MOS)
+- LRC
 - MBTiles
 - Microsoft Excel Binary Workbook (XLSB)
 - MicroStation Design (DGN)
@@ -207,6 +212,8 @@
 - Scalable Vector Graphics GZIP (SVGZ)
 - Synchronized Accessible Media Interchange (SAMI)
 - TopoJSON
+- Wavefront Object (OBJ)
+- X BitMap (XBM)
 - XML Schema Definition (XSD)
 
 # Version 0.29.0 (2026-03-27)

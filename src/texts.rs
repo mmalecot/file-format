@@ -10,6 +10,14 @@ const HTML_ELEMENTS: [&str; 14] = [
     "title",
 ];
 
+/// Statements of Wavefront Object that can precede its vertices.
+const WAVEFRONT_OBJECT_STATEMENTS: [&str; 41] = [
+    "bevel", "bmat", "bsp", "bzp", "c_interp", "call", "cdc", "cdp", "con", "csh", "cstype",
+    "ctech", "curv", "curv2", "d_interp", "deg", "end", "f", "fo", "g", "hole", "l", "lod",
+    "maplib", "mg", "mtllib", "o", "p", "parm", "res", "s", "scmp", "scrv", "sp", "stech", "step",
+    "surf", "trim", "usemap", "usemtl", "vp",
+];
+
 impl FileFormat {
     /// Attempts to identify the file format of a text that has no signature.
     ///
@@ -36,7 +44,12 @@ impl FileFormat {
         }
         Self::from_markup(&text, reader)
             .or_else(|| Self::from_json(&text, is_cut))
-            .or_else(|| (cfg!(feature = "reader-txt") && is_plain).then_some(Self::PlainText))
+            .or_else(|| {
+                // The other data are only the ones of the formats to tell.
+                Some(Self::from_lines(&text)).filter(|&fmt| {
+                    cfg!(feature = "reader-txt") && (is_plain || fmt != Self::PlainText)
+                })
+            })
     }
 
     /// Determines the file format of an XML document.
@@ -147,6 +160,28 @@ impl FileFormat {
         } else {
             Self::JavascriptObjectNotation
         })
+    }
+
+    /// Determines the file format of a text from its first lines.
+    fn from_lines(text: &str) -> Self {
+        let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+        let (first, second) = (
+            lines.next().unwrap_or_default(),
+            lines.next().unwrap_or_default(),
+        );
+        if first == "999" && is_drawing_exchange_format(text) {
+            Self::DrawingExchangeFormatAscii
+        } else if first.bytes().all(|byte| byte.is_ascii_digit()) && is_subrip_timing(second) {
+            Self::SubripText
+        } else if first.starts_with('[') && is_lrc(text) {
+            Self::Lrc
+        } else if is_x_bitmap(text) {
+            Self::XBitmap
+        } else if is_wavefront_object(text) {
+            Self::WavefrontObject
+        } else {
+            Self::PlainText
+        }
     }
 
     /// Attempts to identify the file format of an XML document from its root element.
@@ -528,6 +563,115 @@ fn is_json_literal(token: &str) -> bool {
     matches!(token, "false" | "null" | "true")
         || matches!(number, "Infinity" | "NaN")
         || number.starts_with(|char: char| char.is_ascii_digit()) && number.parse::<f64>().is_ok()
+}
+
+/// Checks if a text is a drawing in the text form of Drawing Exchange Format, after its comments.
+fn is_drawing_exchange_format(text: &str) -> bool {
+    // Each value follows a line with its code, which is 999 for the comments.
+    let mut lines = text.lines().map(str::trim);
+    while let (Some(code), Some(value)) = (lines.next(), lines.next()) {
+        if code != "999" {
+            return code == "0" && value == "SECTION";
+        }
+    }
+    false
+}
+
+/// Checks if a line gives the beginning and the end of a subtitle, as in SubRip Text.
+fn is_subrip_timing(line: &str) -> bool {
+    let is_time = |text: Option<&str>| {
+        text.is_some_and(|text| {
+            text.matches(':').count() == 2
+                && text
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || b",.:".contains(&byte))
+        })
+    };
+    let mut words = line.split_whitespace();
+    is_time(words.next()) && words.next() == Some("-->") && is_time(words.next())
+}
+
+/// Checks if the lines of a text start with the tags of LRC, among which a time.
+fn is_lrc(text: &str) -> bool {
+    let is_number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let mut has_time = false;
+    let mut lines = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .take(64);
+    let has_tags = lines.all(|line| {
+        let tag = line
+            .strip_prefix('[')
+            .and_then(|line| line.split_once(']')?.0.split_once(':'));
+        let Some((name, value)) = tag else {
+            return false;
+        };
+        if name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphabetic() || byte == b'#')
+        {
+            return true;
+        }
+
+        // The times have a fraction, unlike the ones that start the lines of many logs.
+        let is_time = is_number(name.trim_start_matches('-'))
+            && value
+                .split_once('.')
+                .is_some_and(|(seconds, fraction)| is_number(seconds) && is_number(fraction));
+        has_time |= is_time;
+        is_time
+    });
+    has_tags && has_time
+}
+
+/// Checks if a text is the C source of an X BitMap, which starts with the size of the image.
+fn is_x_bitmap(mut text: &str) -> bool {
+    // Skips the comments.
+    text = text.trim_start();
+    while let Some(comment) = text.strip_prefix("/*") {
+        let Some((_, next)) = comment.split_once("*/") else {
+            return false;
+        };
+        text = next.trim_start();
+    }
+    let mut lines = text.lines();
+    ["_width", "_height"].iter().all(|suffix| {
+        let mut words = lines.next().unwrap_or_default().split_whitespace();
+        words.next() == Some("#define")
+            && words.next().is_some_and(|name| name.ends_with(suffix))
+            && words.next().is_some_and(|size| size.parse::<u32>().is_ok())
+    })
+}
+
+/// Checks if the first lines of a text are statements of Wavefront Object, up to a vertex.
+fn is_wavefront_object(text: &str) -> bool {
+    let mut is_continued = false;
+    for line in text.lines().take(256) {
+        // Skips the comments, and the lines that a backslash adds to the previous ones.
+        let is_continuation = is_continued;
+        is_continued = line.trim_end().ends_with('\\');
+        let mut words = line
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace();
+        let Some(statement) = words.next().filter(|_| !is_continuation) else {
+            continue;
+        };
+
+        // Checks the numbers of the first vertex, or of its normal or its texture.
+        let counts = match statement {
+            "v" => 3..=8,
+            "vn" => 3..=3,
+            "vt" => 1..=3,
+            _ if WAVEFRONT_OBJECT_STATEMENTS.contains(&statement) => continue,
+            _ => return false,
+        };
+        return words.clone().all(|word| word.parse::<f64>().is_ok())
+            && counts.contains(&words.count());
+    }
+    false
 }
 
 /// Decodes a text in UTF-8 or, after a byte order mark, in UTF-16.

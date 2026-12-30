@@ -183,9 +183,14 @@ identification.
   * [Pentax Electronic File (PEF)](`FileFormat::PentaxElectronicFile`)
   * [Samsung Raw (SRW)](`FileFormat::SamsungRaw`)
   * [Sony Alpha Raw (ARW)](`FileFormat::SonyAlphaRaw`)
-- `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) detection when the file format
-  is not recognized by its signature. Please note that plain text may be undetected when it is
-  encoded neither in ASCII, nor in UTF-8, nor in UTF-16 after a byte order mark.
+- `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) based file formats detection when
+  the file format is not recognized by its signature. Please note that plain text may be undetected
+  when it is encoded neither in ASCII, nor in UTF-8, nor in UTF-16 after a byte order mark.
+  * [Drawing Exchange Format ASCII (DXF)](`FileFormat::DrawingExchangeFormatAscii`)
+  * [LRC](`FileFormat::Lrc`)
+  * [SubRip Text (SRT)](`FileFormat::SubripText`)
+  * [Wavefront Object (OBJ)](`FileFormat::WavefrontObject`)
+  * [X BitMap (XBM)](`FileFormat::XBitmap`)
 - `reader-xml` - Enables [Extensible Markup Language (XML)](`FileFormat::ExtensibleMarkupLanguage`)
   based file formats detection. Please note that these file formats may be detected without the
   feature in certain cases.

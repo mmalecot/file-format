@@ -1,0 +1,4 @@
+#define fixture_width 1
+#define fixture_height 1
+static unsigned char fixture_bits[] = {
+   0x01};
