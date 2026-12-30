@@ -83,8 +83,9 @@ These features enable the detection of file formats that require a specific read
 identification. All of them are enabled by default.
 
 Disable the default features to choose the readers, which makes programs smaller. Without its
-reader, an Office Open XML Document (DOCX) is detected as ZIP, and a Plain Text (TXT) as Arbitrary
-Binary Data (BIN).
+reader, an Office Open XML Document (DOCX) is detected as ZIP, a Scalable Vector Graphics (SVG) as
+Extensible Markup Language (XML) if it has a declaration, and a Plain Text (TXT) as Arbitrary Binary
+Data (BIN).
 
 - `reader` - Enables all reader features.
 - `reader-asf` - Enables Advanced Systems Format (ASF) based file formats detection.

@@ -52,12 +52,7 @@ impl FileFormat {
             #[cfg(feature = "reader-tiff")]
             Self::TagImageFileFormat => Self::from_tiff_reader(data),
             #[cfg(feature = "reader-xml")]
-            Self::Atom
-            | Self::ExtensibleMarkupLanguage
-            | Self::SimpleObjectAccessProtocol
-            | Self::TileMapXml
-            | Self::TimedTextMarkupLanguage
-            | Self::XmlShareablePlaylistFormat => Some(Self::from_xml_reader(data)),
+            Self::ExtensibleMarkupLanguage => Some(Self::from_xml_reader(data)),
             #[cfg(feature = "reader-zip")]
             Self::Zip => Self::from_zip_reader(data),
             _ => Some(fmt),

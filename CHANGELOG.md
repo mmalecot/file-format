@@ -19,6 +19,9 @@
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 - Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
+- Drop the signatures of Drawing Interchange Format ASCII (DXF), JSON Feed, SubRip Text (SRT) and
+  the formats based on XML, such as Scalable Vector Graphics (SVG), which now need the `reader-txt`,
+  `reader-json` and `reader-xml` features
 - Enable `reader` feature by default (use `default-features = false` to only check the signatures)
 - Raise the minimum supported Rust version from 1.85 to 1.93
 - Rename `AdaptableScalableTextureCompression` to `AdaptiveScalableTextureCompression`
@@ -99,21 +102,19 @@
 - Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
 - Improve detection of Excel, PowerPoint, Publisher, Visio and Word documents without class
   identifier when using `reader-cfb` feature
+- Improve detection of Extensible Markup Language (XML) and of the formats based on it without XML
+  declaration when using `reader-xml` feature
 - Improve detection of Flash, Project, Publisher and Visio documents made by other versions when
   using `reader-cfb` feature
 - Improve detection of text-based formats in UTF-16 or after a byte order mark when using
   `reader-txt` feature
-- Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
 - Improve detection of ZIP-based formats for truncated archives when using `reader-zip` feature
-- Improve Drawing Interchange Format ASCII (DXF) detection for drawings that start with comments
-  when using `reader-txt` feature
-- Improve Drawing Interchange Format ASCII (DXF) detection for other programs than AutoCAD
+- Improve Drawing Interchange Format ASCII (DXF) detection for drawings that start with comments, or
+  made by other programs than AutoCAD, when using `reader-txt` feature
 - Improve Electronic Publication (EPUB) and MusicXML ZIP (MXL) detection without readable media type
   when using `reader-zip` feature
 - Improve Extensible Markup Language (XML) detection when it is encoded in UTF-16
-- Improve Extensible Markup Language (XML) detection without XML declaration when using `reader-xml`
-  feature
 - Improve Figma Design (FIG) detection for older files
 - Improve Filmbox (FBX) detection for the text form
 - Improve Fusion 360 (F3D) detection for files saved from other workspaces when using `reader-zip`
@@ -121,8 +122,7 @@
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JPEG-LS (JLS) detection for images that start with other segments when using `reader-jpeg`
   feature
-- Improve JSON Feed detection for files written by Python
-- Improve JSON Feed detection for other layouts when using `reader-json` feature
+- Improve JSON Feed detection for all layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
@@ -162,10 +162,8 @@
 - Improve Squashfs detection for images in big-endian order
 - Improve StereoLithography ASCII (STL) detection for solids without a name
 - Improve StuffIt (SIT) detection for StuffIt 5 archives inside MacBinary
-- Improve SubRip Text (SRT) detection when the first subtitle has any number when using `reader-txt`
-  feature
-- Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
-  line
+- Improve SubRip Text (SRT) detection when the first subtitle has any number, follows blank lines or
+  has no space around its arrow, when using `reader-txt` feature
 - Improve Tape Archive (tar) detection for archives older than the POSIX standard
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Ultimate Soundtracker Module (MOD) detection for modules with 15 samples

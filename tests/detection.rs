@@ -127,10 +127,15 @@ fn test_der_certificate_other_structures() {
 fn test_drawing_interchange_format_ascii_comments() {
     // Comments can precede the first section
     let comments = "999\r\nProgram\r\n".repeat(3);
-    let fmt = FileFormat::from_bytes(format!("{comments}  0\r\nSECTION\r\n"));
-    assert_eq!(fmt, FileFormat::DrawingInterchangeFormatAscii);
-    let fmt = FileFormat::from_bytes(format!("{comments}1000\r\n"));
-    assert_eq!(fmt, FileFormat::PlainText);
+    for section in ["  0\r\nSECTION\r\n", " 0\nSECTION\n", "0\nSECTION"] {
+        for data in [section, &format!("{comments}{section}")] {
+            let fmt = FileFormat::from_bytes(data);
+            assert_eq!(fmt, FileFormat::DrawingInterchangeFormatAscii, "{data:?}");
+        }
+    }
+    for data in ["0\r\n1000\r\n", &format!("{comments}1000\r\n")] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
 }
 
 #[cfg(feature = "reader-xml")]
@@ -158,7 +163,7 @@ fn test_extensible_markup_language_long_comment() {
 #[cfg(feature = "reader-xml")]
 #[test]
 fn test_extensible_markup_language_other_roots() {
-    // FreeMind map, description of a SOAP service and root that starts like the one of Atom
+    // FreeMind map and description of a SOAP service
     for xml in [
         r#"<map version="1.0.1"><node TEXT="Hello"/></map>"#,
         r#"<?xml version="1.0"?><map version="1.0.1"><node TEXT="Hello"/></map>"#,
@@ -167,7 +172,6 @@ fn test_extensible_markup_language_other_roots() {
             r#"xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"><binding name="a" type="b">"#,
             r#"<soap:binding/></binding></definitions>"#
         ),
-        "<feedback>Hello</feedback>",
     ] {
         let fmt = FileFormat::from_bytes(xml);
         assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage, "{xml}");
@@ -196,6 +200,11 @@ fn test_extensible_markup_language_without_declaration() {
         (
             "\n<!-- Comment --><gpx version=\"1.1\">",
             FileFormat::GpsExchangeFormat,
+        ),
+        ("\u{FEFF}<svg/>", FileFormat::ScalableVectorGraphics),
+        (
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24",
+            FileFormat::ScalableVectorGraphics,
         ),
         (
             "<a:list xmlns:a='urn:a'>\n  <a:item/>\n</a:list>\n",
@@ -756,6 +765,7 @@ fn test_subrip_text_other_numbers() {
     for data in [
         "\r\n\r\n53\r\n00:00:02,000 --> 00:00:04,500 X1:10 X2:20\r\nText\r\n",
         "7\n0:00:02.0 --> 0:00:04.5\nText\n",
+        "\u{FEFF}1\n00:00:02,000-->00:00:04,500\nText\n",
     ] {
         assert_eq!(FileFormat::from_bytes(data), FileFormat::SubripText);
     }

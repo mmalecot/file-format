@@ -73,7 +73,9 @@ identification. All of them are enabled by default.
 
 Disable the default features to choose the readers, which makes programs smaller. Without its
 reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`) is detected as
-[ZIP](`FileFormat::Zip`), and a [Plain Text (TXT)](`FileFormat::PlainText`) as
+[ZIP](`FileFormat::Zip`), a [Scalable Vector Graphics (SVG)](`FileFormat::ScalableVectorGraphics`)
+as [Extensible Markup Language (XML)](`FileFormat::ExtensibleMarkupLanguage`) if it has a
+declaration, and a [Plain Text (TXT)](`FileFormat::PlainText`) as
 [Arbitrary Binary Data (BIN)](`FileFormat::ArbitraryBinaryData`).
 
 - `reader` - Enables all reader features.
@@ -197,8 +199,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
   * [Wavefront Object (OBJ)](`FileFormat::WavefrontObject`)
   * [X BitMap (XBM)](`FileFormat::XBitmap`)
 - `reader-xml` - Enables [Extensible Markup Language (XML)](`FileFormat::ExtensibleMarkupLanguage`)
-  based file formats detection. Please note that these file formats may be detected without the
-  feature in certain cases.
+  based file formats detection.
   * [AbiWord (ABW)](`FileFormat::Abiword`)
   * [AbiWord Template (AWT)](`FileFormat::AbiwordTemplate`)
   * [Additive Manufacturing File Format (AMF)](`FileFormat::AdditiveManufacturingFileFormat`)

@@ -331,7 +331,7 @@ impl FileFormat {
             lines.next().unwrap_or_default(),
         );
         Ok(
-            if first == "999" && check(is_drawing_exchange_format(text))? {
+            if matches!(first, "0" | "999") && check(is_drawing_interchange_format(text))? {
                 Some(Self::DrawingInterchangeFormatAscii)
             } else if first.bytes().all(|byte| byte.is_ascii_digit()) && is_subrip_timing(second) {
                 Some(Self::SubripText)
@@ -795,10 +795,11 @@ fn is_json_literal(token: &[u8]) -> bool {
     rest.is_empty()
 }
 
-/// Checks if a text is a drawing in the text form of Drawing Exchange Format, after its comments.
+/// Checks if a text is a drawing in the text form of Drawing Interchange Format, after its
+/// comments.
 ///
 /// Returns `None` if there are only comments.
-fn is_drawing_exchange_format(text: &str) -> Option<bool> {
+fn is_drawing_interchange_format(text: &str) -> Option<bool> {
     // Each value follows a line with its code, which is 999 for the comments.
     let mut lines = text.lines().map(str::trim);
     loop {
@@ -811,16 +812,16 @@ fn is_drawing_exchange_format(text: &str) -> Option<bool> {
 
 /// Checks if a line gives the beginning and the end of a subtitle, as in SubRip Text.
 fn is_subrip_timing(line: &str) -> bool {
-    let is_time = |text: Option<&str>| {
-        text.is_some_and(|text| {
-            text.matches(':').count() == 2
-                && text
-                    .bytes()
-                    .all(|byte| byte.is_ascii_digit() || b",.:".contains(&byte))
-        })
+    let is_time = |text: &str| {
+        text.matches(':').count() == 2
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || b",.:".contains(&byte))
     };
-    let mut words = line.split_whitespace();
-    is_time(words.next()) && words.next() == Some("-->") && is_time(words.next())
+    // The spaces around the arrow can be missing, and a position can follow the times.
+    line.split_once("-->").is_some_and(|(start, end)| {
+        is_time(start.trim_end()) && end.split_whitespace().next().is_some_and(is_time)
+    })
 }
 
 /// Checks if the lines of a text start with the tags of LRC, among which a time.

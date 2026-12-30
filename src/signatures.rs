@@ -7,6 +7,9 @@
 //!
 //! The few signatures that are not in the first page of the data are matched after all the others,
 //! whatever their length, to spare reading other pages.
+//!
+//! The text formats whose beginning varies, such as the ones based on JSON and XML, have none: only
+//! their reader can tell them.
 
 signatures! {
     // 59 bytes
@@ -15,40 +18,7 @@ signatures! {
     value = b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version "
     value = b"Microsoft Visual Studio Solution File, Format Version "
 
-    // 54 bytes
-    format = PropertyListXml
-    value = b"<!DOCTYPE plist"
-    value = b"<plist"
-    value = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist"
-
-    // 52 bytes
-    format = Abiword
-    value = b"\xEF\xBB\xBF<!DOCTYPE abiword PUBLIC", b"<abiword template=\"false\"" offset = 102
-    value = b"<!DOCTYPE abiword PUBLIC", b"<abiword template=\"false\"" offset = 102
-    value = b"\xEF\xBB\xBF<abiword template=\"false\""
-    value = b"<abiword template=\"false\""
-
-    // 51 bytes
-    format = AbiwordTemplate
-    value = b"\xEF\xBB\xBF<!DOCTYPE abiword PUBLIC", b"<abiword template=\"true\"" offset = 102
-    value = b"<!DOCTYPE abiword PUBLIC", b"<abiword template=\"true\"" offset = 102
-    value = b"\xEF\xBB\xBF<abiword template=\"true\""
-    value = b"<abiword template=\"true\""
-
     // 48 bytes
-    format = JsonFeed
-    value = b"{\r\n    \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\n    \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\r    \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\r\n  \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\r\n\t\"version\": \"https://jsonfeed.org/version/"
-    value = b"{\n  \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\n\t\"version\": \"https://jsonfeed.org/version/"
-    value = b"{\r  \"version\": \"https://jsonfeed.org/version/"
-    value = b"{\r\t\"version\": \"https://jsonfeed.org/version/"
-    value = b"{\"version\": \"https://jsonfeed.org/version/"
-    value = b"{\"version\":\"https://jsonfeed.org/version/"
-
     format = SonyAlphaRaw
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x09\x00\x00\x00" offset = 10, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 46
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00" offset = 10, b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x20\x00\x00\x00" offset = 46, b"\x0F\x01\x02\x00\x10\x00\x00\x00" offset = 70
@@ -71,12 +41,6 @@ signatures! {
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 82, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 154
     value = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 82, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
     value = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 94, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
-
-    format = TimedTextMarkupLanguage
-    value = b"\xEF\xBB\xBF<tt xmlns=\"http://www.w3.org/ns/ttml\""
-    value = b"<tt xmlns=\"http://www.w3.org/ns/ttml\""
-    value = b"<tt:tt xmlns:tt="
-    value = b"<tt xml:lang="
 
     // 39 bytes
     format = PemCertificateSigningRequest
@@ -206,11 +170,6 @@ signatures! {
     format = SnesSpc700SoundFile
     value = b"SNES-SPC700 Sound File Data"
 
-    // 26 bytes
-    format = TrainingCenterXml
-    value = b"\xEF\xBB\xBF<TrainingCenterDatabase"
-    value = b"<TrainingCenterDatabase"
-
     // 25 bytes
     format = AsylumMusicFormat
     value = b"ASYLUM Music Format V1.0\0"
@@ -230,23 +189,7 @@ signatures! {
     value = b"#!/usr/bin/env clj"
     value = b"#!/usr/bin/clj"
 
-    format = MathematicalMarkupLanguage
-    value = b"\xEF\xBB\xBF<!DOCTYPE math PUBLIC"
-    value = b"<!DOCTYPE math PUBLIC"
-    value = b"\xEF\xBB\xBF<math"
-    value = b"<math"
-    value = b"\xEF\xBB\xBF<mml:math"
-    value = b"<mml:math"
-
     // 23 bytes
-    format = Extensible3d
-    value = b"\xEF\xBB\xBF<!DOCTYPE X3D PUBLIC"
-    value = b"<!DOCTYPE X3D PUBLIC"
-    value = b"\xEF\xBB\xBF<X3D"
-    value = b"\xEF\xBB\xBF<x3d"
-    value = b"<X3D"
-    value = b"<x3d"
-
     format = MatlabMatFile
     value = b"MATLAB 5.0 MAT-file", b"\x00\x01\x49\x4D" offset = 124
     value = b"MATLAB 5.0 MAT-file", b"\x01\x00\x4D\x49" offset = 124
@@ -383,12 +326,6 @@ signatures! {
     value = b"{\n.appVersion = \""
     value = b"{\r.appVersion = \""
 
-    format = Musicxml
-    value = b"\xEF\xBB\xBF<score-partwise"
-    value = b"<score-partwise"
-    value = b"\xEF\xBB\xBF<score-timewise"
-    value = b"<score-timewise"
-
     format = ScenaristClosedCaption
     value = b"Scenarist_SCC V1.0"
 
@@ -437,12 +374,6 @@ signatures! {
     format = AdvancedSystemsFormat
     value = b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"
 
-    format = DrawIo
-    value = b"\xEF\xBB\xBF<mxfile"
-    value = b"<mxfile"
-    value = b"\xEF\xBB\xBF<mxGraphModel"
-    value = b"<mxGraphModel"
-
     format = Fasttracker2ExtendedModule
     value = b"Extended Module:"
 
@@ -451,14 +382,6 @@ signatures! {
 
     format = MacosAlias
     value = b"book\0\0\0\0mark\0\0\0\0"
-
-    format = ScalableVectorGraphics
-    value = b"\xEF\xBB\xBF<!DOCTYPE svg"
-    value = b"<!DOCTYPE svg"
-    value = b"\xEF\xBB\xBF<SVG"
-    value = b"\xEF\xBB\xBF<svg"
-    value = b"<SVG"
-    value = b"<svg"
 
     format = SonyWave64
     value = b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"
@@ -476,10 +399,6 @@ signatures! {
     value = b"[Script Info]"
     value = b"\xEF\xBB\xBF[Script Info]"
 
-    format = UniversalSubtitleFormat
-    value = b"\xEF\xBB\xBF<USFSubtitles"
-    value = b"<USFSubtitles"
-
     format = VirtualRealityModelingLanguage
     value = b"#VRML V1.0 ascii"
     value = b"#VRML V2.0 utf8"
@@ -494,10 +413,6 @@ signatures! {
 
     format = CaligariTruespace
     value = b"Caligari V00.01"
-
-    format = Fictionbook
-    value = b"\xEF\xBB\xBF<FictionBook"
-    value = b"<FictionBook"
 
     format = FujifilmRaw
     value = b"FUJIFILMCCD-RAW"
@@ -590,18 +505,6 @@ signatures! {
     value = b"AT&TFORM", b"DJVU" offset = 12
     value = b"AT&TFORM", b"THUM" offset = 12
 
-    format = DrawingInterchangeFormatAscii
-    value = b"999\r\ndxflib"
-    value = b"999\r\ndxfrw"
-    value = b"999\ndxflib"
-    value = b"999\ndxfrw"
-    value = b"  0\r\nSECTION"
-    value = b" 0\r\nSECTION"
-    value = b"0\r\nSECTION"
-    value = b"  0\nSECTION"
-    value = b" 0\nSECTION"
-    value = b"0\nSECTION"
-
     format = ExtensibleMarkupLanguage
     value = b"\xFE\xFF\0<\0?\0x\0m\0l"
     value = b"\xFF\xFE<\0?\0x\0m\0l\0"
@@ -652,17 +555,7 @@ signatures! {
     format = Twinvq
     value = b"TWIN97012000"
 
-    format = XmlShareablePlaylistFormat
-    value = b"\xEF\xBB\xBF<playlist"
-    value = b"<playlist"
-
     // 11 bytes
-    format = CollaborativeDesignActivity
-    value = b"\xEF\xBB\xBF<COLLADA"
-    value = b"\xEF\xBB\xBF<collada"
-    value = b"<COLLADA"
-    value = b"<collada"
-
     format = GeneralDigitalMusic
     value = b"\x47\x44\x4D\xFE", b"\r\n\x1AGMFS" offset = 68
 
@@ -678,10 +571,6 @@ signatures! {
     format = RadianceHdr
     value = b"#?RADIANCE\n"
     value = b"#?RGBE\n"
-
-    format = TileSetXml
-    value = b"\xEF\xBB\xBF<tileset"
-    value = b"<tileset"
 
     format = Vcard
     value = b"BEGIN:VCARD"
@@ -787,23 +676,6 @@ signatures! {
     value = b"TMR SEGA" offset = 32752, b"\x4E" offset = 32767
     value = b"TMR SEGA" offset = 32752, b"\x4F" offset = 32767
 
-    format = SubripText
-    value = b"\xEF\xBB\xBF0\r\n00:"
-    value = b"\xEF\xBB\xBF1\r\n00:"
-    value = b"\xEF\xBB\xBF0\n00:"
-    value = b"\xEF\xBB\xBF1\n00:"
-    value = b"\r\n1\r\n00:"
-    value = b"0\r\n00:"
-    value = b"1\r\n00:"
-    value = b"\n1\n00:"
-    value = b"0\n00:"
-    value = b"1\n00:"
-
-    format = SynchronizedAccessibleMediaInterchange
-    value = b"<SAMI>"
-    value = b"<sami>"
-    value = b"\xEF\xBB\xBF<SAMI>"
-
     format = WebVideoTextTracks
     value = b"\xEF\xBB\xBFWEBVTT"
     value = b"WEBVTT"
@@ -815,10 +687,6 @@ signatures! {
     format = XPixmap
     value = b"/* XPM */"
     value = b"! XPM2"
-
-    format = XmlLocalizationInterchangeFileFormat
-    value = b"\xEF\xBB\xBF<xliff"
-    value = b"<xliff"
 
     // 8 bytes
     format = ActionsMediaVideo
@@ -837,10 +705,6 @@ signatures! {
     format = Applesingle
     value = b"\x00\x05\x16\x00\x00\x01\x00\x00"
     value = b"\x00\x05\x16\x00\x00\x02\x00\x00"
-
-    format = Atom
-    value = b"\xEF\xBB\xBF<feed"
-    value = b"<feed"
 
     format = AudioInterchangeFileFormat
     value = b"FORM", b"AIFC" offset = 8
@@ -1116,10 +980,6 @@ signatures! {
     value = b"Rar!\x1A\x07\x01\0"
     value = b"Rar!\x1A\x07\0"
 
-    format = SimpleObjectAccessProtocol
-    value = b"\xEF\xBB\xBF<soap"
-    value = b"<soap"
-
     format = Soundfont2
     value = b"RIFF", b"sfbk" offset = 8
 
@@ -1177,18 +1037,6 @@ signatures! {
 
     format = Ace
     value = b"**ACE**" offset = 7
-
-    format = AdditiveManufacturingFileFormat
-    value = b"\xEF\xBB\xBF<amf"
-    value = b"<amf"
-
-    format = AdvancedStreamRedirector
-    value = b"\xEF\xBB\xBF<ASX"
-    value = b"\xEF\xBB\xBF<Asx"
-    value = b"\xEF\xBB\xBF<asx"
-    value = b"<ASX"
-    value = b"<Asx"
-    value = b"<asx"
 
     format = AppleItunesAudio
     value = b"ftypM4A" offset = 4
@@ -1248,18 +1096,6 @@ signatures! {
     format = Flatgeobuf
     value = b"\x66\x67\x62\x03\x66\x67\x62"
 
-    format = GeographyMarkupLanguage
-    value = b"\xEF\xBB\xBF<gml"
-    value = b"<gml"
-
-    format = GpsExchangeFormat
-    value = b"\xEF\xBB\xBF<gpx"
-    value = b"<gpx"
-
-    format = KeyholeMarkupLanguage
-    value = b"\xEF\xBB\xBF<kml"
-    value = b"<kml"
-
     format = KodakPhotoCd
     value = b"PCD_OPA"
     value = b"PCD_IPI" offset = 2048
@@ -1274,19 +1110,11 @@ signatures! {
     format = Model3dAscii
     value = b"3dmodel"
 
-    format = MpegDashMediaPresentationDescription
-    value = b"\xEF\xBB\xBF<MPD"
-    value = b"<MPD"
-
     format = Pmtiles
     value = b"PMTiles"
 
     format = PolygonModelData
     value = b"\x50\x6D\x64\x00\x00\x80\x3F"
-
-    format = ReallySimpleSyndication
-    value = b"\xEF\xBB\xBF<rss"
-    value = b"<rss"
 
     format = SonyMovie
     value = b"ftypmqt" offset = 4
@@ -1308,20 +1136,12 @@ signatures! {
     value = b"ftyp3gs" offset = 4
     value = b"ftyp3gt" offset = 4
 
-    format = TileMapXml
-    value = b"\xEF\xBB\xBF<map"
-    value = b"<map"
-
     format = WebArchive
     value = b"WARC/0."
     value = b"WARC/1."
 
     format = WebassemblyText
     value = b"(module"
-
-    format = XslTransformations
-    value = b"\xEF\xBB\xBF<xsl"
-    value = b"<xsl"
 
     // 6 bytes
     format = ApacheArrowIpcFile
