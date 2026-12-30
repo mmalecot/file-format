@@ -3,7 +3,7 @@
 import hashlib
 from functools import partial
 
-from containers import CREATOR, DATE, align, guid, pack, riff, riff_chunk, zeros
+from containers import CREATOR, DATE, XML, align, guid, pack, riff, riff_chunk, zeros
 from readers import command, python
 from registry import fixture
 
@@ -94,6 +94,41 @@ def cd_audio() -> bytes:
     # Version, track, identifier of the disc, start (without the first 2 seconds) and length
     position = pack("<HHIII", 1, 1, 0x12345678, start - 150, length) + time(start) + time(length)
     return riff(b"CDDA", riff_chunk(b"fmt ", position))
+
+
+def extensible_metadata_platform() -> str:
+    """Returns the title of a document."""
+    return """\
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+      <dc:title>
+        <rdf:Alt><rdf:li xml:lang="x-default">Fixture</rdf:li></rdf:Alt>
+      </dc:title>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>
+"""
+
+
+# Exiv2 decodes the metadata with the library of Adobe
+titled = command(
+    *("exiv2", "-K", "Xmp.dc.title", "-Pt", "{}"), output='lang="x-default" Fixture\n', quiet=True
+)
+
+
+@fixture("metadata/extensible_metadata_platform_1.xmp", opens=titled)
+def extensible_metadata_platform_in_packet() -> bytes:
+    """A title, in the packet that lets programs find it in any file."""
+    # Byte order mark, identifier of all the packets, then whether the packet can be changed
+    start = '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+    return f'{start}\n{extensible_metadata_platform()}<?xpacket end="w"?>\n'.encode()
+
+
+@fixture("metadata/extensible_metadata_platform_2.xmp", opens=titled)
+def extensible_metadata_platform_without_packet() -> bytes:
+    """A title, after an XML declaration."""
+    return (XML + extensible_metadata_platform()).encode()
 
 
 def id3v2(version: int) -> bytes:

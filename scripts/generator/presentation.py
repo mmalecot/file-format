@@ -25,8 +25,8 @@ from office import (
     star_office,
     uniform_office,
 )
-from readers import command, libreoffice
-from registry import fixture
+from readers import command, libreoffice, python
+from registry import Reader, fixture
 
 presented = libreoffice("Hello", "pdf")
 
@@ -294,6 +294,58 @@ def uniform_office_format_presentation() -> bytes:
     rules = node("演:公用处理规则", "p0000", node("演:度量单位", "p0055", "cm"))
     body = node("uof:演示文稿", "u0048", rules, node("演:主体", "p0034", slides))
     return uniform_office("presentation", node("uof:对象集", "u0033", shape), body)
+
+
+def synchronized(dtd: str) -> Reader:
+    """Returns a reader that validates a presentation with a DTD of the W3C and finds its media."""
+    code = f"""
+import os, urllib.request
+from lxml import etree
+class Online(etree.Resolver):
+    def resolve(self, url, identifier, context):
+        return self.resolve_string(urllib.request.urlopen(url).read(), context, base_url=url)
+parser = etree.XMLParser(load_dtd=True, no_network=False, resolve_entities=True)
+parser.resolvers.add(Online())
+root = etree.fromstring('<!DOCTYPE smil SYSTEM "https://www.w3.org/{dtd}"><smil/>', parser)
+presentation = etree.parse(path)
+print(root.getroottree().docinfo.externalDTD.validate(presentation))
+os.chdir(os.path.dirname(path))
+print(*map(os.path.exists, presentation.xpath("//@src")))
+"""
+    return python(code, "lxml", output="True\nTrue True\n")
+
+
+def slides(attributes: str = "") -> str:
+    """Returns a sequence of a text and an image, which last two seconds each."""
+    return f"""\
+<smil{attributes}>
+  <body>
+    <seq>
+      <text src="../other/plain_text.txt" dur="2s"/>
+      <img src="../image/portable_network_graphics.png" dur="2s"/>
+    </seq>
+  </body>
+</smil>
+"""
+
+
+@fixture(
+    "presentation/synchronized_multimedia_integration_language_1.smil",
+    opens=synchronized("2008/SMIL30/SMIL30Language.dtd"),
+)
+def synchronized_multimedia_integration_language_3_0() -> bytes:
+    """A sequence for SMIL 3.0, with an XML declaration."""
+    names = ' xmlns="http://www.w3.org/ns/SMIL" version="3.0" baseProfile="Language"'
+    return (XML + slides(names)).encode()
+
+
+@fixture(
+    "presentation/synchronized_multimedia_integration_language_2.smil",
+    opens=synchronized("TR/1998/REC-smil-19980615/SMIL10.dtd"),
+)
+def synchronized_multimedia_integration_language_1_0() -> bytes:
+    """The same sequence for SMIL 1.0, which has no namespace, without XML declaration."""
+    return slides().encode()
 
 
 @fixture("presentation/starimpress.sdd", opens=presented)

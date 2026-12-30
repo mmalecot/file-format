@@ -175,6 +175,8 @@
 - Improve Web Application Archive (WAR) detection for archives without `web.xml` when using
   `reader-zip` feature
 - Improve Windows Bitmap (BMP) detection for files made for OS/2
+- Improve Windows Media Playlist (WPL) detection for documents with an XML declaration when using
+  `reader-xml` feature
 - Improve X PixMap (XPM) detection for version 2 of the format
 - Improve XPInstall (XPI) detection for unsigned extensions when using `reader-zip` feature
 - Improve ZIP detection for the first part of split archives
@@ -374,6 +376,7 @@
 - Electron Archive (ASAR)
 - Expert Witness Compression Format (EWF)
 - Extensible Image Serialization Format (XISF)
+- Extensible Metadata Platform (XMP)
 - Farandole Composer Module (FAR)
 - FlashPix (FPX)
 - FlatGeobuf (FGB)
@@ -511,6 +514,7 @@
 - Sun Raster (RAS)
 - Symbolic Link (SYLK)
 - Synchronized Accessible Media Interchange (SAMI)
+- Synchronized Multimedia Integration Language (SMIL)
 - TopoJSON
 - Transport Neutral Encapsulation Format (TNEF)
 - True Audio (TTA)

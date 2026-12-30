@@ -224,6 +224,26 @@ fn test_extensible_markup_language_without_declaration() {
 
 #[cfg(feature = "reader-xml")]
 #[test]
+fn test_extensible_metadata_platform_roots() {
+    // The element around the RDF had another name at first, and it is optional in a packet
+    let rdf = "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><a/></rdf:RDF>";
+    for (data, fmt) in [
+        (
+            format!("<x:xapmeta xmlns:x=\"adobe:ns:meta/\">{rdf}</x:xapmeta>"),
+            FileFormat::ExtensibleMetadataPlatform,
+        ),
+        (
+            format!("<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>{rdf}"),
+            FileFormat::ExtensibleMetadataPlatform,
+        ),
+        (rdf.to_owned(), FileFormat::ExtensibleMarkupLanguage),
+    ] {
+        assert_eq!(FileFormat::from_bytes(&data), fmt, "{data}");
+    }
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
 fn test_geography_markup_language_other_namespaces() {
     // These elements are in another namespace, although they declare the one of GML too
     for tag in [
@@ -992,6 +1012,15 @@ fn test_windows_cursor_and_icon_without_image() {
         assert_ne!(fmt, FileFormat::WindowsCursor);
         assert_ne!(fmt, FileFormat::WindowsIcon);
     }
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_windows_media_playlist_declaration() {
+    // The playlists have the same root as the documents in SMIL
+    let data = "<?xml version=\"1.0\"?>\n<?wpl version=\"1.0\"?>\n<smil><head/></smil>\n";
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::WindowsMediaPlaylist);
 }
 
 #[cfg(feature = "reader-txt")]

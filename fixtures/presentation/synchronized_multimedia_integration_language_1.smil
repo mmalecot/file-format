@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<smil xmlns="http://www.w3.org/ns/SMIL" version="3.0" baseProfile="Language">
+  <body>
+    <seq>
+      <text src="../other/plain_text.txt" dur="2s"/>
+      <img src="../image/portable_network_graphics.png" dur="2s"/>
+    </seq>
+  </body>
+</smil>

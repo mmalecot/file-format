@@ -1,0 +1,8 @@
+<smil>
+  <body>
+    <seq>
+      <text src="../other/plain_text.txt" dur="2s"/>
+      <img src="../image/portable_network_graphics.png" dur="2s"/>
+    </seq>
+  </body>
+</smil>

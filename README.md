@@ -532,6 +532,7 @@ Data (BIN).
 - AppleDouble
 - BitTorrent (torrent)
 - CD Audio (CDA)
+- Extensible Metadata Platform (XMP)
 - ID3v2 (ID3)
 - Meta Information Encapsulation (MIE)
 - Program Database (PDB)
@@ -741,6 +742,7 @@ Data (BIN).
 - OpenOffice.org XML Presentation (SXI)
 - OpenOffice.org XML Presentation Template (STI)
 - StarImpress (SDD)
+- Synchronized Multimedia Integration Language (SMIL)
 - Uniform Office Format Presentation (UOP)
 - WordPerfect Presentations (SHW)
 

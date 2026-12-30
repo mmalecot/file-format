@@ -183,7 +183,9 @@ impl FileFormat {
     ) -> Result<Option<Self>, TooShort> {
         // Leaves out the scripts of PHP, which start with an instruction.
         let text = text.trim_start();
-        if !text.starts_with('<') || text.starts_with("<?") && !text.starts_with("<?xml") {
+        let is_document =
+            !text.starts_with("<?") || text.starts_with("<?xml") || text.starts_with("<?xpacket ");
+        if !text.starts_with('<') || !is_document {
             return Ok(None);
         }
         let root = Root::find(text);
@@ -388,6 +390,8 @@ impl FileFormat {
             "COLLADA" => Self::CollaborativeDesignActivity,
             "mxfile" | "mxGraphModel" => Self::DrawIo,
             "X3D" => Self::Extensible3d,
+            "xapmeta" | "xmpmeta" => Self::ExtensibleMetadataPlatform,
+            "RDF" if root.prolog.contains("<?xpacket ") => Self::ExtensibleMetadataPlatform,
             "stylesheet" | "transform" if namespace == "http://www.w3.org/1999/XSL/Transform" => {
                 Self::XslTransformations
             }
@@ -444,6 +448,8 @@ impl FileFormat {
             _ if root.name.eq_ignore_ascii_case("sami") => {
                 Self::SynchronizedAccessibleMediaInterchange
             }
+            "smil" if root.prolog.contains("<?wpl ") => Self::WindowsMediaPlaylist,
+            "smil" => Self::SynchronizedMultimediaIntegrationLanguage,
             "map" if root.attribute("orientation").is_some() => Self::TileMapXml,
             "tileset" => Self::TileSetXml,
             "tt" if namespace.starts_with("http://www.w3.org/ns/ttml") => {

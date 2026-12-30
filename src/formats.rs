@@ -1742,6 +1742,14 @@ formats! {
         ],
     ),
 
+    ExtensibleMetadataPlatform: (
+        name: "Extensible Metadata Platform",
+        short_name: "XMP",
+        media_type: "application/rdf+xml",
+        extension: "xmp",
+        kind: Metadata,
+    ),
+
     FarandoleComposerModule: (
         name: "Farandole Composer Module",
         short_name: "FAR",
@@ -6034,6 +6042,14 @@ formats! {
         media_type: "application/x-sami",
         extension: "smi",
         kind: Subtitle,
+    ),
+
+    SynchronizedMultimediaIntegrationLanguage: (
+        name: "Synchronized Multimedia Integration Language",
+        short_name: "SMIL",
+        media_type: "application/smil+xml",
+        extension: "smil",
+        kind: Presentation,
     ),
 
     TagImageFileFormat: (
