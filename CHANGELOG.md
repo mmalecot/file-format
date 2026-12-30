@@ -412,6 +412,7 @@
 - Kodak Digital Camera (KDC)
 - Kodak Digital Camera Raw (DCR)
 - Kodak Photo CD (PCD)
+- Krita Document (KRA)
 - LASer (LAS)
 - LASzip (LAZ)
 - Leaf Mosaic (MOS)
@@ -444,6 +445,7 @@
 - Network Common Data Form (netCDF)
 - Neuroimaging Informatics Technology Initiative (NIfTI)
 - Nintendo Relocatable Object (NRO)
+- NuGet Package (NUPKG)
 - Nullsoft Video (NSV)
 - NumPy Array (NPY)
 - NuppelVideo (NUV)
@@ -459,6 +461,7 @@
 - OpenMG Audio (OMA)
 - OpenStreetMap Protocolbuffer Binary Format (PBF)
 - OpenStreetMap XML (OSM)
+- Outlook Item (MSG)
 - Pack200
 - PaintShop Pro Image (PSP)
 - Pentax Electronic File (PEF)

@@ -617,6 +617,17 @@ fn test_office_open_xml_document_beginning() {
     assert_eq!(FileFormat::from_bytes(&data), FileFormat::Zip);
 }
 
+#[cfg(feature = "reader-cfb")]
+#[test]
+fn test_outlook_item_without_class() {
+    // Some programs do not write the class of the root
+    let mut data = std::fs::read("fixtures/other/outlook_item.msg").unwrap();
+    let class = b"\x0B\x0D\x02\0\0\0\0\0\xC0\0\0\0\0\0\0\x46";
+    let start = data.windows(16).position(|bytes| bytes == class).unwrap();
+    data[start..start + 16].fill(0);
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::OutlookItem);
+}
+
 #[test]
 fn test_pcap_now_generic_capture_block_type_only() {
     // Text starting with LF CR CR LF is not pcapng without the byte-order magic

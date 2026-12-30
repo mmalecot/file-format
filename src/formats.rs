@@ -2787,6 +2787,14 @@ formats! {
         ],
     ),
 
+    KritaDocument: (
+        name: "Krita Document",
+        short_name: "KRA",
+        media_type: "application/x-krita",
+        extension: "kra",
+        kind: Image,
+    ),
+
     Larc: (
         name: "LArc",
         short_name: "LZS",
@@ -4099,6 +4107,14 @@ formats! {
         ],
     ),
 
+    NugetPackage: (
+        name: "NuGet Package",
+        short_name: "NUPKG",
+        media_type: "application/x-nupkg",
+        extension: "nupkg",
+        kind: Package,
+    ),
+
     NullsoftVideo: (
         name: "Nullsoft Video",
         short_name: "NSV",
@@ -4581,6 +4597,14 @@ formats! {
         extension: "odex",
         kind: Executable,
         signatures: [b"dey\n"],
+    ),
+
+    OutlookItem: (
+        name: "Outlook Item",
+        short_name: "MSG",
+        media_type: "application/vnd.ms-outlook",
+        extension: "msg",
+        kind: Other,
     ),
 
     Pack200: (

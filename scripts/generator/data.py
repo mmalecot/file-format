@@ -2055,3 +2055,44 @@ def personal_storage_table() -> bytes:
     header += pack("<BBHQ", 0x80, 0, 0, 4 * len(numbers))
     header = b"!BDN" + pack("<I", checksum(header[:471])) + header + pack("<I", checksum(header))
     return header.ljust(0x4400, b"\0") + maps + pages + body
+
+
+@fixture(
+    "other/outlook_item.msg",
+    opens=python(
+        "import extract_msg; mail = extract_msg.openMsg(path);"
+        "print(mail.subject, mail.sender, mail.to, int(mail.date.timestamp()), mail.body)",
+        "extract-msg",
+        output=f"Fixture Alice Bob <bob@example.org> {DATE} Hello",
+    ),
+)
+def outlook_item() -> bytes:
+    """A mail with a recipient."""
+
+    def item(header: bytes, properties: dict[int, int | str]) -> Storage:
+        """Returns an object from its properties, by tag: identifier, then type."""
+        streams: Storage = {}
+        for tag, value in properties.items():
+            if isinstance(value, str):
+                data = value.encode("utf-16-le")
+                streams[f"__substg1.0_{tag:08X}"] = data
+                # The size counts a final null character, which is not stored
+                value = len(data) + 2
+            # Tag, flags (readable and writable), value or its size
+            header += pack("<IIQ", tag, 2 | 4, value)
+        return streams | {"__properties_version1.0": header}
+
+    # Class, subject, date, then name, type of address and address of the sender
+    mail = {0x001A001F: "IPM.Note", 0x0037001F: "Fixture", 0x00390040: WINDOWS_DATE}
+    mail |= {0x0C1A001F: "Alice", 0x0C1E001F: "SMTP", 0x0C1F001F: "alice@example.org"}
+    # Flags (read), body, encoding of the texts (Unicode)
+    mail |= {0x0E070003: 1, 0x1000001F: "Hello", 0x340D0003: 0x40000}
+    # Type (main recipient), rank, then name, type of address and address
+    recipient = {0x0C150003: 1, 0x30000003: 0}
+    recipient |= {0x3001001F: "Bob", 0x3002001F: "SMTP", 0x3003001F: "bob@example.org"}
+    # Next recipient, next attached file, numbers of both
+    content = item(pack("<8x4I8x", 1, 0, 1, 0), mail)
+    content["__recip_version1.0_#00000000"] = item(zeros(8), recipient)
+    # Sets, entries and texts of the custom properties (none)
+    content["__nameid_version1.0"] = {f"__substg1.0_000{part}0102": b"" for part in (2, 3, 4)}
+    return compound_file(content, "00020d0b-0000-0000-c000-000000000046")

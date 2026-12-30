@@ -7,6 +7,7 @@ from string import ascii_lowercase, ascii_uppercase, digits
 
 from containers import (
     DATE,
+    OPEN_XML,
     XML,
     Storage,
     align,
@@ -16,6 +17,7 @@ from containers import (
     open_package,
     pack,
     png,
+    relationships,
     zeros,
     zip_file,
 )
@@ -617,6 +619,67 @@ def microsoft_visual_studio_extension() -> bytes:
             "extension/package.json": ("application/json", json.dumps(description)),
         },
         {},
+    )
+
+
+# Opens a package with the libraries of NuGet and of the Open Packaging Conventions, for which it
+# fetches .NET
+NUGET = """
+import io, os, tarfile
+from urllib.request import urlopen
+from zipfile import ZipFile
+site = "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16"
+with urlopen(f"{site}/dotnet-runtime-10.0.16-linux-x64.tar.gz") as runtime:
+    tarfile.open(fileobj=runtime, mode="r|gz").extractall(filter="data")
+os.environ |= {"DOTNET_ROOT": os.getcwd(), "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"}
+import pythonnet
+pythonnet.load("coreclr")
+import clr
+names = "Common", "Configuration", "Frameworks", "Packaging", "Versioning"
+for library in *(f"NuGet.{name}/7.0.1" for name in names), "System.IO.Packaging/10.0.16":
+    with urlopen(f"https://www.nuget.org/api/v2/package/{library}") as file:
+        package = ZipFile(io.BytesIO(file.read()))
+    clr.AddReference(package.extract(f"lib/net8.0/{os.path.dirname(library)}.dll"))
+from NuGet.Packaging import PackageArchiveReader
+from System.IO import FileAccess, FileMode, FileShare, StreamReader
+from System.IO.Packaging import Package
+package = PackageArchiveReader(path)
+text = StreamReader(package.GetStream("content/hello.txt")).ReadToEnd()
+properties = Package.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read).PackageProperties
+print(package.GetIdentity(), properties.Identifier, properties.Version, text)
+"""
+
+
+@fixture(
+    "package/nuget_package.nupkg",
+    opens=python(NUGET, "pythonnet", output="Fixture.1.0.0 Fixture 1.0.0 Hello"),
+)
+def nuget_package() -> bytes:
+    """A text."""
+    manifest = (
+        f'{XML}<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">'
+        "<metadata><id>Fixture</id><version>1.0.0</version><authors>Fixture</authors>"
+        "<description>Fixture</description></metadata></package>"
+    )
+    names = f"{OPEN_XML}/package/2006/metadata/core-properties"
+    properties = (
+        f'{XML}<coreProperties xmlns="{names}" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        "<dc:creator>Fixture</dc:creator><dc:description>Fixture</dc:description>"
+        "<dc:identifier>Fixture</dc:identifier><version>1.0.0</version></coreProperties>"
+    )
+    path = "package/services/metadata/core-properties/00000000000000000000000000000001.psmdcp"
+    kind = "application/vnd.openxmlformats-package.core-properties+xml"
+    links = {
+        "/Fixture.nuspec": "http://schemas.microsoft.com/packaging/2010/07/manifest",
+        f"/{path}": f"{OPEN_XML}/package/2006/relationships/metadata/core-properties",
+    }
+    return open_package(
+        {
+            "Fixture.nuspec": ("application/octet", manifest),
+            "content/hello.txt": ("application/octet", "Hello\n"),
+            path: (kind, properties),
+        },
+        {"_rels/.rels": relationships(links)},
     )
 
 

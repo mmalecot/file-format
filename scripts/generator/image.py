@@ -1603,6 +1603,76 @@ def openraster() -> bytes:
     )
 
 
+@fixture(
+    "image/krita_document.kra",
+    opens=python(
+        "from krita4python import read_kra; document = read_kra(path);"
+        "(layer,) = document.iter_paint_layers(); pixels = layer.image;"
+        "print(layer.name, pixels.getbbox(), pixels.getpixel((0, 0)), document.merged_image.size)",
+        "krita4python",
+        output="Fixture (0, 0, 1, 1) (0, 0, 0, 255) (1, 1)\n",
+    ),
+)
+def krita_document() -> bytes:
+    """A layer of one black pixel, with the preview and the merged image for other programs."""
+
+    def document(root: str, kind: str, version: str, content: str, options: str = "") -> str:
+        """Returns a document of a type that KDE defines."""
+        site = f"http://www.calligra.org/DTD/{kind}"
+        names = f"PUBLIC '-//KDE//DTD {kind} {version}//EN' '{site}-{version}.dtd'"
+        start = f'{XML}<!DOCTYPE {root} {names}>\n<{root} xmlns="{site}"{options}>'
+        return f"{start}{content}</{root}>"
+
+    def color_profile() -> bytes:
+        """Returns the profile of a layer, without which Krita opens the file but complains."""
+        # Name and copyright: one text, records of 12 bytes, language, size and offset
+        name = "Fixture".encode("utf-16-be")
+        text = b"mluc" + pack(">4xII4sII", 1, 12, b"enUS", len(name), 28) + name
+        # Light at 5,000 K, whose three coordinates are the red, the green and the blue
+        x, y, z = 0xF6D6, 0x10000, 0xD32D
+        colors = {b"wtpt": (x, y, z), b"rXYZ": (x, 0, 0), b"gXYZ": (0, y, 0), b"bXYZ": (0, 0, z)}
+        tags = {b"desc": text, b"cprt": text}
+        tags |= {tag: b"XYZ " + pack(">4x3I", *color) for tag, color in colors.items()}
+        # Linear values
+        tags |= {tag: b"curv" + zeros(8) for tag in (b"rTRC", b"gTRC", b"bTRC")}
+        table, body = pack(">I", len(tags)), b""
+        for tag, data in tags.items():
+            table += tag + pack(">II", 132 + 12 * len(tags) + len(body), len(data))
+            body += align(data, 4)
+        # Size, module, version, class, colors, connection, date (2026-01-01), signature, white
+        header = pack(">III", 128 + len(table + body), 0, 0x04400000) + b"mntrRGB XYZ "
+        header += pack(">6H4s28x3I", 2026, 1, 1, 0, 0, 0, b"acsp", x, y, z)
+        return header.ljust(128, b"\0") + table + body
+
+    layer = '<layer name="Fixture" filename="layer2" nodetype="paintlayer" colorspacename="RGBA"/>'
+    image = '<IMAGE name="Fixture" mime="application/x-kra" colorspacename="RGBA"'
+    image += f' width="1" height="1"><layers>{layer}</layers></IMAGE>'
+    options = ' editor="Krita" syntaxVersion="2.0"'
+    title = "<about><title>Fixture</title></about>"
+
+    # Compressed tile of 64 by 64 pixels, whose blue, green, red and opacity are apart. LZF gives 2
+    # bytes of each one, the pixel and a zero, then 15 copies of 264 zeros and one of 134.
+    copies = b"\xe0\xff\0" * 15 + b"\xe0\x7d\0"
+    tile = b"\1" + b"".join(bytes([1, value, 0]) + copies for value in (0, 0, 0, 255))
+    pixels = "VERSION 2\nTILEWIDTH 64\nTILEHEIGHT 64\nPIXELSIZE 4\nDATA 1\n"
+    # Position of the only tile, codec, size
+    pixels += f"0,0,LZF,{len(tile)}\n"
+    path = "Fixture/layers/layer2"
+    return zip_file(
+        {
+            "mimetype": "application/x-krita",
+            "maindoc.xml": document("DOC", "krita", "2.0", image, options),
+            "documentinfo.xml": document("document-info", "document-info", "1.1", title),
+            "preview.png": png(),
+            path: pixels.encode() + tile,
+            # The pixels outside the tiles are transparent
+            f"{path}.defaultpixel": zeros(4),
+            f"{path}.icc": color_profile(),
+            "mergedimage.png": png(),
+        }
+    )
+
+
 # Drawing for Illustrator 9, in the language that Adobe published until the version 7
 ILLUSTRATOR = b"""\
 %!PS-Adobe-3.0

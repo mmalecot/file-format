@@ -217,6 +217,7 @@ impl FileFormat {
             0x00021302_0000_0000_c000_000000000046 => Self::MicrosoftWorksWordProcessor,
             0x0ea45ab2_9e0a_11d1_a407_00c04fb932ba => Self::MicrosoftWorksWordProcessor,
             0x28cddbc2_0ae2_11ce_a29a_00aa004a1a72 => Self::MicrosoftWorksWordProcessor,
+            0x00020d0b_0000_0000_c000_000000000046 => Self::OutlookItem,
             0x83a33d36_27c5_11ce_bfd4_00400513bb57 => Self::SolidworksAssembly,
             0x83a33d34_27c5_11ce_bfd4_00400513bb57 => Self::SolidworksDrawing,
             0x83a33d30_27c5_11ce_bfd4_00400513bb57 => Self::SolidworksPart,
@@ -264,6 +265,8 @@ impl FileFormat {
                     Self::MicrosoftVisioDrawing
                 } else if holds("Workbook") || holds("Book") {
                     Self::MicrosoftExcelSpreadsheet
+                } else if holds("__properties_version1.0") {
+                    Self::OutlookItem
                 } else if holds("Contents")
                     && names
                         .iter()
@@ -1171,6 +1174,7 @@ impl FileFormat {
             "application/vnd.sun.xml.writer.global" => Self::OpenofficeOrgXmlMasterDocument,
             "application/vnd.sun.xml.writer.template" => Self::OpenofficeOrgXmlTextDocumentTemplate,
             "application/x-ibooks+zip" => Self::AppleIbooks,
+            "application/x-krita" => Self::KritaDocument,
             "application/x-vnd.corel.draw.document+zip"
             | "application/x-vnd.corel.zcf.draw.document+zip" => Self::CoreldrawDrawing,
             "image/openraster" => Self::Openraster,
@@ -1330,6 +1334,7 @@ impl ZipClue {
             ) => Self::Format(FileFormat::AppleKeynote),
             (None, b"index.xml") => Self::Content(ZipContent::IworkXml),
             (None, b"install.rdf") => Self::Format(FileFormat::Xpinstall),
+            (None, b"maindoc.xml") => Self::Content(ZipContent::KofficeXml),
             (None, b"mimetype") => Self::Content(ZipContent::MediaType),
             (None, _) if name.ends_with(b".amf") => {
                 Self::Format(FileFormat::AdditiveManufacturingFileFormat)
@@ -1338,6 +1343,7 @@ impl ZipClue {
             (None, _) if name.ends_with(b".kml") => {
                 Self::Format(FileFormat::KeyholeMarkupLanguageZip)
             }
+            (None, _) if name.ends_with(b".nuspec") => Self::Format(FileFormat::NugetPackage),
             (None, _)
                 if name.ends_with(b".usd")
                     || name.ends_with(b".usda")
@@ -1400,6 +1406,8 @@ enum ZipContent {
     IworkDocument,
     /// Main file of an older iWork document.
     IworkXml,
+    /// Main file of a document of KOffice, on which Krita is based.
+    KofficeXml,
     /// Manifest of an OpenDocument package.
     Manifest,
     /// Media type of the archive.
@@ -1419,6 +1427,9 @@ impl ZipContent {
             Self::IworkXml if content.holds("<ls:document") => Some(FileFormat::AppleNumbers),
             Self::IworkXml if content.holds("<sl:document") => Some(FileFormat::ApplePages),
             Self::IworkXml => None,
+            Self::KofficeXml => content
+                .holds("DTD krita")
+                .then_some(FileFormat::KritaDocument),
             Self::Manifest => {
                 let content = String::from_utf8_lossy(content);
                 let (_, media_type) = content.split_once("manifest:media-type=\"")?;
