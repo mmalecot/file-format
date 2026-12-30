@@ -375,10 +375,12 @@ impl crate::FileFormat {
         // Calculates the number of locations that a FAT sector holds.
         let sector_locations = (sector_size / 4) as u32;
 
-        // Browses the chain of directory sectors.
+        // Browses the chain of directory sectors, which is endless if it is larger than the file.
+        let len = reader.seek(SeekFrom::End(0))?;
+        let size_limit = len.min((ENTRY_LIMIT * ENTRY_SIZE) as u64) as usize;
         let mut directory = Vec::new();
         let mut location = first_directory_sector_location;
-        while directory.len() < ENTRY_LIMIT * ENTRY_SIZE && location <= LOCATION_LIMIT {
+        while directory.len() < size_limit && location <= LOCATION_LIMIT {
             // Reads the directory entries of the sector.
             reader.seek(SeekFrom::Start(sector_size * (1 + u64::from(location))))?;
             directory.extend(reader.read_bytes(sector_size as usize)?);
@@ -418,8 +420,9 @@ impl crate::FileFormat {
                 continue;
             };
 
-            // Stops at the limit, since the tree of a malformed file can be endless.
-            if names.len() == ENTRY_LIMIT {
+            // Stops after as many entries as there are, since the tree of a malformed file can be
+            // endless.
+            if names.len() == entries.len() {
                 break;
             }
 
