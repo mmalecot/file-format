@@ -552,6 +552,17 @@ fn test_mpeg4_part14_large_box() {
     assert_eq!(fmt, FileFormat::Mpeg4Part14Video);
 }
 
+#[cfg(all(feature = "reader-exe", feature = "reader-txt"))]
+#[test]
+fn test_ms_dos_executable_in_text() {
+    for text in [
+        &format!("MZ,Intensity\n{}", "100.05,1200\n".repeat(5)),
+        "\u{FEFF}MZ,Intensity\n1,2\n",
+    ] {
+        assert_eq!(FileFormat::from_bytes(text), FileFormat::PlainText);
+    }
+}
+
 #[cfg(feature = "reader-zip")]
 #[test]
 fn test_musicxml_zip_in_other_containers() {
@@ -759,6 +770,10 @@ fn test_signatures_after_byte_order_mark() {
         let data: Vec<u8> = data;
         assert_eq!(FileFormat::from_bytes(data), FileFormat::Icalendar);
     }
+
+    // Some texts have a header instead of a signature
+    let fmt = FileFormat::from_bytes("\u{FEFF}OFF\n3 1 0\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n");
+    assert_eq!(fmt, FileFormat::ObjectFileFormat);
 }
 
 #[test]

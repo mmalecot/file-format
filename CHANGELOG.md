@@ -277,6 +277,8 @@
 - Fix plain text detected as Google Draco (Draco)
 - Fix plain text detected as Monkey's Audio (APE)
 - Fix plain text detected as MPEG-2 Transport Stream (TS) and BDAV MPEG-2 Transport Stream (M2TS)
+- Fix plain text detected as MS-DOS Executable (EXE) when using `reader-exe` and `reader-txt`
+  features
 - Fix plain text detected as MTV
 - Fix plain text detected as Silicon Graphics Movie
 - Fix plain text detected as TrueType (TTF)

@@ -104,13 +104,19 @@ impl FileFormat {
             return Ok(None);
         }
 
-        // Checks the signatures again when a byte order mark precedes the text.
+        // Checks the beginning again when a byte order mark precedes the text.
         if matches!(
             bytes,
             [0xEF, 0xBB, 0xBF, ..] | [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]
-        ) && let Some(fmt) = Self::from_signature(text.content.as_bytes())
-        {
-            return Ok(Some(fmt));
+        ) {
+            let content = text.content.as_bytes();
+            let fmt = Self::from_text_header(content).or_else(|| {
+                let fmt = Self::from_signature(content)?;
+                Self::from_fmt_reader(fmt, &mut Data::from_bytes(content))
+            });
+            if fmt.is_some() {
+                return Ok(fmt);
+            }
         }
         if let Some(fmt) = Self::from_markup(&text.content, can_extend, data)? {
             return Ok(Some(fmt));

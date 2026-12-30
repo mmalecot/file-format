@@ -391,7 +391,8 @@ impl FileFormat {
             }
             Some([b'L', b'E' | b'X', ..]) => Self::LinearExecutable,
             Some([b'N', b'E', ..]) => Self::NewExecutable,
-            _ => Self::MsDosExecutable,
+            // A text can start with the two letters of the signature.
+            _ => return None,
         })
     }
 
