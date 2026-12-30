@@ -1,8 +1,8 @@
 //! Declarative definitions of all supported file formats, listed in alphabetical order.
 //!
 //! Each entry specifies the format's full name, optional short name, media type, common file
-//! extension, and [`Kind`](`crate::Kind`). These definitions are consumed by the [`formats!`] macro
-//! to generate the [`FileFormat`] enum and its methods.
+//! extension, [`Kind`](`crate::Kind`), and signatures. These definitions are consumed by the
+//! [`formats!`] macro to generate the [`FileFormat`] enum and its methods.
 //!
 //! # Rules
 //!
@@ -99,6 +99,20 @@
 //! [`Document`](crate::Kind::Document) (not [`Image`](crate::Kind::Image)), an EPUB is
 //! [`Ebook`](crate::Kind::Ebook) (not [`Archive`](crate::Kind::Archive) even though it is a
 //! [`Zip`](`FileFormat::Zip`)).
+//!
+//! ## Signatures (`signature`)
+//!
+//! Bytes that identify the format, at the beginning of the data unless an `offset` follows them.
+//! One signature is enough to match, but all its sequences must: the data must hold each of them,
+//! except the ones preceded by `not`, which must differ.
+//!
+//! When the signatures of several formats match, the longest one wins, because it is more specific,
+//! which reduces the risk of false positives. The length of a sequence preceded by `not` does not
+//! count. The few signatures that are not in the first page of the data are matched after all the
+//! others, whatever their length, to spare reading other pages.
+//!
+//! If only a reader can tell the format, the field is omitted, as for the text formats whose
+//! beginning varies, such as the ones based on JSON and XML.
 
 formats! {
     format = Abiword
@@ -120,12 +134,17 @@ formats! {
     media_type = "model/x-ac3d"
     extension = "ac"
     kind = Model
+    signature = b"AC3Db\n"
+    signature = b"AC3Db\r\n"
+    signature = b"AC3Dc\n"
+    signature = b"AC3Dc\r\n"
 
     format = Ace
     name = "ACE"
     media_type = "application/x-ace-compressed"
     extension = "ace"
     kind = Archive
+    signature = b"**ACE**" offset = 7
 
     format = ActionsMediaVideo
     name = "Actions Media Video"
@@ -133,6 +152,7 @@ formats! {
     media_type = "video/x-amv"
     extension = "amv"
     kind = Video
+    signature = b"RIFF", b"AMV " offset = 8
 
     format = Activemime
     name = "ActiveMime"
@@ -140,6 +160,7 @@ formats! {
     media_type = "application/x-mso"
     extension = "mso"
     kind = Other
+    signature = b"ActiveMime\0\0"
 
     format = AdaptiveMultiRate
     name = "Adaptive Multi-Rate"
@@ -147,6 +168,7 @@ formats! {
     media_type = "audio/amr"
     extension = "amr"
     kind = Audio
+    signature = b"#!AMR"
 
     format = AdaptiveScalableTextureCompression
     name = "Adaptive Scalable Texture Compression"
@@ -154,6 +176,7 @@ formats! {
     media_type = "image/astc"
     extension = "astc"
     kind = Image
+    signature = b"\x13\xAB\xA1\x5C"
 
     format = AdditiveManufacturingFileFormat
     name = "Additive Manufacturing File Format"
@@ -168,6 +191,8 @@ formats! {
     media_type = "application/x-font-afm"
     extension = "afm"
     kind = Font
+    signature = b"StartFontMetrics "
+    signature = b"StartFontMetrics\t"
 
     format = AdobeIllustratorArtwork
     name = "Adobe Illustrator Artwork"
@@ -182,6 +207,7 @@ formats! {
     media_type = "application/x-indesign"
     extension = "indd"
     kind = Document
+    signature = b"\x06\x06\xED\xF5\xD8\x1D\x46\xE5\xBD\x31\xEF\xE7\xFE\x74\xB7\x1DDOCUMENT"
 
     format = AdobeIntegratedRuntime
     name = "Adobe Integrated Runtime"
@@ -196,6 +222,7 @@ formats! {
     media_type = "image/vnd.adobe.photoshop"
     extension = "psd"
     kind = Image
+    signature = b"8BPS"
 
     format = AdvancedAudioCoding
     name = "Advanced Audio Coding"
@@ -203,6 +230,10 @@ formats! {
     media_type = "audio/aac"
     extension = "aac"
     kind = Audio
+    signature = b"\xFF\xF0"
+    signature = b"\xFF\xF1"
+    signature = b"\xFF\xF8"
+    signature = b"\xFF\xF9"
 
     format = AdvancedModuleFormat
     name = "Advanced Module Format"
@@ -210,6 +241,14 @@ formats! {
     media_type = "audio/x-amf"
     extension = "amf"
     kind = Audio
+    signature = b"\x41\x4D\x46\x01"
+    signature = b"\x41\x4D\x46\x08"
+    signature = b"\x41\x4D\x46\x09", b"\x00" offset = 35
+    signature = b"\x41\x4D\x46\x0A", b"\x00" offset = 35
+    signature = b"\x41\x4D\x46\x0B"
+    signature = b"\x41\x4D\x46\x0C"
+    signature = b"\x41\x4D\x46\x0D", b"\x00" offset = 35
+    signature = b"\x41\x4D\x46\x0E"
 
     format = AdvancedStreamRedirector
     name = "Advanced Stream Redirector"
@@ -224,18 +263,22 @@ formats! {
     media_type = "application/vnd.ms-asf"
     extension = "asf"
     kind = Other
+    signature = b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"
 
     format = Age
     name = "age"
     media_type = "application/vnd.age"
     extension = "age"
     kind = Other
+    signature = b"-----BEGIN AGE ENCRYPTED FILE-----"
+    signature = b"age-encryption.org/"
 
     format = Alz
     name = "ALZ"
     media_type = "application/x-alz"
     extension = "alz"
     kind = Archive
+    signature = b"ALZ\x01"
 
     format = AmiPro
     name = "Ami Pro"
@@ -243,6 +286,7 @@ formats! {
     media_type = "application/x-amipro"
     extension = "sam"
     kind = Document
+    signature = b"[ver]\r\n\t"
 
     format = AmigaDiskFile
     name = "Amiga Disk File"
@@ -250,6 +294,14 @@ formats! {
     media_type = "application/x-amiga-disk-format"
     extension = "adf"
     kind = Disk
+    signature = b"DOS\0"
+    signature = b"DOS\x01"
+    signature = b"DOS\x02"
+    signature = b"DOS\x03"
+    signature = b"DOS\x04"
+    signature = b"DOS\x05"
+    signature = b"DOS\x06"
+    signature = b"DOS\x07"
 
     format = AndroidAppBundle
     name = "Android App Bundle"
@@ -264,6 +316,7 @@ formats! {
     media_type = "application/vnd.android.axml"
     extension = "xml"
     kind = Other
+    signature = b"\x03\x00\x08\x00"
 
     format = AndroidPackage
     name = "Android Package"
@@ -278,6 +331,7 @@ formats! {
     media_type = "application/x-arsc"
     extension = "arsc"
     kind = Other
+    signature = b"\x02\x00\x0C\x00"
 
     format = AnimatedPortableNetworkGraphics
     name = "Animated Portable Network Graphics"
@@ -285,6 +339,8 @@ formats! {
     media_type = "image/apng"
     extension = "apng"
     kind = Image
+    signature = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 37
+    signature = b"\x89PNG\r\n\x1A\n", b"acTL" offset = 58
 
     format = ApacheArrowIpcFile
     name = "Apache Arrow IPC File"
@@ -292,6 +348,7 @@ formats! {
     media_type = "application/vnd.apache.arrow.file"
     extension = "arrow"
     kind = Database
+    signature = b"ARROW1"
 
     format = ApacheAvro
     name = "Apache Avro"
@@ -299,6 +356,7 @@ formats! {
     media_type = "application/vnd.apache.avro"
     extension = "avro"
     kind = Database
+    signature = b"Obj\x01"
 
     format = ApacheOrc
     name = "Apache ORC"
@@ -313,12 +371,15 @@ formats! {
     media_type = "application/vnd.apache.parquet"
     extension = "parquet"
     kind = Database
+    signature = b"PAR1"
 
     format = Appimage
     name = "AppImage"
     media_type = "application/vnd.appimage"
     extension = "AppImage"
     kind = Package
+    signature = b"\x7FELF", b"AI\x01\x00\x00\x00\x00\x00" offset = 8
+    signature = b"\x7FELF", b"AI\x02\x00\x00\x00\x00\x00" offset = 8
 
     format = AppleDiskImage
     name = "Apple Disk Image"
@@ -326,6 +387,7 @@ formats! {
     media_type = "application/x-apple-diskimage"
     extension = "dmg"
     kind = Disk
+    signature = b"encrcdsa"
 
     format = AppleIbooks
     name = "Apple iBooks"
@@ -340,6 +402,7 @@ formats! {
     media_type = "image/x-icns"
     extension = "icns"
     kind = Image
+    signature = b"icns"
 
     format = AppleItunesAudio
     name = "Apple iTunes Audio"
@@ -347,6 +410,7 @@ formats! {
     media_type = "audio/mp4"
     extension = "m4a"
     kind = Audio
+    signature = b"ftypM4A" offset = 4
 
     format = AppleItunesAudiobook
     name = "Apple iTunes Audiobook"
@@ -354,6 +418,7 @@ formats! {
     media_type = "audio/mp4"
     extension = "m4b"
     kind = Audio
+    signature = b"ftypM4B" offset = 4
 
     format = AppleItunesProtectedAudio
     name = "Apple iTunes Protected Audio"
@@ -361,6 +426,7 @@ formats! {
     media_type = "audio/mp4"
     extension = "m4p"
     kind = Audio
+    signature = b"ftypM4P" offset = 4
 
     format = AppleItunesVideo
     name = "Apple iTunes Video"
@@ -368,6 +434,7 @@ formats! {
     media_type = "video/mp4"
     extension = "m4v"
     kind = Video
+    signature = b"ftypM4V" offset = 4
 
     format = AppleKeynote
     name = "Apple Keynote"
@@ -396,18 +463,29 @@ formats! {
     media_type = "video/quicktime"
     extension = "mov"
     kind = Video
+    signature = b"ftypqt" offset = 4
+    signature = b"\0", b"free" offset = 4
+    signature = b"mdat" offset = 4
+    signature = b"moov" offset = 4
+    signature = b"\0", b"pnot" offset = 4
+    signature = b"\0", b"skip" offset = 4
+    signature = b"\0", b"wide" offset = 4
 
     format = Appledouble
     name = "AppleDouble"
     media_type = "application/applefile"
     extension = "adf"
     kind = Metadata
+    signature = b"\x00\x05\x16\x07\x00\x01\x00\x00"
+    signature = b"\x00\x05\x16\x07\x00\x02\x00\x00"
 
     format = Applesingle
     name = "AppleSingle"
     media_type = "application/applefile"
     extension = "as"
     kind = Other
+    signature = b"\x00\x05\x16\x00\x00\x01\x00\x00"
+    signature = b"\x00\x05\x16\x00\x00\x02\x00\x00"
 
     format = Appleworks
     name = "AppleWorks"
@@ -415,12 +493,20 @@ formats! {
     media_type = "application/x-appleworks"
     extension = "cwk"
     kind = Document
+    signature = b"\x01", b"BOBO" offset = 4
+    signature = b"\x02", b"BOBO" offset = 4
+    signature = b"\x03", b"BOBO" offset = 4
+    signature = b"\x04", b"BOBO" offset = 4
+    signature = b"\x05", b"BOBO" offset = 4
+    signature = b"\x06", b"BOBO" offset = 4
 
     format = Ar
     name = "ar"
     media_type = "application/x-archive"
     extension = "a"
     kind = Archive
+    signature = b"!<arch>"
+    signature = b"!<thin>"
 
     format = ArbitraryBinaryData
     name = "Arbitrary Binary Data"
@@ -435,6 +521,7 @@ formats! {
     media_type = "application/x-arj"
     extension = "arj"
     kind = Archive
+    signature = b"\x60\xEA", b"\x02" offset = 10
 
     format = ArcinfoInterchangeFile
     name = "ArcInfo Interchange File"
@@ -442,6 +529,8 @@ formats! {
     media_type = "application/x-e00"
     extension = "e00"
     kind = Geospatial
+    signature = b"EXP  0 "
+    signature = b"EXP  1 "
 
     format = AsciiSceneExport
     name = "ASCII Scene Export"
@@ -449,6 +538,7 @@ formats! {
     media_type = "model/x-ase"
     extension = "ase"
     kind = Model
+    signature = b"*3DSMAX_ASCIIEXPORT"
 
     format = AsylumMusicFormat
     name = "ASYLUM Music Format"
@@ -456,6 +546,7 @@ formats! {
     media_type = "audio/x-amf"
     extension = "amf"
     kind = Audio
+    signature = b"ASYLUM Music Format V1.0\0"
 
     format = Atari7800Rom
     name = "Atari 7800 ROM"
@@ -463,6 +554,7 @@ formats! {
     media_type = "application/x-atari-7800-rom"
     extension = "a78"
     kind = Rom
+    signature = b"ATARI7800" offset = 1
 
     format = Atom
     name = "Atom"
@@ -475,6 +567,7 @@ formats! {
     media_type = "audio/basic"
     extension = "au"
     kind = Audio
+    signature = b".snd"
 
     format = AudibleAudio
     name = "Audible Audio"
@@ -482,6 +575,7 @@ formats! {
     media_type = "audio/x-pn-audibleaudio"
     extension = "aa"
     kind = Audio
+    signature = b"\x57\x90\x75\x36" offset = 4
 
     format = AudioCodec3
     name = "Audio Codec 3"
@@ -489,6 +583,7 @@ formats! {
     media_type = "audio/ac3"
     extension = "ac3"
     kind = Audio
+    signature = b"\x0B\x77"
 
     format = AudioCodec4
     name = "Audio Codec 4"
@@ -503,6 +598,8 @@ formats! {
     media_type = "audio/x-aiff"
     extension = "aiff"
     kind = Audio
+    signature = b"FORM", b"AIFC" offset = 8
+    signature = b"FORM", b"AIFF" offset = 8
 
     format = AudioVideoInterleave
     name = "Audio Video Interleave"
@@ -510,6 +607,7 @@ formats! {
     media_type = "video/x-msvideo"
     extension = "avi"
     kind = Video
+    signature = b"RIFF", b"AVI " offset = 8
 
     format = AudioVisualResearch
     name = "Audio Visual Research"
@@ -517,6 +615,7 @@ formats! {
     media_type = "audio/x-avr"
     extension = "avr"
     kind = Audio
+    signature = b"2BIT"
 
     format = AutocadDrawing
     name = "AutoCAD Drawing"
@@ -524,6 +623,10 @@ formats! {
     media_type = "image/vnd.dwg"
     extension = "dwg"
     kind = Model
+    signature = b"AC1."
+    signature = b"AC10"
+    signature = b"AC2."
+    signature = b"MC0."
 
     format = Autodesk123d
     name = "Autodesk 123D"
@@ -538,6 +641,9 @@ formats! {
     media_type = "model/x-wire"
     extension = "wire"
     kind = Model
+    signature = b"Alias PowerAnimator" offset = 12
+    signature = b"\x8FStudioPacketFile"
+    signature = b"Alias Studio" offset = 12
 
     format = AutodeskAnimator
     name = "Autodesk Animator"
@@ -545,6 +651,7 @@ formats! {
     media_type = "video/x-fli"
     extension = "fli"
     kind = Video
+    signature = b"\x11\xAF" offset = 4
 
     format = AutodeskAnimatorPro
     name = "Autodesk Animator Pro"
@@ -552,6 +659,7 @@ formats! {
     media_type = "video/x-flc"
     extension = "flc"
     kind = Video
+    signature = b"\x12\xAF" offset = 4
 
     format = AutodeskInventorAssembly
     name = "Autodesk Inventor Assembly"
@@ -587,6 +695,8 @@ formats! {
     media_type = "image/avif"
     extension = "avif"
     kind = Image
+    signature = b"ftypavif" offset = 4
+    signature = b"ftypmif3avif" offset = 4
 
     format = Av1ImageFileFormatSequence
     name = "AV1 Image File Format Sequence"
@@ -594,6 +704,7 @@ formats! {
     media_type = "image/avif"
     extension = "avif"
     kind = Image
+    signature = b"ftypavis" offset = 4
 
     format = BasisUniversal
     name = "Basis Universal"
@@ -601,6 +712,7 @@ formats! {
     media_type = "image/x-basis"
     extension = "basis"
     kind = Image
+    signature = b"\x73\x42\x13\x00\x4D\x00"
 
     format = BathymetricAttributedGrid
     name = "Bathymetric Attributed Grid"
@@ -615,6 +727,7 @@ formats! {
     media_type = "video/mp2t"
     extension = "m2ts"
     kind = Video
+    signature = b"\x47" offset = 4, b"\x47" offset = 196, b"\x47" offset = 388
 
     format = BetterPortableGraphics
     name = "Better Portable Graphics"
@@ -622,6 +735,7 @@ formats! {
     media_type = "image/bpg"
     extension = "bpg"
     kind = Image
+    signature = b"BPG\xFB"
 
     format = BinaryCafeStream
     name = "Binary Cafe Stream"
@@ -629,6 +743,8 @@ formats! {
     media_type = "audio/x-bfstm"
     extension = "bfstm"
     kind = Audio
+    signature = b"\x46\x53\x54\x4D\xFE\xFF"
+    signature = b"\x46\x53\x54\x4D\xFF\xFE"
 
     format = BinaryCtrStream
     name = "Binary CTR Stream"
@@ -636,6 +752,7 @@ formats! {
     media_type = "audio/x-bcstm"
     extension = "bcstm"
     kind = Audio
+    signature = b"\x43\x53\x54\x4D\xFF\xFE"
 
     format = BinaryRevolutionStream
     name = "Binary Revolution Stream"
@@ -643,6 +760,7 @@ formats! {
     media_type = "audio/x-brstm"
     extension = "brstm"
     kind = Audio
+    signature = b"\x52\x53\x54\x4D\xFE\xFF"
 
     format = Binhex
     name = "BinHex"
@@ -650,6 +768,7 @@ formats! {
     media_type = "application/mac-binhex40"
     extension = "hqx"
     kind = Archive
+    signature = b"(This file must be converted with BinHex"
 
     format = Bink2
     name = "Bink 2"
@@ -657,6 +776,16 @@ formats! {
     media_type = "video/vnd.radgamettools.bink"
     extension = "bk2"
     kind = Video
+    signature = b"KB2a"
+    signature = b"KB2d"
+    signature = b"KB2f"
+    signature = b"KB2g"
+    signature = b"KB2h"
+    signature = b"KB2i"
+    signature = b"KB2j"
+    signature = b"KB2k"
+    signature = b"KB2m"
+    signature = b"KB2n"
 
     format = BinkVideo
     name = "Bink Video"
@@ -664,6 +793,13 @@ formats! {
     media_type = "video/vnd.radgamettools.bink"
     extension = "bik"
     kind = Video
+    signature = b"BIKb"
+    signature = b"BIKd"
+    signature = b"BIKf"
+    signature = b"BIKg"
+    signature = b"BIKh"
+    signature = b"BIKi"
+    signature = b"BIKk"
 
     format = BiovisionHierarchy
     name = "Biovision Hierarchy"
@@ -671,6 +807,8 @@ formats! {
     media_type = "model/x-bvh"
     extension = "bvh"
     kind = Model
+    signature = b"HIERARCHY\nROOT"
+    signature = b"HIERARCHY\r\nROOT"
 
     format = Bittorrent
     name = "BitTorrent"
@@ -678,6 +816,14 @@ formats! {
     media_type = "application/x-bittorrent"
     extension = "torrent"
     kind = Metadata
+    signature = b"d13:announce-list"
+    signature = b"d13:creation date"
+    signature = b"d10:created by"
+    signature = b"d8:announce"
+    signature = b"d8:encoding"
+    signature = b"d8:url-list"
+    signature = b"d7:comment"
+    signature = b"d4:info"
 
     format = Blender
     name = "Blender"
@@ -685,6 +831,7 @@ formats! {
     media_type = "application/x-blender"
     extension = "blend"
     kind = Model
+    signature = b"BLENDER"
 
     format = Blitz3d
     name = "Blitz3D"
@@ -692,6 +839,7 @@ formats! {
     media_type = "model/x-b3d"
     extension = "b3d"
     kind = Model
+    signature = b"BB3D", b"\x00\x00\x00" offset = 9
 
     format = BlizzardPicture
     name = "Blizzard Picture"
@@ -699,6 +847,9 @@ formats! {
     media_type = "image/x-blp"
     extension = "blp"
     kind = Image
+    signature = b"\x42\x4C\x50\x31\x00\x00\x00\x00"
+    signature = b"\x42\x4C\x50\x31\x01\x00\x00\x00"
+    signature = b"\x42\x4C\x50\x32\x01\x00\x00\x00"
 
     format = BmfontAscii
     name = "BMFont ASCII"
@@ -706,6 +857,7 @@ formats! {
     media_type = "application/x-angelcode-bmfont"
     extension = "fnt"
     kind = Font
+    signature = b"info face="
 
     format = BmfontBinary
     name = "BMFont Binary"
@@ -713,6 +865,7 @@ formats! {
     media_type = "application/x-angelcode-bmfont"
     extension = "fnt"
     kind = Font
+    signature = b"BMF\x03"
 
     format = BroadBandEbook
     name = "Broad Band eBook"
@@ -720,6 +873,7 @@ formats! {
     media_type = "application/x-sony-bbeb"
     extension = "lrf"
     kind = Ebook
+    signature = b"L\0R\0F\0\0\0"
 
     format = BsbNauticalChart
     name = "BSB Nautical Chart"
@@ -734,6 +888,7 @@ formats! {
     media_type = "application/x-bzip"
     extension = "bz"
     kind = Compressed
+    signature = b"BZ0"
 
     format = Bzip2
     name = "bzip2"
@@ -741,6 +896,8 @@ formats! {
     media_type = "application/x-bzip2"
     extension = "bz2"
     kind = Compressed
+    signature = b"BZh", b"\x17\x72\x45\x38\x50\x90" offset = 4
+    signature = b"BZh", b"1AY&SY" offset = 4
 
     format = Bzip3
     name = "BZip3"
@@ -748,6 +905,7 @@ formats! {
     media_type = "application/vnd.bzip3"
     extension = "bz3"
     kind = Compressed
+    signature = b"BZ3v1"
 
     format = Cabinet
     name = "Cabinet"
@@ -755,6 +913,8 @@ formats! {
     media_type = "application/vnd.ms-cab-compressed"
     extension = "cab"
     kind = Archive
+    signature = b"ISc("
+    signature = b"MSCF"
 
     format = CaligariTruespace
     name = "Caligari trueSpace"
@@ -762,6 +922,7 @@ formats! {
     media_type = "model/x-cob"
     extension = "cob"
     kind = Model
+    signature = b"Caligari V00.01"
 
     format = CanonRaw
     name = "Canon RAW"
@@ -769,6 +930,7 @@ formats! {
     media_type = "image/x-canon-crw"
     extension = "crw"
     kind = Image
+    signature = b"II\x1A\0\0\0HEAPCCDR"
 
     format = CanonRaw2
     name = "Canon RAW 2"
@@ -776,6 +938,8 @@ formats! {
     media_type = "image/x-canon-cr2"
     extension = "cr2"
     kind = Image
+    signature = b"\x49\x49\x2A\x00", b"CR" offset = 8
+    signature = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
 
     format = CanonRaw3
     name = "Canon RAW 3"
@@ -783,6 +947,7 @@ formats! {
     media_type = "image/x-canon-cr3"
     extension = "cr3"
     kind = Image
+    signature = b"ftypcrx" offset = 4
 
     format = CdAudio
     name = "CD Audio"
@@ -790,6 +955,7 @@ formats! {
     media_type = "application/x-cdf"
     extension = "cda"
     kind = Metadata
+    signature = b"RIFF", b"CDDAfmt " offset = 8
 
     format = Cinema4d
     name = "Cinema 4D"
@@ -797,6 +963,7 @@ formats! {
     media_type = "model/x-c4d"
     extension = "c4d"
     kind = Model
+    signature = b"C4DC4D6" offset = 1
 
     format = Cineon
     name = "Cineon"
@@ -804,6 +971,8 @@ formats! {
     media_type = "image/x-cineon"
     extension = "cin"
     kind = Image
+    signature = b"\x80\x2A\x5F\xD7"
+    signature = b"\xD7\x5F\x2A\x80"
 
     format = CircuitDiagramDocument
     name = "Circuit Diagram Document"
@@ -817,6 +986,12 @@ formats! {
     media_type = "text/x-clojure"
     extension = "clj"
     kind = Other
+    signature = b"#!/usr/local/bin/clojure"
+    signature = b"#!/usr/bin/env clojure"
+    signature = b"#!/usr/local/bin/clj"
+    signature = b"#!/usr/bin/clojure"
+    signature = b"#!/usr/bin/env clj"
+    signature = b"#!/usr/bin/clj"
 
     format = CollaborativeDesignActivity
     name = "Collaborative Design Activity"
@@ -831,6 +1006,7 @@ formats! {
     media_type = "application/x-commodore-crt"
     extension = "crt"
     kind = Rom
+    signature = b"C64 CARTRIDGE"
 
     format = Commodore64Program
     name = "Commodore 64 Program"
@@ -838,6 +1014,7 @@ formats! {
     media_type = "application/x-commodore-exec"
     extension = "prg"
     kind = Executable
+    signature = b"\x01\x08", b"\x9E" offset = 6
 
     format = CommonDataFormat
     name = "Common Data Format"
@@ -845,6 +1022,10 @@ formats! {
     media_type = "application/x-cdf"
     extension = "cdf"
     kind = Other
+    signature = b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF"
+    signature = b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01"
+    signature = b"\xCD\xF2\x60\x02\x00\x00\xFF\xFF"
+    signature = b"\xCD\xF2\x60\x02\xCC\xCC\x00\x01"
 
     format = CommonObjectFileFormat
     name = "Common Object File Format"
@@ -852,6 +1033,10 @@ formats! {
     media_type = "application/x-coff"
     extension = "obj"
     kind = Executable
+    signature = b"\x00\x02"
+    signature = b"\x4C\x01"
+    signature = b"\x64\x86"
+    signature = b"\x64\xAA"
 
     format = CompoundFileBinary
     name = "Compound File Binary"
@@ -859,6 +1044,7 @@ formats! {
     media_type = "application/x-cfb"
     extension = "cfb"
     kind = Other
+    signature = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
 
     format = ComputerGraphicsMetafile
     name = "Computer Graphics Metafile"
@@ -866,6 +1052,9 @@ formats! {
     media_type = "image/cgm"
     extension = "cgm"
     kind = Image
+    signature = b"BEGMF "
+    signature = b"BegMF "
+    signature = b"begmf "
 
     format = CoreAudioFormat
     name = "Core Audio Format"
@@ -873,6 +1062,7 @@ formats! {
     media_type = "audio/x-caf"
     extension = "caf"
     kind = Audio
+    signature = b"caff\0\x01"
 
     format = CorelPresentations
     name = "Corel Presentations"
@@ -880,6 +1070,8 @@ formats! {
     media_type = "application/x-corelpresentations"
     extension = "shw"
     kind = Presentation
+    signature = b"\xFFWPC", b"\x0F\x0F" offset = 8
+    signature = b"\xFFWPC", b"\x0F\x10" offset = 8
 
     format = CorelPresentations7
     name = "Corel Presentations 7"
@@ -894,12 +1086,19 @@ formats! {
     media_type = "application/vnd.corel-draw"
     extension = "cdr"
     kind = Image
+    signature = b"RIFF", b"CDR" offset = 8, not b"X" offset = 11
+    signature = b"RIFF", b"cdr" offset = 8
 
     format = Cpio
     name = "cpio"
     media_type = "application/x-cpio"
     extension = "cpio"
     kind = Archive
+    signature = b"070701"
+    signature = b"070702"
+    signature = b"070707"
+    signature = b"\x71\xC7"
+    signature = b"\xC7\x71"
 
     format = CreativeVoice
     name = "Creative Voice"
@@ -907,6 +1106,7 @@ formats! {
     media_type = "audio/x-voc"
     extension = "voc"
     kind = Audio
+    signature = b"Creative Voice File\x1A\x1A\0"
 
     format = DalvikExecutable
     name = "Dalvik Executable"
@@ -914,6 +1114,7 @@ formats! {
     media_type = "application/x-dex"
     extension = "dex"
     kind = Executable
+    signature = b"dex\n", b"\0" offset = 7
 
     format = DataForkSuitcase
     name = "Data Fork Suitcase"
@@ -928,6 +1129,9 @@ formats! {
     media_type = "application/x-dif"
     extension = "dif"
     kind = Spreadsheet
+    signature = b"TABLE\n0,1\n"
+    signature = b"TABLE\r0,1\r"
+    signature = b"TABLE\r\n0,1\r\n"
 
     format = Dbase
     name = "dBASE"
@@ -941,6 +1145,7 @@ formats! {
     media_type = "image/x-dcx"
     extension = "dcx"
     kind = Image
+    signature = b"\xB1\x68\xDE\x3A"
 
     format = DebianPackage
     name = "Debian Package"
@@ -948,6 +1153,7 @@ formats! {
     media_type = "application/vnd.debian.binary-package"
     extension = "deb"
     kind = Package
+    signature = b"!<arch>\ndebian-binary"
 
     format = DerCertificate
     name = "DER Certificate"
@@ -955,6 +1161,9 @@ formats! {
     media_type = "application/pkix-cert"
     extension = "der"
     kind = Other
+    signature = b"\x30\x82", b"\x30\x82" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 8
+    signature = b"\x30\x82", b"\x30\x81" offset = 4, b"\xA0\x03\x02\x01\x02\x02" offset = 7
+    signature = b"\x30\x81", b"\x30\x81" offset = 3, b"\xA0\x03\x02\x01\x02\x02" offset = 6
 
     format = DesignWebFormat
     name = "Design Web Format"
@@ -962,6 +1171,7 @@ formats! {
     media_type = "model/vnd.dwf"
     extension = "dwf"
     kind = Model
+    signature = b"(DWF V"
 
     format = DesignWebFormatXps
     name = "Design Web Format XPS"
@@ -976,6 +1186,8 @@ formats! {
     media_type = "audio/x-dbm"
     extension = "dbm"
     kind = Audio
+    signature = b"\x44\x42\x4D\x30\x02"
+    signature = b"\x44\x42\x4D\x30\x03"
 
     format = DigitalImagingAndCommunicationsInMedicine
     name = "Digital Imaging and Communications in Medicine"
@@ -983,6 +1195,7 @@ formats! {
     media_type = "application/dicom"
     extension = "dcm"
     kind = Image
+    signature = b"DICM" offset = 128
 
     format = DigitalNegative
     name = "Digital Negative"
@@ -997,6 +1210,8 @@ formats! {
     media_type = "image/dpx"
     extension = "dpx"
     kind = Image
+    signature = b"SDPX"
+    signature = b"XPDS"
 
     format = DigitalSpeechStandard
     name = "Digital Speech Standard"
@@ -1004,6 +1219,9 @@ formats! {
     media_type = "audio/x-dss"
     extension = "dss"
     kind = Audio
+    signature = b"\x02dss"
+    signature = b"\x03dss"
+    signature = b"\x06dss"
 
     format = DigitalSpeechStandardPro
     name = "Digital Speech Standard Pro"
@@ -1011,6 +1229,11 @@ formats! {
     media_type = "audio/x-ds2"
     extension = "ds2"
     kind = Audio
+    signature = b"\x01ds2"
+    signature = b"\x03ds2"
+    signature = b"\x03enc"
+    signature = b"\x07ds2"
+    signature = b"\x11ds2"
 
     format = DigitalTrackerModule
     name = "Digital Tracker Module"
@@ -1018,6 +1241,7 @@ formats! {
     media_type = "audio/x-dtm"
     extension = "dtm"
     kind = Audio
+    signature = b"D.T.\0\0\0", b"\x00\x00" offset = 8
 
     format = DigitalVideo
     name = "Digital Video"
@@ -1025,6 +1249,7 @@ formats! {
     media_type = "video/dv"
     extension = "dv"
     kind = Video
+    signature = b"\x1F\x07\x00", b"\x3F\x07\x00" offset = 80
 
     format = DigitrakkerModule
     name = "Digitrakker Module"
@@ -1032,12 +1257,19 @@ formats! {
     media_type = "audio/x-mdl"
     extension = "mdl"
     kind = Audio
+    signature = b"\x44\x4D\x44\x4C\x00"
+    signature = b"\x44\x4D\x44\x4C\x10"
+    signature = b"\x44\x4D\x44\x4C\x11"
 
     format = Djvu
     name = "DjVu"
     media_type = "image/vnd.djvu"
     extension = "djvu"
     kind = Document
+    signature = b"AT&TFORM", b"DJVI" offset = 12
+    signature = b"AT&TFORM", b"DJVM" offset = 12
+    signature = b"AT&TFORM", b"DJVU" offset = 12
+    signature = b"AT&TFORM", b"THUM" offset = 12
 
     format = DrawIo
     name = "draw.io"
@@ -1058,6 +1290,7 @@ formats! {
     media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
+    signature = b"AutoCAD Binary DXF"
 
     format = DtsCoherentAcoustics
     name = "DTS Coherent Acoustics"
@@ -1065,18 +1298,24 @@ formats! {
     media_type = "audio/vnd.dts"
     extension = "dts"
     kind = Audio
+    signature = b"\x7F\xFE\x80\x01"
+    signature = b"\xFE\x7F\x01\x80"
+    signature = b"\x1F\xFF\xE8\x00\x07"
+    signature = b"\xFF\x1F\x00\xE8"
 
     format = DtsHd
     name = "DTS-HD"
     media_type = "audio/vnd.dts.hd"
     extension = "dtshd"
     kind = Audio
+    signature = b"DTSHDHDR"
 
     format = Duckdb
     name = "DuckDB"
     media_type = "application/x-duckdb"
     extension = "duckdb"
     kind = Database
+    signature = b"DUCK" offset = 8
 
     format = DynamicLinkLibrary
     name = "Dynamic-Link Library"
@@ -1090,6 +1329,7 @@ formats! {
     media_type = "model/e57"
     extension = "e57"
     kind = Model
+    signature = b"ASTM-E57"
 
     format = EightBitSampledVoice
     name = "8-Bit Sampled Voice"
@@ -1097,6 +1337,7 @@ formats! {
     media_type = "audio/x-8svx"
     extension = "8svx"
     kind = Audio
+    signature = b"FORM", b"8SVX" offset = 8
 
     format = ElectronicPublication
     name = "Electronic Publication"
@@ -1111,6 +1352,9 @@ formats! {
     media_type = "application/vnd.ms-fontobject"
     extension = "eot"
     kind = Font
+    signature = b"\x00\x00\x01" offset = 8, b"LP" offset = 34
+    signature = b"\x01\x00\x02" offset = 8, b"LP" offset = 34
+    signature = b"\x02\x00\x02" offset = 8, b"LP" offset = 34
 
     format = Empty
     name = "Empty"
@@ -1124,6 +1368,8 @@ formats! {
     media_type = "image/x-eps"
     extension = "eps"
     kind = Image
+    signature = b"%!PS-Adobe-", b" EPSF-" offset = 14
+    signature = b"\xC5\xD0\xD3\xC6"
 
     format = EnhancedMetafile
     name = "Enhanced Metafile"
@@ -1131,6 +1377,7 @@ formats! {
     media_type = "image/emf"
     extension = "emf"
     kind = Image
+    signature = b"\x01\x00\x00\x00", b" EMF" offset = 40
 
     format = EnterpriseApplicationArchive
     name = "Enterprise Application Archive"
@@ -1145,6 +1392,7 @@ formats! {
     media_type = "application/x-executable"
     extension = "elf"
     kind = Executable
+    signature = b"\x7FELF"
 
     format = Extensible3d
     name = "Extensible 3D"
@@ -1159,6 +1407,7 @@ formats! {
     media_type = "application/x-xar"
     extension = "xar"
     kind = Archive
+    signature = b"xar!"
 
     format = ExtensibleBinaryMetaLanguage
     name = "Extensible Binary Meta Language"
@@ -1166,6 +1415,7 @@ formats! {
     media_type = "application/x-ebml"
     extension = "ebml"
     kind = Other
+    signature = b"\x1A\x45\xDF\xA3"
 
     format = ExtensibleImageSerializationFormat
     name = "Extensible Image Serialization Format"
@@ -1173,6 +1423,7 @@ formats! {
     media_type = "image/x-xisf"
     extension = "xisf"
     kind = Image
+    signature = b"XISF0100"
 
     format = ExtensibleMarkupLanguage
     name = "Extensible Markup Language"
@@ -1180,6 +1431,10 @@ formats! {
     media_type = "text/xml"
     extension = "xml"
     kind = Other
+    signature = b"\xFE\xFF\0<\0?\0x\0m\0l"
+    signature = b"\xFF\xFE<\0?\0x\0m\0l\0"
+    signature = b"\xEF\xBB\xBF<?xml"
+    signature = b"<?xml"
 
     format = FarandoleComposerModule
     name = "Farandole Composer Module"
@@ -1187,6 +1442,7 @@ formats! {
     media_type = "audio/x-far"
     extension = "far"
     kind = Audio
+    signature = b"\x46\x41\x52\xFE", b"\x0D\x0A\x1A" offset = 44
 
     format = Farbfeld
     name = "farbfeld"
@@ -1194,6 +1450,7 @@ formats! {
     media_type = "image/x-farbfeld"
     extension = "ff"
     kind = Image
+    signature = b"farbfeld"
 
     format = Fasttracker2ExtendedModule
     name = "FastTracker 2 Extended Module"
@@ -1201,6 +1458,7 @@ formats! {
     media_type = "audio/x-xm"
     extension = "xm"
     kind = Audio
+    signature = b"Extended Module:"
 
     format = Fictionbook
     name = "FictionBook"
@@ -1222,6 +1480,7 @@ formats! {
     media_type = "application/x-figlet"
     extension = "flf"
     kind = Font
+    signature = b"flf2a"
 
     format = FigmaDesign
     name = "Figma Design"
@@ -1229,6 +1488,7 @@ formats! {
     media_type = "image/x-figma"
     extension = "fig"
     kind = Image
+    signature = b"fig-kiwi"
 
     format = Filmbox
     name = "Filmbox"
@@ -1236,6 +1496,8 @@ formats! {
     media_type = "application/vnd.autodesk.fbx"
     extension = "fbx"
     kind = Model
+    signature = b"Kaydara FBX Binary  \0"
+    signature = b"; FBX "
 
     format = FlashCs5Document
     name = "Flash CS5 Document"
@@ -1257,6 +1519,8 @@ formats! {
     media_type = "audio/mp4"
     extension = "f4a"
     kind = Audio
+    signature = b"ftypF4A" offset = 4
+    signature = b"ftypf4a" offset = 4
 
     format = FlashMp4Audiobook
     name = "Flash MP4 Audiobook"
@@ -1264,6 +1528,8 @@ formats! {
     media_type = "audio/mp4"
     extension = "f4b"
     kind = Audio
+    signature = b"ftypF4B" offset = 4
+    signature = b"ftypf4b" offset = 4
 
     format = FlashMp4ProtectedVideo
     name = "Flash MP4 Protected Video"
@@ -1271,6 +1537,8 @@ formats! {
     media_type = "video/mp4"
     extension = "f4p"
     kind = Video
+    signature = b"ftypF4P" offset = 4
+    signature = b"ftypf4p" offset = 4
 
     format = FlashMp4Video
     name = "Flash MP4 Video"
@@ -1278,6 +1546,8 @@ formats! {
     media_type = "video/mp4"
     extension = "f4v"
     kind = Video
+    signature = b"ftypF4V" offset = 4
+    signature = b"ftypf4v" offset = 4
 
     format = FlashVideo
     name = "Flash Video"
@@ -1285,6 +1555,7 @@ formats! {
     media_type = "video/x-flv"
     extension = "flv"
     kind = Video
+    signature = b"FLV\x01"
 
     format = Flashpix
     name = "FlashPix"
@@ -1299,6 +1570,7 @@ formats! {
     media_type = "application/vnd.fgb"
     extension = "fgb"
     kind = Geospatial
+    signature = b"\x66\x67\x62\x03\x66\x67\x62"
 
     format = FlexibleAndInteroperableDataTransfer
     name = "Flexible and Interoperable Data Transfer"
@@ -1306,6 +1578,7 @@ formats! {
     media_type = "application/vnd.ant.fit"
     extension = "fit"
     kind = Geospatial
+    signature = b".FIT" offset = 8
 
     format = FlexibleFileFormat
     name = "Flexible File Format"
@@ -1320,6 +1593,7 @@ formats! {
     media_type = "application/fits"
     extension = "fits"
     kind = Image
+    signature = b"SIMPLE  =                    T"
 
     format = FourXMovie
     name = "4X Movie"
@@ -1327,6 +1601,7 @@ formats! {
     media_type = "video/x-4xmv"
     extension = "4xm"
     kind = Video
+    signature = b"RIFF", b"4XMV" offset = 8
 
     format = FreeLosslessAudioCodec
     name = "Free Lossless Audio Codec"
@@ -1334,6 +1609,7 @@ formats! {
     media_type = "audio/flac"
     extension = "flac"
     kind = Audio
+    signature = b"fLaC"
 
     format = FreeLosslessImageFormat
     name = "Free Lossless Image Format"
@@ -1341,6 +1617,7 @@ formats! {
     media_type = "image/flif"
     extension = "flif"
     kind = Image
+    signature = b"FLIF"
 
     format = FujifilmRaw
     name = "Fujifilm RAW"
@@ -1348,6 +1625,7 @@ formats! {
     media_type = "image/x-fuji-raf"
     extension = "raf"
     kind = Image
+    signature = b"FUJIFILMCCD-RAW"
 
     format = Fusion360
     name = "Fusion 360"
@@ -1362,6 +1640,8 @@ formats! {
     media_type = "audio/x-j2b"
     extension = "j2b"
     kind = Audio
+    signature = b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE"
+    signature = b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF"
 
     format = GameBoyAdvanceRom
     name = "Game Boy Advance ROM"
@@ -1369,6 +1649,7 @@ formats! {
     media_type = "application/x-gba-rom"
     extension = "gba"
     kind = Rom
+    signature = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 4
 
     format = GameBoyColorRom
     name = "Game Boy Color ROM"
@@ -1376,6 +1657,8 @@ formats! {
     media_type = "application/x-gameboy-color-rom"
     extension = "gbc"
     kind = Rom
+    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\x80" offset = 323
+    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\xC0" offset = 323
 
     format = GameBoyRom
     name = "Game Boy ROM"
@@ -1383,6 +1666,7 @@ formats! {
     media_type = "application/x-gameboy-rom"
     extension = "gb"
     kind = Rom
+    signature = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260
 
     format = GameGearRom
     name = "Game Gear ROM"
@@ -1390,6 +1674,21 @@ formats! {
     media_type = "application/x-gamegear-rom"
     extension = "gg"
     kind = Rom
+    signature = b"TMR SEGA" offset = 32752, b"\x50" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x51" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x5C" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x5E" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x5F" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x60" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x61" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x6C" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x6E" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x6F" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x70" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x71" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x7C" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x7E" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x7F" offset = 32767
 
     format = GeneralDigitalMusic
     name = "General Digital Music"
@@ -1397,6 +1696,7 @@ formats! {
     media_type = "audio/x-gdm"
     extension = "gdm"
     kind = Audio
+    signature = b"\x47\x44\x4D\xFE", b"\r\n\x1AGMFS" offset = 68
 
     format = GeographyMarkupLanguage
     name = "Geography Markup Language"
@@ -1417,6 +1717,9 @@ formats! {
     media_type = "application/geopackage+sqlite3"
     extension = "gpkg"
     kind = Geospatial
+    signature = b"SQLite format 3\0", b"GPKG" offset = 68
+    signature = b"SQLite format 3\0", b"GP10" offset = 68
+    signature = b"SQLite format 3\0", b"GP11" offset = 68
 
     format = GettextMachineObject
     name = "gettext Machine Object"
@@ -1424,6 +1727,8 @@ formats! {
     media_type = "application/x-gettext-translation"
     extension = "mo"
     kind = Other
+    signature = b"\x95\x04\x12\xDE"
+    signature = b"\xDE\x12\x04\x95"
 
     format = GimpBrush
     name = "GIMP Brush"
@@ -1431,6 +1736,8 @@ formats! {
     media_type = "image/x-gimp-gbr"
     extension = "gbr"
     kind = Image
+    signature = b"\x00\x00\x00\x02" offset = 4, b"GIMP" offset = 20
+    signature = b"\x00\x00\x00\x03" offset = 4, b"GIMP" offset = 20
 
     format = GlTransmissionFormat
     name = "GL Transmission Format"
@@ -1445,6 +1752,7 @@ formats! {
     media_type = "model/gltf-binary"
     extension = "glb"
     kind = Model
+    signature = b"glTF", b"\x00" offset = 5
 
     format = GlyphBitmapDistributionFormat
     name = "Glyph Bitmap Distribution Format"
@@ -1452,12 +1760,16 @@ formats! {
     media_type = "application/x-font-bdf"
     extension = "bdf"
     kind = Font
+    signature = b"STARTFONT 2."
 
     format = Glyphs
     name = "Glyphs"
     media_type = "font/x-glyphs"
     extension = "glyphs"
     kind = Font
+    signature = b"{\r\n.appVersion = \""
+    signature = b"{\n.appVersion = \""
+    signature = b"{\r.appVersion = \""
 
     format = Gnumeric
     name = "Gnumeric"
@@ -1471,6 +1783,7 @@ formats! {
     media_type = "application/x-chrome-extension"
     extension = "crx"
     kind = Package
+    signature = b"Cr24"
 
     format = GoogleDraco
     name = "Google Draco"
@@ -1478,6 +1791,8 @@ formats! {
     media_type = "model/x-draco"
     extension = "drc"
     kind = Model
+    signature = b"DRACO\x01"
+    signature = b"DRACO\x02"
 
     format = GpsExchangeFormat
     name = "GPS Exchange Format"
@@ -1492,12 +1807,16 @@ formats! {
     media_type = "image/gif"
     extension = "gif"
     kind = Image
+    signature = b"GIF87a"
+    signature = b"GIF89a"
 
     format = Grib
     name = "GRIB"
     media_type = "application/grib"
     extension = "grib"
     kind = Geospatial
+    signature = b"GRIB", b"\x01" offset = 7
+    signature = b"GRIB", b"\x02" offset = 7
 
     format = Gzip
     name = "gzip"
@@ -1505,6 +1824,7 @@ formats! {
     media_type = "application/gzip"
     extension = "gz"
     kind = Compressed
+    signature = b"\x1F\x8B"
 
     format = HalfLifeModel
     name = "Half-Life Model"
@@ -1512,6 +1832,8 @@ formats! {
     media_type = "model/x-half-life-mdl"
     extension = "mdl"
     kind = Model
+    signature = b"\x49\x44\x53\x51\x0A\x00\x00\x00"
+    signature = b"\x49\x44\x53\x54\x0A\x00\x00\x00"
 
     format = HangulWordProcessor
     name = "Hangul Word Processor"
@@ -1519,6 +1841,7 @@ formats! {
     media_type = "application/x-hwp"
     extension = "hwp"
     kind = Document
+    signature = b"HWP Document File"
 
     format = Hasselblad3fRaw
     name = "Hasselblad 3F RAW"
@@ -1533,6 +1856,7 @@ formats! {
     media_type = "application/x-hermes-bytecode"
     extension = "hbc"
     kind = Executable
+    signature = b"\xC6\x1F\xBC\x03\xC1\x03\x19\x1F"
 
     format = HierarchicalDataFormat4
     name = "Hierarchical Data Format 4"
@@ -1540,6 +1864,7 @@ formats! {
     media_type = "application/vnd.hdfgroup.hdf4"
     extension = "hdf"
     kind = Other
+    signature = b"\x0E\x03\x13\x01"
 
     format = HierarchicalDataFormat5
     name = "Hierarchical Data Format 5"
@@ -1547,6 +1872,10 @@ formats! {
     media_type = "application/vnd.hdfgroup.hdf5"
     extension = "h5"
     kind = Other
+    signature = b"\x89HDF\r\n\x1A\n"
+    signature = b"\x89HDF\r\n\x1A\n" offset = 512
+    signature = b"\x89HDF\r\n\x1A\n" offset = 1024
+    signature = b"\x89HDF\r\n\x1A\n" offset = 2048
 
     format = HighEfficiencyImageCoding
     name = "High Efficiency Image Coding"
@@ -1554,6 +1883,10 @@ formats! {
     media_type = "image/heic"
     extension = "heic"
     kind = Image
+    signature = b"ftypheic" offset = 4
+    signature = b"ftypheim" offset = 4
+    signature = b"ftypheis" offset = 4
+    signature = b"ftypheix" offset = 4
 
     format = HighEfficiencyImageCodingSequence
     name = "High Efficiency Image Coding Sequence"
@@ -1561,6 +1894,10 @@ formats! {
     media_type = "image/heic-sequence"
     extension = "heics"
     kind = Image
+    signature = b"ftyphevc" offset = 4
+    signature = b"ftyphevm" offset = 4
+    signature = b"ftyphevs" offset = 4
+    signature = b"ftyphevx" offset = 4
 
     format = HighEfficiencyImageFileFormat
     name = "High Efficiency Image File Format"
@@ -1568,6 +1905,8 @@ formats! {
     media_type = "image/heif"
     extension = "heif"
     kind = Image
+    signature = b"ftypavci" offset = 4
+    signature = b"ftypmif1" offset = 4
 
     format = HighEfficiencyImageFileFormatSequence
     name = "High Efficiency Image File Format Sequence"
@@ -1575,6 +1914,8 @@ formats! {
     media_type = "image/heif-sequence"
     extension = "heifs"
     kind = Image
+    signature = b"ftypavcs" offset = 4
+    signature = b"ftypmsf1" offset = 4
 
     format = HypertextMarkupLanguage
     name = "HyperText Markup Language"
@@ -1582,6 +1923,18 @@ formats! {
     media_type = "text/html"
     extension = "html"
     kind = Other
+    signature = b"\xEF\xBB\xBF<!DOCTYPE HTML"
+    signature = b"\xEF\xBB\xBF<!DOCTYPE html"
+    signature = b"\xEF\xBB\xBF<!doctype HTML"
+    signature = b"\xEF\xBB\xBF<!doctype html"
+    signature = b"\xEF\xBB\xBF<html"
+    signature = b"\xEF\xBB\xBF<HTML"
+    signature = b"<!DOCTYPE HTML"
+    signature = b"<!DOCTYPE html"
+    signature = b"<!doctype HTML"
+    signature = b"<!doctype html"
+    signature = b"<html"
+    signature = b"<HTML"
 
     format = Icalendar
     name = "iCalendar"
@@ -1589,6 +1942,7 @@ formats! {
     media_type = "text/calendar"
     extension = "ics"
     kind = Other
+    signature = b"BEGIN:VCALENDAR"
 
     format = IccProfile
     name = "ICC Profile"
@@ -1596,6 +1950,7 @@ formats! {
     media_type = "application/vnd.iccprofile"
     extension = "icc"
     kind = Other
+    signature = b"acsp" offset = 36
 
     format = Id3v2
     name = "ID3v2"
@@ -1603,6 +1958,9 @@ formats! {
     media_type = "application/x-id3v2"
     extension = "mp3"
     kind = Metadata
+    signature = b"ID3\x02"
+    signature = b"ID3\x03"
+    signature = b"ID3\x04"
 
     format = ImagoOrpheusModule
     name = "IMAGO Orpheus Module"
@@ -1610,6 +1968,7 @@ formats! {
     media_type = "audio/x-imf"
     extension = "imf"
     kind = Audio
+    signature = b"IM10" offset = 60
 
     format = ImmersiveAudioModelAndFormats
     name = "Immersive Audio Model and Formats"
@@ -1617,6 +1976,8 @@ formats! {
     media_type = "audio/x-iamf"
     extension = "iamf"
     kind = Audio
+    signature = b"\xF8\x06\x69\x61\x6D\x66"
+    signature = b"\xFC\x06\x69\x61\x6D\x66"
 
     format = ImpulseTrackerModule
     name = "Impulse Tracker Module"
@@ -1624,6 +1985,7 @@ formats! {
     media_type = "audio/x-it"
     extension = "it"
     kind = Audio
+    signature = b"IMPM"
 
     format = IndesignInterchange
     name = "InDesign Interchange"
@@ -1645,6 +2007,12 @@ formats! {
     media_type = "model/iges"
     extension = "igs"
     kind = Model
+    signature = b"S      1\r\n" offset = 72
+    signature = b"S0000001\r\n" offset = 72
+    signature = b"S      1\n" offset = 72
+    signature = b"S      1\r" offset = 72
+    signature = b"S0000001\n" offset = 72
+    signature = b"S0000001\r" offset = 72
 
     format = IntelligentImageQuality
     name = "Intelligent Image Quality"
@@ -1652,6 +2020,8 @@ formats! {
     media_type = "image/x-phaseone-iiq"
     extension = "iiq"
     kind = Image
+    signature = b"\x49\x49\x2A\x00", b"IIII" offset = 8
+    signature = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
 
     format = InterQuakeExport
     name = "Inter-Quake Export"
@@ -1659,6 +2029,7 @@ formats! {
     media_type = "model/x-iqe"
     extension = "iqe"
     kind = Model
+    signature = b"# Inter-Quake Export"
 
     format = InterQuakeModel
     name = "Inter-Quake Model"
@@ -1666,6 +2037,7 @@ formats! {
     media_type = "model/x-iqm"
     extension = "iqm"
     kind = Model
+    signature = b"INTERQUAKEMODEL\0"
 
     format = InterleavedBitmap
     name = "Interleaved Bitmap"
@@ -1673,6 +2045,8 @@ formats! {
     media_type = "image/x-ilbm"
     extension = "iff"
     kind = Image
+    signature = b"FORM", b"ILBM" offset = 8
+    signature = b"FORM", b"PBM " offset = 8
 
     format = IosAppStorePackage
     name = "iOS App Store Package"
@@ -1687,12 +2061,16 @@ formats! {
     media_type = "application/vnd.efi.iso"
     extension = "iso"
     kind = Disk
+    signature = b"CD001" offset = 32769
+    signature = b"CD001" offset = 34817
+    signature = b"CD001" offset = 36865
 
     format = Ivf
     name = "IVF"
     media_type = "video/x-ivf"
     extension = "ivf"
     kind = Video
+    signature = b"DKIF\0\0 \0"
 
     format = JavaArchive
     name = "Java Archive"
@@ -1706,6 +2084,7 @@ formats! {
     media_type = "application/java-vm"
     extension = "class"
     kind = Executable
+    signature = b"\xCA\xFE\xBA\xBE"
 
     format = JavaKeystore
     name = "Java KeyStore"
@@ -1713,6 +2092,8 @@ formats! {
     media_type = "application/x-java-keystore"
     extension = "jks"
     kind = Other
+    signature = b"\xCE\xCE\xCE\xCE"
+    signature = b"\xFE\xED\xFE\xED"
 
     format = JavascriptObjectNotation
     name = "JavaScript Object Notation"
@@ -1727,6 +2108,7 @@ formats! {
     media_type = "image/jpeg"
     extension = "jpg"
     kind = Image
+    signature = b"\xFF\xD8\xFF"
 
     format = Jpeg2000Codestream
     name = "JPEG 2000 Codestream"
@@ -1734,6 +2116,7 @@ formats! {
     media_type = "image/j2c"
     extension = "j2k"
     kind = Image
+    signature = b"\xFF\x4F\xFF\x51"
 
     format = Jpeg2000Part1
     name = "JPEG 2000 Part 1"
@@ -1741,6 +2124,8 @@ formats! {
     media_type = "image/jp2"
     extension = "jp2"
     kind = Image
+    signature = b"ftypJP2 " offset = 16
+    signature = b"ftypjp2 " offset = 16
 
     format = Jpeg2000Part2
     name = "JPEG 2000 Part 2"
@@ -1748,6 +2133,7 @@ formats! {
     media_type = "image/jpx"
     extension = "jpf"
     kind = Image
+    signature = b"ftypjpx " offset = 16
 
     format = Jpeg2000Part6
     name = "JPEG 2000 Part 6"
@@ -1755,6 +2141,7 @@ formats! {
     media_type = "image/jpm"
     extension = "jpm"
     kind = Image
+    signature = b"ftypjpm " offset = 16
 
     format = JpegLs
     name = "JPEG-LS"
@@ -1762,6 +2149,7 @@ formats! {
     media_type = "image/jls"
     extension = "jls"
     kind = Image
+    signature = b"\xFF\xD8\xFF\xF7"
 
     format = JpegNetworkGraphics
     name = "JPEG Network Graphics"
@@ -1769,6 +2157,7 @@ formats! {
     media_type = "image/x-jng"
     extension = "jng"
     kind = Image
+    signature = b"\x8BJNG\r\n\x1A\n"
 
     format = JpegXl
     name = "JPEG XL"
@@ -1776,6 +2165,8 @@ formats! {
     media_type = "image/jxl"
     extension = "jxl"
     kind = Image
+    signature = b"\0\0\0\x0CJXL \r\n\x87\n"
+    signature = b"\xFF\n"
 
     format = JpegXr
     name = "JPEG XR"
@@ -1783,6 +2174,7 @@ formats! {
     media_type = "image/jxr"
     extension = "jxr"
     kind = Image
+    signature = b"\x49\x49\xBC"
 
     format = JpegXs
     name = "JPEG XS"
@@ -1790,6 +2182,7 @@ formats! {
     media_type = "image/jxs"
     extension = "jxs"
     kind = Image
+    signature = b"\x00\x00\x00\x0C\x4A\x58\x53\x20\x0D\x0A\x87\x0A"
 
     format = JpegXsCodestream
     name = "JPEG XS Codestream"
@@ -1797,6 +2190,7 @@ formats! {
     media_type = "image/jxsc"
     extension = "jxsc"
     kind = Image
+    signature = b"\xFF\x10\xFF\x50"
 
     format = JsonFeed
     name = "JSON Feed"
@@ -1817,6 +2211,8 @@ formats! {
     media_type = "model/jt"
     extension = "jt"
     kind = Model
+    signature = b"Version ", b"\x00\x00\x00\x00\x00" offset = 80
+    signature = b"Version ", b"\x01\x00\x00\x00\x00" offset = 80
 
     format = JupyterNotebook
     name = "Jupyter Notebook"
@@ -1831,6 +2227,7 @@ formats! {
     media_type = "application/x-keepass2"
     extension = "kdbx"
     kind = Database
+    signature = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
 
     format = KeyholeMarkupLanguage
     name = "Keyhole Markup Language"
@@ -1852,6 +2249,7 @@ formats! {
     media_type = "image/ktx"
     extension = "ktx"
     kind = Image
+    signature = b"\xABKTX 11\xBB\r\n\x1A\n"
 
     format = KhronosTexture2
     name = "Khronos Texture 2"
@@ -1859,6 +2257,7 @@ formats! {
     media_type = "image/ktx2"
     extension = "ktx2"
     kind = Image
+    signature = b"\xABKTX 20\xBB\r\n\x1A\n"
 
     format = KodakDigitalCamera
     name = "Kodak Digital Camera"
@@ -1880,6 +2279,8 @@ formats! {
     media_type = "image/x-photo-cd"
     extension = "pcd"
     kind = Image
+    signature = b"PCD_OPA"
+    signature = b"PCD_IPI" offset = 2048
 
     format = Larc
     name = "LArc"
@@ -1887,12 +2288,21 @@ formats! {
     media_type = "application/x-lzh-compressed"
     extension = "lzs"
     kind = Archive
+    signature = b"-lz2-" offset = 2
+    signature = b"-lz3-" offset = 2
+    signature = b"-lz4-" offset = 2
+    signature = b"-lz5-" offset = 2
+    signature = b"-lz7-" offset = 2
+    signature = b"-lz8-" offset = 2
+    signature = b"-lzs-" offset = 2
 
     format = Latex
     name = "LaTeX"
     media_type = "text/x-tex"
     extension = "tex"
     kind = Document
+    signature = b"\\documentclass"
+    signature = b"\\documentstyle"
 
     format = LeafMosaic
     name = "Leaf Mosaic"
@@ -1907,6 +2317,10 @@ formats! {
     media_type = "application/x-lzfse"
     extension = "lzfse"
     kind = Compressed
+    signature = b"bvx-"
+    signature = b"bvx1"
+    signature = b"bvx2"
+    signature = b"bvxn"
 
     format = LempelZivMarkovChainAlgorithm
     name = "Lempel-Ziv-Markov chain algorithm"
@@ -1914,12 +2328,24 @@ formats! {
     media_type = "application/x-lzma"
     extension = "lzma"
     kind = Compressed
+    signature = b"\x5D\x00\x00", b"\x00\x00" offset = 12
+    signature = b"\x5D\x00\x00", b"\xFF\x00" offset = 12
 
     format = Lha
     name = "LHA"
     media_type = "application/x-lzh-compressed"
     extension = "lzh"
     kind = Archive
+    signature = b"-lh0-" offset = 2
+    signature = b"-lh1-" offset = 2
+    signature = b"-lh2-" offset = 2
+    signature = b"-lh3-" offset = 2
+    signature = b"-lh4-" offset = 2
+    signature = b"-lh5-" offset = 2
+    signature = b"-lh6-" offset = 2
+    signature = b"-lh7-" offset = 2
+    signature = b"-lh8-" offset = 2
+    signature = b"-lhd-" offset = 2
 
     format = LightwaveObject
     name = "LightWave Object"
@@ -1927,6 +2353,10 @@ formats! {
     media_type = "image/x-lwo"
     extension = "lwo"
     kind = Model
+    signature = b"FORM", b"LWLO" offset = 8
+    signature = b"FORM", b"LWO2" offset = 8
+    signature = b"FORM", b"LWO3" offset = 8
+    signature = b"FORM", b"LWOB" offset = 8
 
     format = LinearExecutable
     name = "Linear Executable"
@@ -1941,6 +2371,8 @@ formats! {
     media_type = "audio/x-liq"
     extension = "liq"
     kind = Audio
+    signature = b"Liquid Module:", b"\x1A" offset = 64
+    signature = b"NO\0\0"
 
     format = LlvmBitcode
     name = "LLVM Bitcode"
@@ -1948,6 +2380,8 @@ formats! {
     media_type = "application/x-llvm"
     extension = "bc"
     kind = Executable
+    signature = b"BC\xC0\xDE"
+    signature = b"\xDE\xC0\x17\x0B"
 
     format = LongRangeZip
     name = "Long Range ZIP"
@@ -1955,6 +2389,7 @@ formats! {
     media_type = "application/x-lrzip"
     extension = "lrz"
     kind = Compressed
+    signature = b"LRZI"
 
     format = Lotus123Worksheet
     name = "Lotus 1-2-3 Worksheet"
@@ -1962,6 +2397,13 @@ formats! {
     media_type = "application/vnd.lotus-1-2-3"
     extension = "wk1"
     kind = Spreadsheet
+    signature = b"\x00\x00\x02\x00\x04\x04"
+    signature = b"\x00\x00\x02\x00\x05\x04"
+    signature = b"\x00\x00\x02\x00\x06\x04"
+    signature = b"\x00\x00\x1A\x00\x00\x10\x04\x00"
+    signature = b"\x00\x00\x1A\x00\x02\x10\x04\x00"
+    signature = b"\x00\x00\x1A\x00\x03\x10\x04\x00"
+    signature = b"\x00\x00\x1A\x00\x05\x10\x04\x00"
 
     format = LotusWordPro
     name = "Lotus Word Pro"
@@ -1969,6 +2411,7 @@ formats! {
     media_type = "application/vnd.lotus-wordpro"
     extension = "lwp"
     kind = Document
+    signature = b"WordPro"
 
     format = Lrc
     name = "LRC"
@@ -1981,12 +2424,16 @@ formats! {
     media_type = "application/x-lua-bytecode"
     extension = "luac"
     kind = Executable
+    signature = b"\x1BLua"
 
     format = LuaScript
     name = "Lua Script"
     media_type = "text/x-lua"
     extension = "lua"
     kind = Other
+    signature = b"#!/usr/local/bin/lua"
+    signature = b"#!/usr/bin/env lua"
+    signature = b"#!/usr/bin/lua"
 
     format = LytroLightFieldPicture
     name = "Lytro Light Field Picture"
@@ -1994,12 +2441,15 @@ formats! {
     media_type = "image/x-lytro-lfp"
     extension = "lfp"
     kind = Image
+    signature = b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"
 
     format = Lz4
     name = "LZ4"
     media_type = "application/x-lz4"
     extension = "lz4"
     kind = Compressed
+    signature = b"\x02\x21\x4C\x18"
+    signature = b"\x04\x22\x4D\x18"
 
     format = Lzip
     name = "lzip"
@@ -2007,6 +2457,7 @@ formats! {
     media_type = "application/x-lzip"
     extension = "lz"
     kind = Compressed
+    signature = b"LZIP"
 
     format = Lzop
     name = "lzop"
@@ -2014,6 +2465,7 @@ formats! {
     media_type = "application/x-lzop"
     extension = "lzo"
     kind = Compressed
+    signature = b"\x89LZO\0\r\n\x1A\n"
 
     format = MaccaptionClosedCaption
     name = "MacCaption Closed Caption"
@@ -2021,18 +2473,44 @@ formats! {
     media_type = "application/x-mcc"
     extension = "mcc"
     kind = Subtitle
+    signature = b"File Format=MacCaption_MCC V"
 
     format = MachO
     name = "Mach-O"
     media_type = "application/x-mach-binary"
     extension = "dylib"
     kind = Executable
+    signature = b"\xCA\xFE\xBA\xBE", b"\x01" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x02" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x03" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x04" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x05" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x06" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x07" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x08" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x09" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0A" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0B" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0C" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0D" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0E" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x0F" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x10" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x11" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\x12" offset = 7
+    signature = b"\xCA\xFE\xBA\xBE", b"\xFF" offset = 7
+    signature = b"\xCA\xFE\xBA\xBF"
+    signature = b"\xCE\xFA\xED\xFE"
+    signature = b"\xCF\xFA\xED\xFE"
+    signature = b"\xFE\xED\xFA\xCE"
+    signature = b"\xFE\xED\xFA\xCF"
 
     format = MacosAlias
     name = "macOS Alias"
     media_type = "application/x-apple-alias"
     extension = "alias"
     kind = Metadata
+    signature = b"book\0\0\0\0mark\0\0\0\0"
 
     format = Magicavoxel
     name = "MagicaVoxel"
@@ -2040,6 +2518,7 @@ formats! {
     media_type = "model/x-vox"
     extension = "vox"
     kind = Model
+    signature = b"VOX "
 
     format = MagickImageFileFormat
     name = "Magick Image File Format"
@@ -2047,6 +2526,7 @@ formats! {
     media_type = "image/x-miff"
     extension = "miff"
     kind = Image
+    signature = b"id=ImageMagick"
 
     format = MapinfoInterchangeFormat
     name = "MapInfo Interchange Format"
@@ -2054,6 +2534,11 @@ formats! {
     media_type = "application/x-mapinfo-mif"
     extension = "mif"
     kind = Geospatial
+    signature = b"Version ", b"Charset" offset = 12
+    signature = b"Version ", b"Charset" offset = 13
+    signature = b"Version ", b"Charset" offset = 14
+    signature = b"Version ", b"Charset" offset = 15
+    signature = b"Version ", b"Charset" offset = 16
 
     format = MapinfoTable
     name = "MapInfo Table"
@@ -2061,6 +2546,12 @@ formats! {
     media_type = "application/x-mapinfo-tab"
     extension = "tab"
     kind = Geospatial
+    signature = b"!TABLE\r\n"
+    signature = b"!TABLE\n"
+    signature = b"!Table\r\n"
+    signature = b"!Table\n"
+    signature = b"!table\r\n"
+    signature = b"!table\n"
 
     format = MaterialExchangeFormat
     name = "Material Exchange Format"
@@ -2068,6 +2559,7 @@ formats! {
     media_type = "application/mxf"
     extension = "mxf"
     kind = Video
+    signature = b"\x06\x0E\x2B\x34\x02\x05\x01\x01\x0D\x01\x02\x01\x01\x02"
 
     format = MathematicalMarkupLanguage
     name = "Mathematical Markup Language"
@@ -2082,6 +2574,9 @@ formats! {
     media_type = "application/x-matlab-data"
     extension = "mat"
     kind = Other
+    signature = b"MATLAB 5.0 MAT-file", b"\x00\x01\x49\x4D" offset = 124
+    signature = b"MATLAB 5.0 MAT-file", b"\x01\x00\x4D\x49" offset = 124
+    signature = b"MATLAB 7.3 MAT-file", b"\x00\x02\x49\x4D" offset = 124
 
     format = Matroska3dVideo
     name = "Matroska 3D Video"
@@ -2117,6 +2612,7 @@ formats! {
     media_type = "application/x-maya-ascii"
     extension = "ma"
     kind = Model
+    signature = b"//Maya ASCII"
 
     format = MayaBinary
     name = "Maya Binary"
@@ -2124,12 +2620,17 @@ formats! {
     media_type = "application/x-maya-binary"
     extension = "mb"
     kind = Model
+    signature = b"FOR4", b"MAYA" offset = 8
+    signature = b"FOR4", b"Maya" offset = 8
+    signature = b"FOR8", b"MAYA" offset = 16
+    signature = b"FOR8", b"Maya" offset = 16
 
     format = Mbtiles
     name = "MBTiles"
     media_type = "application/x-mbtiles"
     extension = "mbtiles"
     kind = Geospatial
+    signature = b"SQLite format 3\0", b"MPBX" offset = 68
 
     format = Md5Mesh
     name = "MD5 Mesh"
@@ -2143,6 +2644,10 @@ formats! {
     media_type = "application/x-genesis-rom"
     extension = "md"
     kind = Rom
+    signature = b"SEGA MEGA DRIVE" offset = 256
+    signature = b"SEGA MEGA DRIVE" offset = 257
+    signature = b"SEGA GENESIS" offset = 256
+    signature = b"SEGA GENESIS" offset = 257
 
     format = MetaInformationEncapsulation
     name = "Meta Information Encapsulation"
@@ -2150,6 +2655,8 @@ formats! {
     media_type = "application/x-mie"
     extension = "mie"
     kind = Metadata
+    signature = b"\x7E\x10\x04", b"0MIE" offset = 4
+    signature = b"\x7E\x18\x04", b"0MIE" offset = 4
 
     format = MicrosoftAccess2007Database
     name = "Microsoft Access 2007 Database"
@@ -2157,6 +2664,7 @@ formats! {
     media_type = "application/x-msaccess"
     extension = "accdb"
     kind = Database
+    signature = b"Standard ACE DB" offset = 4
 
     format = MicrosoftAccessDatabase
     name = "Microsoft Access Database"
@@ -2164,6 +2672,7 @@ formats! {
     media_type = "application/x-msaccess"
     extension = "mdb"
     kind = Database
+    signature = b"Standard Jet DB" offset = 4
 
     format = MicrosoftCompiledHtmlHelp
     name = "Microsoft Compiled HTML Help"
@@ -2171,6 +2680,7 @@ formats! {
     media_type = "application/vnd.ms-htmlhelp"
     extension = "chm"
     kind = Document
+    signature = b"ITSF"
 
     format = MicrosoftDigitalVideoRecording
     name = "Microsoft Digital Video Recording"
@@ -2185,6 +2695,7 @@ formats! {
     media_type = "image/vnd.ms-dds"
     extension = "dds"
     kind = Image
+    signature = b"DDS "
 
     format = MicrosoftExcelBinaryWorkbook
     name = "Microsoft Excel Binary Workbook"
@@ -2199,6 +2710,9 @@ formats! {
     media_type = "application/vnd.ms-excel"
     extension = "xls"
     kind = Spreadsheet
+    signature = b"\x09\x00\x04\x00", b"\x10\x00" offset = 6
+    signature = b"\x09\x02\x06\x00", b"\x10\x00" offset = 6
+    signature = b"\x09\x04\x06\x00", b"\x10\x00" offset = 6
 
     format = MicrosoftPaint
     name = "Microsoft Paint"
@@ -2206,6 +2720,8 @@ formats! {
     media_type = "image/x-msp"
     extension = "msp"
     kind = Image
+    signature = b"DanM", b"\x00\x00\x00\x00\x00\x00" offset = 26
+    signature = b"LinS", b"\x00\x00\x00\x00\x00\x00" offset = 26
 
     format = MicrosoftPowerpointPresentation
     name = "Microsoft PowerPoint Presentation"
@@ -2234,6 +2750,7 @@ formats! {
     media_type = "application/x-ms-reader"
     extension = "lit"
     kind = Ebook
+    signature = b"ITOLITLS\x01\0\0\0(\0\0\0", b"\xC1\x07\x90\x0A\x76\x40\xD3\x11\x87\x89\x00\x00\xF8\x10\x57\x54" offset = 24
 
     format = MicrosoftVirtualHardDisk
     name = "Microsoft Virtual Hard Disk"
@@ -2241,6 +2758,7 @@ formats! {
     media_type = "application/x-virtualbox-vhd"
     extension = "vhd"
     kind = Disk
+    signature = b"conectix"
 
     format = MicrosoftVirtualHardDisk2
     name = "Microsoft Virtual Hard Disk 2"
@@ -2248,6 +2766,7 @@ formats! {
     media_type = "application/x-virtualbox-vhdx"
     extension = "vhdx"
     kind = Disk
+    signature = b"vhdxfile"
 
     format = MicrosoftVisio2013Drawing
     name = "Microsoft Visio 2013 Drawing"
@@ -2262,6 +2781,7 @@ formats! {
     media_type = "application/vnd.visio"
     extension = "vsd"
     kind = Diagram
+    signature = b"Visio (TM) Drawing\r\n"
 
     format = MicrosoftVisualStudioExtension
     name = "Microsoft Visual Studio Extension"
@@ -2276,6 +2796,9 @@ formats! {
     media_type = "text/x-sln"
     extension = "sln"
     kind = Other
+    signature = b"\xEF\xBB\xBF\r\nMicrosoft Visual Studio Solution File, Format Version "
+    signature = b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version "
+    signature = b"Microsoft Visual Studio Solution File, Format Version "
 
     format = MicrosoftWordDocument
     name = "Microsoft Word Document"
@@ -2283,6 +2806,8 @@ formats! {
     media_type = "application/msword"
     extension = "doc"
     kind = Document
+    signature = b"\x9B\xA5\x21\x00"
+    signature = b"\xDB\xA5\x2D\x00"
 
     format = MicrosoftWorks6Spreadsheet
     name = "Microsoft Works 6 Spreadsheet"
@@ -2297,6 +2822,8 @@ formats! {
     media_type = "application/vnd.ms-works"
     extension = "wdb"
     kind = Database
+    signature = b"\x20\x54\x02\x00\x00\x00\x05\x54\x02\x00"
+    signature = b"\xFF\x54\x02\x00\x00\x00\x05\x54\x02\x00"
 
     format = MicrosoftWorksSpreadsheet
     name = "Microsoft Works Spreadsheet"
@@ -2304,6 +2831,8 @@ formats! {
     media_type = "application/vnd.ms-works"
     extension = "wks"
     kind = Spreadsheet
+    signature = b"\x00\x00\x02\x00\x04\x04\x05\x54\x02\x00"
+    signature = b"\xFF\x00\x02\x00\x04\x04\x05\x54\x02\x00"
 
     format = MicrosoftWorksWordProcessor
     name = "Microsoft Works Word Processor"
@@ -2311,6 +2840,7 @@ formats! {
     media_type = "application/vnd.ms-works"
     extension = "wps"
     kind = Document
+    signature = b"\x01\xFE", b"\x01\x00" offset = 112
 
     format = MicrosoftWrite
     name = "Microsoft Write"
@@ -2318,6 +2848,8 @@ formats! {
     media_type = "application/x-mswrite"
     extension = "wri"
     kind = Document
+    signature = b"\x31\xBE\x00\x00\x00\xAB"
+    signature = b"\x32\xBE\x00\x00\x00\xAB"
 
     format = MicrostationDesign
     name = "MicroStation Design"
@@ -2325,6 +2857,8 @@ formats! {
     media_type = "image/vnd.dgn"
     extension = "dgn"
     kind = Model
+    signature = b"\x08\x09\xFE\x02"
+    signature = b"\xC8\x09\xFE\x02"
 
     format = Milkshape3d
     name = "MilkShape 3D"
@@ -2332,6 +2866,7 @@ formats! {
     media_type = "model/x-ms3d"
     extension = "ms3d"
     kind = Model
+    signature = b"MS3D000000"
 
     format = MinoltaRaw
     name = "Minolta RAW"
@@ -2339,6 +2874,7 @@ formats! {
     media_type = "image/x-minolta-mrw"
     extension = "mrw"
     kind = Image
+    signature = b"\0MRM"
 
     format = Mobipocket
     name = "Mobipocket"
@@ -2346,6 +2882,7 @@ formats! {
     media_type = "application/x-mobipocket-ebook"
     extension = "mobi"
     kind = Ebook
+    signature = b"BOOKMOBI" offset = 60
 
     format = Model3dAscii
     name = "Model 3D ASCII"
@@ -2353,6 +2890,7 @@ formats! {
     media_type = "text/x-3d-model"
     extension = "a3d"
     kind = Model
+    signature = b"3dmodel"
 
     format = Model3dBinary
     name = "Model 3D Binary"
@@ -2360,6 +2898,7 @@ formats! {
     media_type = "model/x-3d-model"
     extension = "m3d"
     kind = Model
+    signature = b"3DMO"
 
     format = ModoScene
     name = "Modo Scene"
@@ -2367,6 +2906,7 @@ formats! {
     media_type = "model/x-lxo"
     extension = "lxo"
     kind = Model
+    signature = b"FORM", b"LXOB" offset = 8
 
     format = Moflex
     name = "Moflex"
@@ -2380,6 +2920,8 @@ formats! {
     media_type = "audio/x-ape"
     extension = "ape"
     kind = Audio
+    signature = b"MAC ", b"\x00" offset = 11
+    signature = b"MACF", b"\x00" offset = 11
 
     format = MotionJpeg2000
     name = "Motion JPEG 2000"
@@ -2387,6 +2929,7 @@ formats! {
     media_type = "video/mj2"
     extension = "mj2"
     kind = Video
+    signature = b"ftypmjp2" offset = 16
 
     format = MozillaArchive
     name = "Mozilla ARchive"
@@ -2394,6 +2937,7 @@ formats! {
     media_type = "application/x-mozilla-archive"
     extension = "mar"
     kind = Package
+    signature = b"MAR1"
 
     format = Mp3Url
     name = "MP3 URL"
@@ -2401,6 +2945,8 @@ formats! {
     media_type = "audio/x-mpegurl"
     extension = "m3u"
     kind = Playlist
+    signature = b"\xEF\xBB\xBF#EXTM3U"
+    signature = b"#EXTM3U"
 
     format = Mpeg12AudioLayer2
     name = "MPEG-1/2 Audio Layer II"
@@ -2408,6 +2954,10 @@ formats! {
     media_type = "audio/mpeg"
     extension = "mp2"
     kind = Audio
+    signature = b"\xFF\xF4"
+    signature = b"\xFF\xF5"
+    signature = b"\xFF\xFC"
+    signature = b"\xFF\xFD"
 
     format = Mpeg12AudioLayer3
     name = "MPEG-1/2 Audio Layer III"
@@ -2415,6 +2965,12 @@ formats! {
     media_type = "audio/mpeg"
     extension = "mp3"
     kind = Audio
+    signature = b"\xFF\xE2"
+    signature = b"\xFF\xE3"
+    signature = b"\xFF\xF2"
+    signature = b"\xFF\xF3"
+    signature = b"\xFF\xFA"
+    signature = b"\xFF\xFB"
 
     format = Mpeg12Video
     name = "MPEG-1/2 Video"
@@ -2422,6 +2978,8 @@ formats! {
     media_type = "video/mpeg"
     extension = "mpg"
     kind = Video
+    signature = b"\x00\x00\x01\xB3"
+    signature = b"\x00\x00\x01\xBA"
 
     format = Mpeg2TransportStream
     name = "MPEG-2 Transport Stream"
@@ -2429,6 +2987,8 @@ formats! {
     media_type = "video/mp2t"
     extension = "ts"
     kind = Video
+    signature = b"\x47", b"\x47" offset = 188, b"\x47" offset = 376
+    signature = b"\x47", b"\x47" offset = 204, b"\x47" offset = 408
 
     format = Mpeg4Part14
     name = "MPEG-4 Part 14"
@@ -2436,6 +2996,54 @@ formats! {
     media_type = "application/mp4"
     extension = "mp4"
     kind = Other
+    signature = b"ftypARRI" offset = 4
+    signature = b"ftypFACE" offset = 4
+    signature = b"ftypMSNV" offset = 4
+    signature = b"ftypNDAS" offset = 4
+    signature = b"ftypNDSC" offset = 4
+    signature = b"ftypNDSH" offset = 4
+    signature = b"ftypNDSM" offset = 4
+    signature = b"ftypNDSP" offset = 4
+    signature = b"ftypNDSS" offset = 4
+    signature = b"ftypNDXC" offset = 4
+    signature = b"ftypNDXH" offset = 4
+    signature = b"ftypNDXM" offset = 4
+    signature = b"ftypNDXP" offset = 4
+    signature = b"ftypNDXS" offset = 4
+    signature = b"ftypXAVC" offset = 4
+    signature = b"ftypav01" offset = 4
+    signature = b"ftypavc1" offset = 4
+    signature = b"ftypcaqv" offset = 4
+    signature = b"ftypccff" offset = 4
+    signature = b"ftypcmf2" offset = 4
+    signature = b"ftypcmfc" offset = 4
+    signature = b"ftypdash" offset = 4
+    signature = b"ftypdby1" offset = 4
+    signature = b"ftypisml" offset = 4
+    signature = b"ftypiso2" offset = 4
+    signature = b"ftypiso3" offset = 4
+    signature = b"ftypiso4" offset = 4
+    signature = b"ftypiso5" offset = 4
+    signature = b"ftypiso6" offset = 4
+    signature = b"ftypiso7" offset = 4
+    signature = b"ftypiso8" offset = 4
+    signature = b"ftypiso9" offset = 4
+    signature = b"ftypisoa" offset = 4
+    signature = b"ftypisob" offset = 4
+    signature = b"ftypisoc" offset = 4
+    signature = b"ftypisod" offset = 4
+    signature = b"ftypisom" offset = 4
+    signature = b"ftypmmp4" offset = 4
+    signature = b"ftypmobi" offset = 4
+    signature = b"ftypmp21" offset = 4
+    signature = b"ftypmp41" offset = 4
+    signature = b"ftypmp42" offset = 4
+    signature = b"ftypmp4v" offset = 4
+    signature = b"ftypmp71" offset = 4
+    signature = b"ftypmsdh" offset = 4
+    signature = b"ftypmsix" offset = 4
+    signature = b"ftypnvr1" offset = 4
+    signature = b"ftyppiff" offset = 4
 
     format = Mpeg4Part14Audio
     name = "MPEG-4 Part 14 Audio"
@@ -2471,6 +3079,10 @@ formats! {
     media_type = "text/x-msdos-batch"
     extension = "bat"
     kind = Other
+    signature = b"@ECHO OFF"
+    signature = b"@Echo Off"
+    signature = b"@Echo off"
+    signature = b"@echo off"
 
     format = MsDosExecutable
     name = "MS-DOS Executable"
@@ -2478,12 +3090,15 @@ formats! {
     media_type = "application/x-dosexec"
     extension = "exe"
     kind = Executable
+    signature = b"MZ"
+    signature = b"ZM"
 
     format = Mtv
     name = "MTV"
     media_type = "video/x-mtv"
     extension = "mtv"
     kind = Video
+    signature = b"AMV", b"MP3" offset = 43
 
     format = MultiLayerArchive
     name = "Multi Layer Archive"
@@ -2491,6 +3106,8 @@ formats! {
     media_type = "application/x-mla"
     extension = "mla"
     kind = Archive
+    signature = b"MLA\x01\x00\x00\x00"
+    signature = b"MLAFAAAA"
 
     format = MultiPictureFormat
     name = "Multi-Picture Format"
@@ -2505,6 +3122,7 @@ formats! {
     media_type = "video/x-mng"
     extension = "mng"
     kind = Image
+    signature = b"\x8AMNG\r\n\x1A\n"
 
     format = MultitrackerModule
     name = "MultiTracker Module"
@@ -2512,6 +3130,7 @@ formats! {
     media_type = "audio/x-mtm"
     extension = "mtm"
     kind = Audio
+    signature = b"\x4D\x54\x4D\x10"
 
     format = Musepack
     name = "Musepack"
@@ -2519,6 +3138,8 @@ formats! {
     media_type = "audio/x-musepack"
     extension = "mpc"
     kind = Audio
+    signature = b"MPCK"
+    signature = b"MP+"
 
     format = MusicalInstrumentDigitalInterface
     name = "Musical Instrument Digital Interface"
@@ -2526,6 +3147,7 @@ formats! {
     media_type = "audio/midi"
     extension = "mid"
     kind = Audio
+    signature = b"MThd"
 
     format = Musicxml
     name = "MusicXML"
@@ -2546,6 +3168,8 @@ formats! {
     media_type = "application/vnd.nitf"
     extension = "ntf"
     kind = Geospatial
+    signature = b"NITF0"
+    signature = b"NSIF0"
 
     format = NeogeoPocketColorRom
     name = "NEOGEO Pocket Color ROM"
@@ -2553,6 +3177,8 @@ formats! {
     media_type = "application/x-neo-geo-pocket-color-rom"
     extension = "ngc"
     kind = Rom
+    signature = b" LICENSED BY SNK CORPORATION", b"\x10" offset = 35
+    signature = b"COPYRIGHT BY SNK CORPORATION", b"\x10" offset = 35
 
     format = NeogeoPocketRom
     name = "NEOGEO Pocket ROM"
@@ -2560,6 +3186,8 @@ formats! {
     media_type = "application/x-neo-geo-pocket-rom"
     extension = "ngp"
     kind = Rom
+    signature = b" LICENSED BY SNK CORPORATION"
+    signature = b"COPYRIGHT BY SNK CORPORATION"
 
     format = NetworkCommonDataForm
     name = "Network Common Data Form"
@@ -2567,6 +3195,9 @@ formats! {
     media_type = "application/x-netcdf"
     extension = "nc"
     kind = Other
+    signature = b"CDF\x01"
+    signature = b"CDF\x02"
+    signature = b"CDF\x05"
 
     format = NewExecutable
     name = "New Executable"
@@ -2581,6 +3212,11 @@ formats! {
     media_type = "image/x-nikon-nef"
     extension = "nef"
     kind = Image
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 10
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0E\x01\x02\x00\x0B\x00\x00\x00" offset = 82, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 94, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 166
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\x0F\x01\x02\x00\x12\x00\x00\x00" offset = 82, b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" offset = 154
+    signature = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 82, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
+    signature = b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", b"\x01\x0F\x00\x02\x00\x00\x00\x12" offset = 94, b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" offset = 154
 
     format = Nintendo64Rom
     name = "Nintendo 64 ROM"
@@ -2588,6 +3224,10 @@ formats! {
     media_type = "application/x-n64-rom"
     extension = "z64"
     kind = Rom
+    signature = b"\x12\x40\x80\x37"
+    signature = b"\x37\x80\x40\x12"
+    signature = b"\x40\x12\x37\x80"
+    signature = b"\x80\x37\x12\x40"
 
     format = NintendoDsRom
     name = "Nintendo DS ROM"
@@ -2595,6 +3235,8 @@ formats! {
     media_type = "application/vnd.nintendo.nitro.rom"
     extension = "nds"
     kind = Rom
+    signature = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 192
+    signature = b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" offset = 192
 
     format = NintendoEntertainmentSystemRom
     name = "Nintendo Entertainment System ROM"
@@ -2602,6 +3244,7 @@ formats! {
     media_type = "application/x-nes-rom"
     extension = "nes"
     kind = Rom
+    signature = b"NES\x1A"
 
     format = NintendoRelocatableObject
     name = "Nintendo Relocatable Object"
@@ -2609,6 +3252,7 @@ formats! {
     media_type = "application/x-nintendo-switch-nro"
     extension = "nro"
     kind = Executable
+    signature = b"NRO0" offset = 16
 
     format = NintendoSharedObject
     name = "Nintendo Shared Object"
@@ -2616,6 +3260,7 @@ formats! {
     media_type = "application/x-nintendo-switch-nso"
     extension = "nso"
     kind = Executable
+    signature = b"NSO0"
 
     format = NintendoSubmissionPackage
     name = "Nintendo Submission Package"
@@ -2623,6 +3268,7 @@ formats! {
     media_type = "application/x-nintendo-switch-nsp"
     extension = "nsp"
     kind = Package
+    signature = b"PFS0"
 
     format = NintendoSwitchRom
     name = "Nintendo Switch ROM"
@@ -2630,6 +3276,12 @@ formats! {
     media_type = "application/x-nintendo-switch-xci"
     extension = "xci"
     kind = Rom
+    signature = b"HEAD" offset = 256, b"\xE0" offset = 269
+    signature = b"HEAD" offset = 256, b"\xE1" offset = 269
+    signature = b"HEAD" offset = 256, b"\xE2" offset = 269
+    signature = b"HEAD" offset = 256, b"\xF0" offset = 269
+    signature = b"HEAD" offset = 256, b"\xF8" offset = 269
+    signature = b"HEAD" offset = 256, b"\xFA" offset = 269
 
     format = NullsoftVideo
     name = "Nullsoft Video"
@@ -2637,6 +3289,8 @@ formats! {
     media_type = "video/x-nsv"
     extension = "nsv"
     kind = Video
+    signature = b"NSVf"
+    signature = b"NSVs"
 
     format = Nuppelvideo
     name = "NuppelVideo"
@@ -2644,12 +3298,15 @@ formats! {
     media_type = "video/x-nuv"
     extension = "nuv"
     kind = Video
+    signature = b"MythTVVideo\0"
+    signature = b"NuppelVideo\0"
 
     format = Nut
     name = "NUT"
     media_type = "video/x-nut"
     extension = "nut"
     kind = Video
+    signature = b"nut/multimedia container\0"
 
     format = ObjectFileFormat
     name = "Object File Format"
@@ -2664,6 +3321,13 @@ formats! {
     media_type = "audio/x-med"
     extension = "med"
     kind = Audio
+    signature = b"MED\x02"
+    signature = b"MED\x03"
+    signature = b"MED\x04"
+    signature = b"MMD0\0"
+    signature = b"MMD1\0"
+    signature = b"MMD2\0"
+    signature = b"MMD3\0"
 
     format = OfficeOpenXmlDocument
     name = "Office Open XML Document"
@@ -2692,6 +3356,7 @@ formats! {
     media_type = "audio/ogg"
     extension = "oga"
     kind = Audio
+    signature = b"OggS", b"\x7FFLAC" offset = 28
 
     format = OggMedia
     name = "Ogg Media"
@@ -2699,6 +3364,7 @@ formats! {
     media_type = "video/ogg"
     extension = "ogm"
     kind = Video
+    signature = b"OggS", b"\x01video" offset = 28
 
     format = OggMultiplexProfile
     name = "Ogg Multiplex Profile"
@@ -2706,6 +3372,7 @@ formats! {
     media_type = "application/ogg"
     extension = "ogx"
     kind = Other
+    signature = b"OggS"
 
     format = OggOpus
     name = "Ogg Opus"
@@ -2713,6 +3380,7 @@ formats! {
     media_type = "audio/ogg"
     extension = "opus"
     kind = Audio
+    signature = b"OggS", b"OpusHead" offset = 28
 
     format = OggSpeex
     name = "Ogg Speex"
@@ -2720,6 +3388,7 @@ formats! {
     media_type = "audio/ogg"
     extension = "spx"
     kind = Audio
+    signature = b"OggS", b"Speex  " offset = 28
 
     format = OggTheora
     name = "Ogg Theora"
@@ -2727,6 +3396,9 @@ formats! {
     media_type = "video/ogg"
     extension = "ogv"
     kind = Video
+    signature = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 120
+    signature = b"OggS", b"fishead\0" offset = 28, b"\x80theora" offset = 136
+    signature = b"OggS", b"\x80theora" offset = 28
 
     format = OggVorbis
     name = "Ogg Vorbis"
@@ -2734,6 +3406,7 @@ formats! {
     media_type = "audio/ogg"
     extension = "ogg"
     kind = Audio
+    signature = b"OggS", b"\x01vorbis" offset = 28
 
     format = OktalyzerModule
     name = "Oktalyzer Module"
@@ -2741,6 +3414,7 @@ formats! {
     media_type = "audio/x-okt"
     extension = "okt"
     kind = Audio
+    signature = b"OKTASONG"
 
     format = OlympusRawFormat
     name = "Olympus RAW Format"
@@ -2748,6 +3422,9 @@ formats! {
     media_type = "image/x-olympus-orf"
     extension = "orf"
     kind = Image
+    signature = b"\x49\x49\x52\x4F"
+    signature = b"\x49\x49\x52\x53"
+    signature = b"\x4D\x4D\x4F\x52"
 
     format = OpenWordProcessorMarkupLanguage
     name = "Open Word-Processor Markup Language"
@@ -2888,6 +3565,7 @@ formats! {
     media_type = "image/x-exr"
     extension = "exr"
     kind = Image
+    signature = b"\x76\x2F\x31\x01"
 
     format = OpenmgAudio
     name = "OpenMG Audio"
@@ -2895,6 +3573,8 @@ formats! {
     media_type = "audio/x-oma"
     extension = "oma"
     kind = Audio
+    signature = b"EA3\x01\0"
+    signature = b"ea3\x03"
 
     format = Opennurbs
     name = "openNURBS"
@@ -2902,6 +3582,7 @@ formats! {
     media_type = "model/x-3dm"
     extension = "3dm"
     kind = Model
+    signature = b"3D Geometry File Format"
 
     format = OpenofficeOrgXmlDrawing
     name = "OpenOffice.org XML Drawing"
@@ -2986,6 +3667,7 @@ formats! {
     media_type = "application/x-osm-pbf"
     extension = "pbf"
     kind = Geospatial
+    signature = b"\n\tOSMHeader" offset = 4
 
     format = OpenstreetmapXml
     name = "OpenStreetMap XML"
@@ -3000,6 +3682,7 @@ formats! {
     media_type = "font/otf"
     extension = "otf"
     kind = Font
+    signature = b"OTTO\0"
 
     format = OptimizedDalvikExecutable
     name = "Optimized Dalvik Executable"
@@ -3007,6 +3690,7 @@ formats! {
     media_type = "application/x-odex"
     extension = "odex"
     kind = Executable
+    signature = b"dey\n"
 
     format = PaintshopProImage
     name = "PaintShop Pro Image"
@@ -3014,6 +3698,7 @@ formats! {
     media_type = "image/x-paintshoppro"
     extension = "pspimage"
     kind = Image
+    signature = b"Paint Shop Pro Image File\n\x1A"
 
     format = PanasonicRaw
     name = "Panasonic RAW"
@@ -3021,6 +3706,8 @@ formats! {
     media_type = "image/x-panasonic-rw2"
     extension = "rw2"
     kind = Image
+    signature = b"\x49\x49\x55\x00\x18\x00\x00\x00\x88\xE7\x74\xD8"
+    signature = b"\x49\x49\x55\x00\x08\x00\x00\x00"
 
     format = PcapCapture
     name = "PCAP Capture"
@@ -3028,6 +3715,10 @@ formats! {
     media_type = "application/vnd.tcpdump.pcap"
     extension = "pcap"
     kind = Other
+    signature = b"\x4D\x3C\xB2\xA1"
+    signature = b"\xA1\xB2\x3C\x4D"
+    signature = b"\xA1\xB2\xC3\xD4"
+    signature = b"\xD4\xC3\xB2\xA1"
 
     format = PcapNowGenericCapture
     name = "PCAP Now Generic Capture"
@@ -3035,6 +3726,8 @@ formats! {
     media_type = "application/x-pcapng"
     extension = "pcapng"
     kind = Other
+    signature = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
+    signature = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
 
     format = PemCertificate
     name = "PEM Certificate"
@@ -3042,6 +3735,7 @@ formats! {
     media_type = "application/pem-certificate-chain"
     extension = "crt"
     kind = Other
+    signature = b"-----BEGIN CERTIFICATE-----"
 
     format = PemCertificateSigningRequest
     name = "PEM Certificate Signing Request"
@@ -3049,6 +3743,8 @@ formats! {
     media_type = "application/x-pem-file"
     extension = "csr"
     kind = Other
+    signature = b"-----BEGIN NEW CERTIFICATE REQUEST-----"
+    signature = b"-----BEGIN CERTIFICATE REQUEST-----"
 
     format = PemPrivateKey
     name = "PEM Private Key"
@@ -3056,6 +3752,13 @@ formats! {
     media_type = "application/x-pem-file"
     extension = "key"
     kind = Other
+    signature = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
+    signature = b"-----BEGIN OPENSSH PRIVATE KEY-----"
+    signature = b"-----BEGIN ECDSA PRIVATE KEY-----"
+    signature = b"-----BEGIN DSA PRIVATE KEY-----"
+    signature = b"-----BEGIN RSA PRIVATE KEY-----"
+    signature = b"-----BEGIN EC PRIVATE KEY-----"
+    signature = b"-----BEGIN PRIVATE KEY-----"
 
     format = PemPublicKey
     name = "PEM Public Key"
@@ -3063,6 +3766,11 @@ formats! {
     media_type = "application/x-pem-file"
     extension = "pub"
     kind = Other
+    signature = b"-----BEGIN ECDSA PUBLIC KEY-----"
+    signature = b"-----BEGIN DSA PUBLIC KEY-----"
+    signature = b"-----BEGIN RSA PUBLIC KEY-----"
+    signature = b"-----BEGIN EC PUBLIC KEY-----"
+    signature = b"-----BEGIN PUBLIC KEY-----"
 
     format = PentaxElectronicFile
     name = "Pentax Electronic File"
@@ -3076,6 +3784,8 @@ formats! {
     media_type = "text/x-perl"
     extension = "pl"
     kind = Other
+    signature = b"#!/usr/bin/env perl"
+    signature = b"#!/usr/bin/perl"
 
     format = PersonalStorageTable
     name = "Personal Storage Table"
@@ -3083,6 +3793,7 @@ formats! {
     media_type = "application/vnd.ms-outlook"
     extension = "pst"
     kind = Other
+    signature = b"!BDN"
 
     format = PgpMessage
     name = "PGP Message"
@@ -3090,6 +3801,7 @@ formats! {
     media_type = "application/pgp-encrypted"
     extension = "asc"
     kind = Other
+    signature = b"-----BEGIN PGP MESSAGE-----"
 
     format = PgpPrivateKeyBlock
     name = "PGP Private Key Block"
@@ -3097,6 +3809,7 @@ formats! {
     media_type = "application/pgp-keys"
     extension = "asc"
     kind = Other
+    signature = b"-----BEGIN PGP PRIVATE KEY BLOCK-----"
 
     format = PgpPublicKeyBlock
     name = "PGP Public Key Block"
@@ -3104,6 +3817,7 @@ formats! {
     media_type = "application/pgp-keys"
     extension = "asc"
     kind = Other
+    signature = b"-----BEGIN PGP PUBLIC KEY BLOCK-----"
 
     format = PgpSignature
     name = "PGP Signature"
@@ -3111,6 +3825,7 @@ formats! {
     media_type = "application/pgp-signature"
     extension = "asc"
     kind = Other
+    signature = b"-----BEGIN PGP SIGNATURE-----"
 
     format = PgpSignedMessage
     name = "PGP Signed Message"
@@ -3118,6 +3833,7 @@ formats! {
     media_type = "application/pgp"
     extension = "asc"
     kind = Other
+    signature = b"-----BEGIN PGP SIGNED MESSAGE-----"
 
     format = PhantomCine
     name = "Phantom Cine"
@@ -3125,6 +3841,7 @@ formats! {
     media_type = "video/x-cine"
     extension = "cine"
     kind = Video
+    signature = b"\x43\x49\x2C\x00", b"\x00" offset = 5, b"\x00" offset = 7, b"\x2C\x00\x00\x00" offset = 24
 
     format = PictureExchange
     name = "Picture Exchange"
@@ -3132,6 +3849,16 @@ formats! {
     media_type = "image/vnd.zbrush.pcx"
     extension = "pcx"
     kind = Image
+    signature = b"\x0A\x00\x00", b"\x00" offset = 64
+    signature = b"\x0A\x00\x01", b"\x00" offset = 64
+    signature = b"\x0A\x02\x00", b"\x00" offset = 64
+    signature = b"\x0A\x02\x01", b"\x00" offset = 64
+    signature = b"\x0A\x03\x00", b"\x00" offset = 64
+    signature = b"\x0A\x03\x01", b"\x00" offset = 64
+    signature = b"\x0A\x04\x00", b"\x00" offset = 64
+    signature = b"\x0A\x04\x01", b"\x00" offset = 64
+    signature = b"\x0A\x05\x00", b"\x00" offset = 64
+    signature = b"\x0A\x05\x01", b"\x00" offset = 64
 
     format = PlainText
     name = "Plain Text"
@@ -3146,6 +3873,7 @@ formats! {
     media_type = "audio/x-vag"
     extension = "vag"
     kind = Audio
+    signature = b"VAGp\0"
 
     format = Pmarc
     name = "PMarc"
@@ -3153,12 +3881,18 @@ formats! {
     media_type = "application/x-lzh-compressed"
     extension = "pma"
     kind = Archive
+    signature = b"-pc1-" offset = 2
+    signature = b"-pm0-" offset = 2
+    signature = b"-pm1-" offset = 2
+    signature = b"-pm2-" offset = 2
+    signature = b"-pms-" offset = 2
 
     format = Pmtiles
     name = "PMTiles"
     media_type = "application/vnd.pmtiles"
     extension = "pmtiles"
     kind = Geospatial
+    signature = b"PMTiles"
 
     format = PolyTrackerModule
     name = "Poly Tracker Module"
@@ -3166,6 +3900,7 @@ formats! {
     media_type = "audio/x-ptm"
     extension = "ptm"
     kind = Audio
+    signature = b"\x1A" offset = 28, b"PTMF" offset = 44
 
     format = PolygonFileFormatAscii
     name = "Polygon File Format ASCII"
@@ -3173,6 +3908,9 @@ formats! {
     media_type = "model/x-ply"
     extension = "ply"
     kind = Model
+    signature = b"ply\r\nformat ascii"
+    signature = b"ply\nformat ascii"
+    signature = b"ply\rformat ascii"
 
     format = PolygonFileFormatBinary
     name = "Polygon File Format Binary"
@@ -3180,6 +3918,12 @@ formats! {
     media_type = "model/x-ply"
     extension = "ply"
     kind = Model
+    signature = b"ply\r\nformat binary_little_endian"
+    signature = b"ply\nformat binary_little_endian"
+    signature = b"ply\rformat binary_little_endian"
+    signature = b"ply\r\nformat binary_big_endian"
+    signature = b"ply\nformat binary_big_endian"
+    signature = b"ply\rformat binary_big_endian"
 
     format = PolygonModelData
     name = "Polygon Model Data"
@@ -3187,6 +3931,7 @@ formats! {
     media_type = "model/x-pmd"
     extension = "pmd"
     kind = Model
+    signature = b"\x50\x6D\x64\x00\x00\x80\x3F"
 
     format = PolygonModelExtended
     name = "Polygon Model eXtended"
@@ -3194,6 +3939,8 @@ formats! {
     media_type = "model/x-pmx"
     extension = "pmx"
     kind = Model
+    signature = b"\x50\x4D\x58\x20\x00\x00\x00\x40"
+    signature = b"\x50\x4D\x58\x20\x66\x66\x06\x40"
 
     format = PortableArbitraryMap
     name = "Portable Arbitrary Map"
@@ -3201,6 +3948,9 @@ formats! {
     media_type = "image/x-portable-arbitrarymap"
     extension = "pam"
     kind = Image
+    signature = b"P7\n"
+    signature = b"P7\r"
+    signature = b"P7\t"
 
     format = PortableBitMap
     name = "Portable Bit Map"
@@ -3208,6 +3958,14 @@ formats! {
     media_type = "image/x-portable-bitmap"
     extension = "pbm"
     kind = Image
+    signature = b"P1 "
+    signature = b"P1\n"
+    signature = b"P1\r"
+    signature = b"P1\t"
+    signature = b"P4 "
+    signature = b"P4\n"
+    signature = b"P4\r"
+    signature = b"P4\t"
 
     format = PortableCompiledFormat
     name = "Portable Compiled Format"
@@ -3215,6 +3973,7 @@ formats! {
     media_type = "application/x-font-pcf"
     extension = "pcf"
     kind = Font
+    signature = b"\x01\x66\x63\x70"
 
     format = PortableDocumentFormat
     name = "Portable Document Format"
@@ -3222,6 +3981,7 @@ formats! {
     media_type = "application/pdf"
     extension = "pdf"
     kind = Document
+    signature = b"%PDF-"
 
     format = PortableExecutable
     name = "Portable Executable"
@@ -3236,6 +3996,14 @@ formats! {
     media_type = "image/x-pfm"
     extension = "pfm"
     kind = Image
+    signature = b"PF "
+    signature = b"PF\n"
+    signature = b"PF\r"
+    signature = b"PF\t"
+    signature = b"Pf "
+    signature = b"Pf\n"
+    signature = b"Pf\r"
+    signature = b"Pf\t"
 
     format = PortableGrayMap
     name = "Portable Gray Map"
@@ -3243,6 +4011,14 @@ formats! {
     media_type = "image/x-portable-graymap"
     extension = "pgm"
     kind = Image
+    signature = b"P2 "
+    signature = b"P2\n"
+    signature = b"P2\r"
+    signature = b"P2\t"
+    signature = b"P5 "
+    signature = b"P5\n"
+    signature = b"P5\r"
+    signature = b"P5\t"
 
     format = PortableNetworkGraphics
     name = "Portable Network Graphics"
@@ -3250,6 +4026,7 @@ formats! {
     media_type = "image/png"
     extension = "png"
     kind = Image
+    signature = b"\x89PNG\r\n\x1A\n"
 
     format = PortablePixelMap
     name = "Portable Pixel Map"
@@ -3257,6 +4034,14 @@ formats! {
     media_type = "image/x-portable-pixmap"
     extension = "ppm"
     kind = Image
+    signature = b"P3 "
+    signature = b"P3\n"
+    signature = b"P3\r"
+    signature = b"P3\t"
+    signature = b"P6 "
+    signature = b"P6\n"
+    signature = b"P6\r"
+    signature = b"P6\t"
 
     format = Postscript
     name = "PostScript"
@@ -3264,6 +4049,8 @@ formats! {
     media_type = "application/postscript"
     extension = "ps"
     kind = Document
+    signature = b"\x04%!"
+    signature = b"%!"
 
     format = PrinterFontAscii
     name = "Printer Font ASCII"
@@ -3271,6 +4058,9 @@ formats! {
     media_type = "application/x-font-type1"
     extension = "pfa"
     kind = Font
+    signature = b"%!FontType1"
+    signature = b"%!PS-Adobe-3.0 Resource-Font"
+    signature = b"%!PS-AdobeFont"
 
     format = PrinterFontBinary
     name = "Printer Font Binary"
@@ -3278,6 +4068,8 @@ formats! {
     media_type = "application/x-font-type1"
     extension = "pfb"
     kind = Font
+    signature = b"\x80\x01", b"%!" offset = 6
+    signature = b"\x80\x01", b"%PS-AdobeFont" offset = 6
 
     format = PrinterFontMetrics
     name = "Printer Font Metrics"
@@ -3292,6 +4084,9 @@ formats! {
     media_type = "application/x-ms-pdb"
     extension = "pdb"
     kind = Metadata
+    signature = b"Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0"
+    signature = b"Microsoft C/C++ program database 2.00\r\n\x1AJG\0\0"
+    signature = b"BSJB", b"PDB v1.0" offset = 16
 
     format = ProgressiveGraphicsFile
     name = "Progressive Graphics File"
@@ -3299,6 +4094,14 @@ formats! {
     media_type = "image/x-pgf"
     extension = "pgf"
     kind = Image
+    signature = b"\x50\x47\x46\x06"
+    signature = b"\x50\x47\x46\x0E"
+    signature = b"\x50\x47\x46\x16"
+    signature = b"\x50\x47\x46\x1E"
+    signature = b"\x50\x47\x46\x36", b"\x00" offset = 7
+    signature = b"\x50\x47\x46\x3E", b"\x00" offset = 7
+    signature = b"\x50\x47\x46\x76", b"\x00" offset = 7
+    signature = b"\x50\x47\x46\x7E", b"\x00" offset = 7
 
     format = PropertyListBinary
     name = "Property List Binary"
@@ -3306,6 +4109,7 @@ formats! {
     media_type = "application/x-bplist"
     extension = "plist"
     kind = Other
+    signature = b"bplist"
 
     format = PropertyListXml
     name = "Property List XML"
@@ -3320,6 +4124,8 @@ formats! {
     media_type = "audio/x-psm"
     extension = "psm"
     kind = Audio
+    signature = b"PSM ", b"FILE" offset = 8
+    signature = b"\x50\x53\x4D\xFE", b"\x1A" offset = 63
 
     format = PythonBytecode
     name = "Python Bytecode"
@@ -3340,6 +4146,9 @@ formats! {
     media_type = "text/x-python"
     extension = "py"
     kind = Other
+    signature = b"#!/usr/local/bin/python"
+    signature = b"#!/usr/bin/env python"
+    signature = b"#!/usr/bin/python"
 
     format = QemuCopyOnWrite
     name = "QEMU Copy On Write"
@@ -3347,6 +4156,7 @@ formats! {
     media_type = "application/x-qemu-disk"
     extension = "qcow2"
     kind = Disk
+    signature = b"QFI\xFB"
 
     format = Quake2Model
     name = "Quake II Model"
@@ -3354,6 +4164,7 @@ formats! {
     media_type = "model/x-md2"
     extension = "md2"
     kind = Model
+    signature = b"\x49\x44\x50\x32\x08\x00\x00\x00"
 
     format = Quake3Model
     name = "Quake III Model"
@@ -3361,6 +4172,7 @@ formats! {
     media_type = "model/x-md3"
     extension = "md3"
     kind = Model
+    signature = b"\x49\x44\x50\x33\x0F\x00\x00\x00"
 
     format = QuakeModel
     name = "Quake Model"
@@ -3368,6 +4180,7 @@ formats! {
     media_type = "model/x-quake-mdl"
     extension = "mdl"
     kind = Model
+    signature = b"\x49\x44\x50\x4F\x06\x00\x00\x00"
 
     format = QualcommPurevoice
     name = "Qualcomm PureVoice"
@@ -3375,6 +4188,7 @@ formats! {
     media_type = "audio/qcelp"
     extension = "qcp"
     kind = Audio
+    signature = b"RIFF", b"QLCM" offset = 8
 
     format = QuattroProSpreadsheet
     name = "Quattro Pro Spreadsheet"
@@ -3382,6 +4196,10 @@ formats! {
     media_type = "application/x-quattropro"
     extension = "qpw"
     kind = Spreadsheet
+    signature = b"\x00\x00\x02\x00\x20\x51"
+    signature = b"\x00\x00\x02\x00\x21\x51"
+    signature = b"\x00\x00\x02\x00\x01\x10"
+    signature = b"\x00\x00\x02\x00\x02\x10"
 
     format = Quick3d
     name = "quick3D"
@@ -3389,6 +4207,8 @@ formats! {
     media_type = "model/x-q3o"
     extension = "q3o"
     kind = Model
+    signature = b"quick3Do"
+    signature = b"quick3Ds"
 
     format = QuickdrawPicture
     name = "QuickDraw Picture"
@@ -3396,6 +4216,9 @@ formats! {
     media_type = "image/x-pict"
     extension = "pct"
     kind = Image
+    signature = b"\x00\x11\x02\xFF\x0C\x00" offset = 10
+    signature = b"\x00\x11\x02\xFF\x0C\x00" offset = 522
+    signature = b"\x11\x01\x01\x00\x0A" offset = 522
 
     format = QuiteOkAudio
     name = "Quite OK Audio"
@@ -3403,6 +4226,7 @@ formats! {
     media_type = "audio/x-qoa"
     extension = "qoa"
     kind = Audio
+    signature = b"qoaf"
 
     format = QuiteOkImage
     name = "Quite OK Image"
@@ -3410,6 +4234,7 @@ formats! {
     media_type = "image/x-qoi"
     extension = "qoi"
     kind = Image
+    signature = b"qoif"
 
     format = RadianceHdr
     name = "Radiance HDR"
@@ -3417,6 +4242,8 @@ formats! {
     media_type = "image/vnd.radiance"
     extension = "hdr"
     kind = Image
+    signature = b"#?RADIANCE\n"
+    signature = b"#?RGBE\n"
 
     format = RealTrackerModule
     name = "Real Tracker Module"
@@ -3424,6 +4251,7 @@ formats! {
     media_type = "audio/x-rtm"
     extension = "rtm"
     kind = Audio
+    signature = b"RTMM ", b"\x1A" offset = 37
 
     format = Realaudio
     name = "RealAudio"
@@ -3431,6 +4259,7 @@ formats! {
     media_type = "audio/x-pn-realaudio"
     extension = "ra"
     kind = Audio
+    signature = b".ra\xFD"
 
     format = ReallySimpleSyndication
     name = "Really Simple Syndication"
@@ -3445,6 +4274,7 @@ formats! {
     media_type = "application/vnd.rn-realmedia"
     extension = "rm"
     kind = Other
+    signature = b".RMF\0\0\0\x12"
 
     format = Realvideo
     name = "RealVideo"
@@ -3459,6 +4289,8 @@ formats! {
     media_type = "video/x-red-r3d"
     extension = "r3d"
     kind = Video
+    signature = b"\x00\x00", b"RED1" offset = 4
+    signature = b"\x00\x00", b"RED2" offset = 4
 
     format = RichTextFormat
     name = "Rich Text Format"
@@ -3466,6 +4298,7 @@ formats! {
     media_type = "application/rtf"
     extension = "rtf"
     kind = Document
+    signature = b"{\\rtf"
 
     format = RoshalArchive
     name = "Roshal ARchive"
@@ -3473,6 +4306,8 @@ formats! {
     media_type = "application/vnd.rar"
     extension = "rar"
     kind = Archive
+    signature = b"Rar!\x1A\x07\x01\0"
+    signature = b"Rar!\x1A\x07\0"
 
     format = RpmPackageManager
     name = "RPM Package Manager"
@@ -3480,12 +4315,16 @@ formats! {
     media_type = "application/x-rpm"
     extension = "rpm"
     kind = Package
+    signature = b"\xED\xAB\xEE\xDB"
 
     format = RubyScript
     name = "Ruby Script"
     media_type = "text/x-ruby"
     extension = "rb"
     kind = Other
+    signature = b"#!/usr/local/bin/ruby"
+    signature = b"#!/usr/bin/env ruby"
+    signature = b"#!/usr/bin/ruby"
 
     format = Rzip
     name = "rzip"
@@ -3493,6 +4332,7 @@ formats! {
     media_type = "application/x-rzip"
     extension = "rz"
     kind = Compressed
+    signature = b"RZIP"
 
     format = SamsungRaw
     name = "Samsung RAW"
@@ -3507,6 +4347,7 @@ formats! {
     media_type = "application/x-sas-data"
     extension = "sas7bdat"
     kind = Database
+    signature = b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11", b"DATA" offset = 156
 
     format = SasTransportFile
     name = "SAS Transport File"
@@ -3514,6 +4355,7 @@ formats! {
     media_type = "application/x-sas-xport"
     extension = "xpt"
     kind = Database
+    signature = b"HEADER RECORD*******LIB"
 
     format = ScalableVectorGraphics
     name = "Scalable Vector Graphics"
@@ -3535,6 +4377,7 @@ formats! {
     media_type = "application/x-scc"
     extension = "scc"
     kind = Subtitle
+    signature = b"Scenarist_SCC V1.0"
 
     format = ScreamTracker2Module
     name = "Scream Tracker 2 Module"
@@ -3542,6 +4385,7 @@ formats! {
     media_type = "audio/x-stm"
     extension = "stm"
     kind = Audio
+    signature = b"\x1A\x02\x02" offset = 28
 
     format = ScreamTracker3Module
     name = "Scream Tracker 3 Module"
@@ -3549,6 +4393,7 @@ formats! {
     media_type = "audio/x-s3m"
     extension = "s3m"
     kind = Audio
+    signature = b"SCRM" offset = 44
 
     format = SegaMasterSystemRom
     name = "Sega Master System ROM"
@@ -3556,6 +4401,16 @@ formats! {
     media_type = "application/x-sms-rom"
     extension = "sms"
     kind = Rom
+    signature = b"TMR SEGA" offset = 32752, b"\x30" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x31" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x3C" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x3E" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x3F" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x40" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x41" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x4C" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x4E" offset = 32767
+    signature = b"TMR SEGA" offset = 32752, b"\x4F" offset = 32767
 
     format = Seqbox
     name = "SeqBox"
@@ -3563,12 +4418,14 @@ formats! {
     media_type = "application/x-sbx"
     extension = "sbx"
     kind = Archive
+    signature = b"SBx"
 
     format = SevenZ
     name = "7z"
     media_type = "application/x-7z-compressed"
     extension = "7z"
     kind = Archive
+    signature = b"7z\xBC\xAF\x27\x1C"
 
     format = Shapefile
     name = "Shapefile"
@@ -3576,12 +4433,43 @@ formats! {
     media_type = "application/vnd.shp"
     extension = "shp"
     kind = Geospatial
+    signature = b"\0\0'\n"
 
     format = ShellScript
     name = "Shell Script"
     media_type = "text/x-shellscript"
     extension = "sh"
     kind = Other
+    signature = b"#!/usr/local/bin/bash"
+    signature = b"#!/usr/local/bin/fish"
+    signature = b"#!/usr/local/bin/tcsh"
+    signature = b"#!/usr/local/bin/ash"
+    signature = b"#!/usr/local/bin/zsh"
+    signature = b"#!/usr/bin/env bash"
+    signature = b"#!/usr/bin/env dash"
+    signature = b"#!/usr/bin/env fish"
+    signature = b"#!/usr/bin/env ksh"
+    signature = b"#!/usr/bin/env zsh"
+    signature = b"#!/usr/bin/env sh"
+    signature = b"#!/usr/local/bash"
+    signature = b"#!/usr/local/tcsh"
+    signature = b"#!/usr/bin/bash"
+    signature = b"#!/usr/bin/dash"
+    signature = b"#!/usr/bin/fish"
+    signature = b"#!/usr/bin/tcsh"
+    signature = b"#!/usr/bin/ksh"
+    signature = b"#!/usr/bin/zsh"
+    signature = b"#!/usr/bin/sh"
+    signature = b"#! /bin/bash"
+    signature = b"#!/bin/bash"
+    signature = b"#!/bin/dash"
+    signature = b"#!/bin/tcsh"
+    signature = b"#!/bin/ash"
+    signature = b"#!/bin/csh"
+    signature = b"#!/bin/ksh"
+    signature = b"#!/bin/zsh"
+    signature = b"#! /bin/sh"
+    signature = b"#!/bin/sh"
 
     format = ShoutcastPlaylist
     name = "SHOUTcast Playlist"
@@ -3589,6 +4477,15 @@ formats! {
     media_type = "audio/x-scpls"
     extension = "pls"
     kind = Playlist
+    signature = b"[PLAYLIST]\r\n"
+    signature = b"[Playlist]\r\n"
+    signature = b"[playlist]\r\n"
+    signature = b"[PLAYLIST]\n"
+    signature = b"[Playlist]\n"
+    signature = b"[playlist]\n"
+    signature = b"[PLAYLIST]\r"
+    signature = b"[Playlist]\r"
+    signature = b"[playlist]\r"
 
     format = SigmaRaw
     name = "Sigma RAW"
@@ -3596,6 +4493,7 @@ formats! {
     media_type = "image/x-sigma-x3f"
     extension = "x3f"
     kind = Image
+    signature = b"FOVb"
 
     format = SiliconGraphicsImage
     name = "Silicon Graphics Image"
@@ -3603,12 +4501,14 @@ formats! {
     media_type = "image/x-sgi"
     extension = "sgi"
     kind = Image
+    signature = b"\x01\xDA"
 
     format = SiliconGraphicsMovie
     name = "Silicon Graphics Movie"
     media_type = "video/x-sgi-movie"
     extension = "movie"
     kind = Video
+    signature = b"MOVI\x00"
 
     format = SilverlightApplicationPackage
     name = "Silverlight Application Package"
@@ -3642,6 +4542,7 @@ formats! {
     media_type = "application/vnd.sketchup.skp"
     extension = "skp"
     kind = Model
+    signature = b"\xFF\xFE\xFF\x0ES\0k\0e\0t\0c\0h\0U\0p\0 \0M\0o\0d\0e\0l\0"
 
     format = SmackerVideo
     name = "Smacker Video"
@@ -3649,6 +4550,8 @@ formats! {
     media_type = "video/vnd.radgamettools.smacker"
     extension = "smk"
     kind = Video
+    signature = b"SMK2"
+    signature = b"SMK4"
 
     format = SmallWebFormat
     name = "Small Web Format"
@@ -3656,12 +4559,16 @@ formats! {
     media_type = "application/vnd.adobe.flash.movie"
     extension = "swf"
     kind = Other
+    signature = b"CWS"
+    signature = b"FWS"
+    signature = b"ZWS"
 
     format = Snappy
     name = "Snappy"
     media_type = "application/x-snappy-framed"
     extension = "sz"
     kind = Compressed
+    signature = b"\xFF\x06\0\0sNaPpY"
 
     format = SnesSpc700SoundFile
     name = "SNES-SPC700 Sound File"
@@ -3669,6 +4576,7 @@ formats! {
     media_type = "audio/x-spc"
     extension = "spc"
     kind = Audio
+    signature = b"SNES-SPC700 Sound File Data"
 
     format = SolidworksAssembly
     name = "SOLIDWORKS Assembly"
@@ -3697,6 +4605,10 @@ formats! {
     media_type = "image/x-sony-arw"
     extension = "arw"
     kind = Image
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x09\x00\x00\x00" offset = 10, b"\x0F\x01\x02\x00\x06\x00\x00\x00" offset = 46
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00" offset = 10, b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x20\x00\x00\x00" offset = 46, b"\x0F\x01\x02\x00\x10\x00\x00\x00" offset = 70
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x05\x00\x00\x00" offset = 46
+    signature = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x0B\x00\x00\x00" offset = 46
 
     format = SonyDsdStreamFile
     name = "Sony DSD Stream File"
@@ -3704,6 +4616,7 @@ formats! {
     media_type = "audio/x-dsf"
     extension = "dsf"
     kind = Audio
+    signature = b"DSD "
 
     format = SonyMovie
     name = "Sony Movie"
@@ -3711,6 +4624,7 @@ formats! {
     media_type = "video/quicktime"
     extension = "mqv"
     kind = Video
+    signature = b"ftypmqt" offset = 4
 
     format = SonyWave64
     name = "Sony Wave64"
@@ -3718,6 +4632,7 @@ formats! {
     media_type = "audio/x-w64"
     extension = "w64"
     kind = Audio
+    signature = b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"
 
     format = Soundfont2
     name = "SoundFont 2"
@@ -3725,6 +4640,7 @@ formats! {
     media_type = "audio/soundfont"
     extension = "sf2"
     kind = Audio
+    signature = b"RIFF", b"sfbk" offset = 8
 
     format = SpaceclaimDocument
     name = "SpaceClaim Document"
@@ -3739,18 +4655,23 @@ formats! {
     media_type = "application/x-spss-sav"
     extension = "sav"
     kind = Database
+    signature = b"$FL2"
+    signature = b"$FL3"
 
     format = Sqlite3
     name = "SQLite 3"
     media_type = "application/vnd.sqlite3"
     extension = "sqlite"
     kind = Database
+    signature = b"SQLite format 3\0"
 
     format = Squashfs
     name = "Squashfs"
     media_type = "application/vnd.squashfs"
     extension = "squashfs"
     kind = Disk
+    signature = b"hsqs"
+    signature = b"sqsh", b"\x00" offset = 28
 
     format = StandardForTheExchangeOfProductModelData
     name = "Standard for the Exchange of Product model data"
@@ -3758,6 +4679,7 @@ formats! {
     media_type = "model/step"
     extension = "step"
     kind = Model
+    signature = b"ISO-10303-21;"
 
     format = Starcalc
     name = "StarCalc"
@@ -3800,6 +4722,7 @@ formats! {
     media_type = "image/x-svm"
     extension = "svm"
     kind = Image
+    signature = b"VCLMTF"
 
     format = Starwriter
     name = "StarWriter"
@@ -3814,6 +4737,34 @@ formats! {
     media_type = "application/x-stata-dta"
     extension = "dta"
     kind = Database
+    signature = b"<stata_dta><header><release>"
+    signature = b"\x67\x01\x01\x00"
+    signature = b"\x67\x02\x01\x00"
+    signature = b"\x68\x01\x01\x00"
+    signature = b"\x68\x02\x01\x00"
+    signature = b"\x69\x01\x01\x00"
+    signature = b"\x69\x02\x01\x00"
+    signature = b"\x6A\x01\x01\x00"
+    signature = b"\x6A\x02\x01\x00"
+    signature = b"\x6B\x01\x01\x00"
+    signature = b"\x6B\x02\x01\x00"
+    signature = b"\x6C\x01\x01\x00"
+    signature = b"\x6C\x02\x01\x00"
+    signature = b"\x6D\x01\x01\x00"
+    signature = b"\x6D\x02\x01\x00"
+    signature = b"\x6E\x01\x01\x00"
+    signature = b"\x6E\x02\x01\x00"
+    signature = b"\x6F\x01\x01\x00"
+    signature = b"\x6F\x02\x01\x00"
+    signature = b"\x70\x01\x01\x00"
+    signature = b"\x70\x02\x01\x00"
+    signature = b"\x71\x01\x01\x00"
+    signature = b"\x71\x02\x01\x00"
+    signature = b"\x72\x01\x01\x00"
+    signature = b"\x72\x02\x01\x00"
+    signature = b"\x73\x01\x01\x00"
+    signature = b"\x73\x02\x01\x00"
+    signature = b"\x66\x00\x01\x00"
 
     format = StereolithographyAscii
     name = "StereoLithography ASCII"
@@ -3821,6 +4772,10 @@ formats! {
     media_type = "model/stl"
     extension = "stl"
     kind = Model
+    signature = b"solid\r\n"
+    signature = b"solid\n"
+    signature = b"solid "
+    signature = b"solid\t"
 
     format = StereolithographyBinary
     name = "StereoLithography Binary"
@@ -3835,6 +4790,10 @@ formats! {
     media_type = "application/x-stuffit"
     extension = "sit"
     kind = Archive
+    signature = b"StuffIt (c)1997", b"\x05" offset = 82
+    signature = b"StuffIt (c)1997" offset = 128, b"\x05" offset = 210
+    signature = b"SIT!" offset = 128, b"rLau" offset = 138
+    signature = b"SIT!", b"rLau" offset = 10
 
     format = StuffitX
     name = "StuffIt X"
@@ -3842,6 +4801,8 @@ formats! {
     media_type = "application/x-stuffitx"
     extension = "sitx"
     kind = Archive
+    signature = b"StuffIt!"
+    signature = b"StuffIt?"
 
     format = SubStationAlpha
     name = "Sub Station Alpha"
@@ -3849,6 +4810,8 @@ formats! {
     media_type = "text/x-ssa"
     extension = "ass"
     kind = Subtitle
+    signature = b"[Script Info]"
+    signature = b"\xEF\xBB\xBF[Script Info]"
 
     format = SubripText
     name = "SubRip Text"
@@ -3863,6 +4826,7 @@ formats! {
     media_type = "image/x-sun-raster"
     extension = "ras"
     kind = Image
+    signature = b"\x59\xA6\x6A\x95"
 
     format = SymbolicLink
     name = "Symbolic Link"
@@ -3884,6 +4848,10 @@ formats! {
     media_type = "image/tiff"
     extension = "tif"
     kind = Image
+    signature = b"\x49\x49\x2A\x00"
+    signature = b"\x49\x49\x2B\x00"
+    signature = b"\x4D\x4D\x00\x2A"
+    signature = b"\x4D\x4D\x00\x2B"
 
     format = TapeArchive
     name = "Tape Archive"
@@ -3891,12 +4859,15 @@ formats! {
     media_type = "application/x-tar"
     extension = "tar"
     kind = Archive
+    signature = b"ustar\0\x30\x30" offset = 257
+    signature = b"ustar  \0" offset = 257
 
     format = Tasty
     name = "TASTy"
     media_type = "application/x-tasty"
     extension = "tasty"
     kind = Metadata
+    signature = b"\x5C\xA1\xAB\x1F"
 
     format = ThirdGenerationPartnershipProject
     name = "3rd Generation Partnership Project"
@@ -3904,6 +4875,15 @@ formats! {
     media_type = "video/3gpp"
     extension = "3gp"
     kind = Video
+    signature = b"ftyp3ge" offset = 4
+    signature = b"ftyp3gf" offset = 4
+    signature = b"ftyp3gg" offset = 4
+    signature = b"ftyp3gh" offset = 4
+    signature = b"ftyp3gm" offset = 4
+    signature = b"ftyp3gp" offset = 4
+    signature = b"ftyp3gr" offset = 4
+    signature = b"ftyp3gs" offset = 4
+    signature = b"ftyp3gt" offset = 4
 
     format = ThirdGenerationPartnershipProject2
     name = "3rd Generation Partnership Project 2"
@@ -3911,6 +4891,9 @@ formats! {
     media_type = "video/3gpp2"
     extension = "3g2"
     kind = Video
+    signature = b"ftypKDDI" offset = 4
+    signature = b"ftypkddi" offset = 4
+    signature = b"ftyp3g2" offset = 4
 
     format = ThreeDimensionalManufacturingFormat
     name = "3D Manufacturing Format"
@@ -3925,6 +4908,8 @@ formats! {
     media_type = "image/x-3ds"
     extension = "3ds"
     kind = Model
+    signature = b"MM", not b"\x00\x2A" offset = 2, b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
+    signature = b"MM", not b"\x00\x2A" offset = 2, b"==" offset = 6
 
     format = ThreeDsMax
     name = "3ds Max"
@@ -3960,6 +4945,15 @@ formats! {
     media_type = "text/x-tcl"
     extension = "tcl"
     kind = Other
+    signature = b"#!/usr/local/bin/tclsh"
+    signature = b"#!/usr/local/bin/wish"
+    signature = b"#!/usr/bin/env tclsh"
+    signature = b"#!/usr/local/bin/tcl"
+    signature = b"#!/usr/bin/env wish"
+    signature = b"#!/usr/bin/env tcl"
+    signature = b"#!/usr/bin/tclsh"
+    signature = b"#!/usr/bin/wish"
+    signature = b"#!/usr/bin/tcl"
 
     format = Topojson
     name = "TopoJSON"
@@ -3980,6 +4974,7 @@ formats! {
     media_type = "application/vnd.ms-tnef"
     extension = "tnef"
     kind = Other
+    signature = b"\x78\x9F\x3E\x22"
 
     format = TrueAudio
     name = "True Audio"
@@ -3987,6 +4982,7 @@ formats! {
     media_type = "audio/x-tta"
     extension = "tta"
     kind = Audio
+    signature = b"TTA1"
 
     format = Truetype
     name = "TrueType"
@@ -3994,6 +4990,8 @@ formats! {
     media_type = "font/ttf"
     extension = "ttf"
     kind = Font
+    signature = b"\x00\x01\x00\x00\x00"
+    signature = b"true\x00"
 
     format = TruetypeCollection
     name = "TrueType Collection"
@@ -4001,6 +4999,7 @@ formats! {
     media_type = "font/collection"
     extension = "ttc"
     kind = Font
+    signature = b"ttcf\x00"
 
     format = TruevisionTga
     name = "Truevision TGA"
@@ -4015,6 +5014,7 @@ formats! {
     media_type = "audio/x-twinvq"
     extension = "vqf"
     kind = Audio
+    signature = b"TWIN97012000"
 
     format = UltimateSoundtrackerModule
     name = "Ultimate Soundtracker Module"
@@ -4022,6 +5022,20 @@ formats! {
     media_type = "audio/x-mod"
     extension = "mod"
     kind = Audio
+    signature = b"16CH" offset = 1080
+    signature = b"16CN" offset = 1080
+    signature = b"32CH" offset = 1080
+    signature = b"32CN" offset = 1080
+    signature = b"4CHN" offset = 1080
+    signature = b"6CHN" offset = 1080
+    signature = b"8CHN" offset = 1080
+    signature = b"CD81" offset = 1080
+    signature = b"FLT4" offset = 1080
+    signature = b"FLT8" offset = 1080
+    signature = b"M!K!" offset = 1080
+    signature = b"M.K." offset = 1080
+    signature = b"OKTA" offset = 1080
+    signature = b"CD61" offset = 1080
 
     format = UltraTrackerModule
     name = "Ultra Tracker Module"
@@ -4029,6 +5043,7 @@ formats! {
     media_type = "audio/x-ult"
     extension = "ult"
     kind = Audio
+    signature = b"MAS_UTrack_V00"
 
     format = UniformOfficeFormatPresentation
     name = "Uniform Office Format Presentation"
@@ -4057,6 +5072,7 @@ formats! {
     media_type = "model/u3d"
     extension = "u3d"
     kind = Model
+    signature = b"U3D\0"
 
     format = UniversalSceneDescriptionAscii
     name = "Universal Scene Description ASCII"
@@ -4064,6 +5080,7 @@ formats! {
     media_type = "model/vnd.usda"
     extension = "usda"
     kind = Model
+    signature = b"#usda "
 
     format = UniversalSceneDescriptionBinary
     name = "Universal Scene Description Binary"
@@ -4071,6 +5088,7 @@ formats! {
     media_type = "model/x-usd"
     extension = "usdc"
     kind = Model
+    signature = b"PXR-USDC"
 
     format = UniversalSceneDescriptionZip
     name = "Universal Scene Description ZIP"
@@ -4091,6 +5109,8 @@ formats! {
     media_type = "application/x-compress"
     extension = "Z"
     kind = Compressed
+    signature = b"\x1F\x9D"
+    signature = b"\x1F\xA0"
 
     format = Vcalendar
     name = "vCalendar"
@@ -4098,6 +5118,9 @@ formats! {
     media_type = "text/x-vcalendar"
     extension = "vcs"
     kind = Other
+    signature = b"BEGIN:VCALENDAR\r\nVERSION:1.0"
+    signature = b"BEGIN:VCALENDAR\nVERSION:1.0"
+    signature = b"BEGIN:VCALENDAR\rVERSION:1.0"
 
     format = Vcard
     name = "vCard"
@@ -4105,6 +5128,7 @@ formats! {
     media_type = "text/vcard"
     extension = "vcf"
     kind = Other
+    signature = b"BEGIN:VCARD"
 
     format = VectorQuantizedAnimation
     name = "Vector Quantized Animation"
@@ -4112,6 +5136,7 @@ formats! {
     media_type = "video/x-vqa"
     extension = "vqa"
     kind = Video
+    signature = b"FORM", b"WVQA" offset = 8
 
     format = VirtualMachineDisk
     name = "Virtual Machine Disk"
@@ -4119,6 +5144,11 @@ formats! {
     media_type = "application/x-virtualbox-vmdk"
     extension = "vmdk"
     kind = Disk
+    signature = b"# Disk DescriptorFile"
+    signature = b"COWD\x01"
+    signature = b"KDMV\x01"
+    signature = b"KDMV\x02"
+    signature = b"KDMV\x03"
 
     format = VirtualRealityModelingLanguage
     name = "Virtual Reality Modeling Language"
@@ -4126,6 +5156,8 @@ formats! {
     media_type = "model/vrml"
     extension = "wrl"
     kind = Model
+    signature = b"#VRML V1.0 ascii"
+    signature = b"#VRML V2.0 utf8"
 
     format = VirtualboxVirtualDiskImage
     name = "VirtualBox Virtual Disk Image"
@@ -4133,6 +5165,7 @@ formats! {
     media_type = "application/x-virtualbox-vdi"
     extension = "vdi"
     kind = Disk
+    signature = b"\x7F\x10\xDA\xBE" offset = 64
 
     format = WaveformAudio
     name = "Waveform Audio"
@@ -4140,6 +5173,10 @@ formats! {
     media_type = "audio/vnd.wave"
     extension = "wav"
     kind = Audio
+    signature = b"BW64", b"WAVE" offset = 8
+    signature = b"RF64", b"WAVE" offset = 8
+    signature = b"RIFF", b"WAVE" offset = 8
+    signature = b"RIFX", b"WAVE" offset = 8
 
     format = WavefrontObject
     name = "Wavefront Object"
@@ -4154,6 +5191,7 @@ formats! {
     media_type = "audio/x-wavpack"
     extension = "wv"
     kind = Audio
+    signature = b"wvpk"
 
     format = WebApplicationArchive
     name = "Web Application Archive"
@@ -4168,6 +5206,8 @@ formats! {
     media_type = "application/warc"
     extension = "warc"
     kind = Archive
+    signature = b"WARC/0."
+    signature = b"WARC/1."
 
     format = WebOpenFontFormat
     name = "Web Open Font Format"
@@ -4175,6 +5215,7 @@ formats! {
     media_type = "font/woff"
     extension = "woff"
     kind = Font
+    signature = b"wOFF"
 
     format = WebOpenFontFormat2
     name = "Web Open Font Format 2"
@@ -4182,6 +5223,7 @@ formats! {
     media_type = "font/woff2"
     extension = "woff2"
     kind = Font
+    signature = b"wOF2"
 
     format = WebVideoTextTracks
     name = "Web Video Text Tracks"
@@ -4189,6 +5231,8 @@ formats! {
     media_type = "text/vtt"
     extension = "vtt"
     kind = Subtitle
+    signature = b"\xEF\xBB\xBFWEBVTT"
+    signature = b"WEBVTT"
 
     format = WebassemblyBinary
     name = "WebAssembly Binary"
@@ -4196,6 +5240,7 @@ formats! {
     media_type = "application/wasm"
     extension = "wasm"
     kind = Executable
+    signature = b"\0asm"
 
     format = WebassemblyText
     name = "WebAssembly Text"
@@ -4203,6 +5248,7 @@ formats! {
     media_type = "text/x-wat"
     extension = "wat"
     kind = Other
+    signature = b"(module"
 
     format = Webm
     name = "WebM"
@@ -4215,6 +5261,7 @@ formats! {
     media_type = "image/webp"
     extension = "webp"
     kind = Image
+    signature = b"RIFF", b"WEBP" offset = 8
 
     format = WindowsAnimatedCursor
     name = "Windows Animated Cursor"
@@ -4222,6 +5269,7 @@ formats! {
     media_type = "application/x-navi-animation"
     extension = "ani"
     kind = Image
+    signature = b"RIFF", b"ACON" offset = 8
 
     format = WindowsAppBundle
     name = "Windows App Bundle"
@@ -4243,6 +5291,8 @@ formats! {
     media_type = "image/bmp"
     extension = "bmp"
     kind = Image
+    signature = b"BM", b"\0\0" offset = 12, b"\0\0\0" offset = 15, b"\x01\x00" offset = 26
+    signature = b"BM", b"\x0C\x00\x00\x00" offset = 14, b"\x01\x00" offset = 22
 
     format = WindowsCursor
     name = "Windows Cursor"
@@ -4250,6 +5300,7 @@ formats! {
     media_type = "image/x-win-bitmap"
     extension = "cur"
     kind = Image
+    signature = b"\x00\x00\x02\x00", not b"\x00" offset = 4, b"\x00" offset = 5
 
     format = WindowsIcon
     name = "Windows Icon"
@@ -4257,6 +5308,7 @@ formats! {
     media_type = "image/vnd.microsoft.icon"
     extension = "ico"
     kind = Image
+    signature = b"\x00\x00\x01\x00", not b"\x00" offset = 4, b"\x00" offset = 5
 
     format = WindowsImagingFormat
     name = "Windows Imaging Format"
@@ -4264,6 +5316,8 @@ formats! {
     media_type = "application/x-ms-wim"
     extension = "wim"
     kind = Disk
+    signature = b"MSWIM\0\0\0"
+    signature = b"WLPWM\0\0\0"
 
     format = WindowsInstallerPackage
     name = "Windows Installer Package"
@@ -4285,6 +5339,7 @@ formats! {
     media_type = "application/vnd.ms-wpl"
     extension = "wpl"
     kind = Playlist
+    signature = b"<?wpl version=\"1.0\"?>"
 
     format = WindowsMediaVideo
     name = "Windows Media Video"
@@ -4299,6 +5354,9 @@ formats! {
     media_type = "image/wmf"
     extension = "wmf"
     kind = Image
+    signature = b"\x01\x00\x09\x00"
+    signature = b"\x02\x00\x09\x00"
+    signature = b"\xD7\xCD\xC6\x9A"
 
     format = WindowsRecordedTvShow
     name = "Windows Recorded TV Show"
@@ -4306,6 +5364,7 @@ formats! {
     media_type = "video/x-ms-wtv"
     extension = "wtv"
     kind = Video
+    signature = b"\xB7\xD8\x00\x20\x37\x49\xDA\x11\xA6\x4E\x00\x07\xE9\x5E\xAD\x8D"
 
     format = WindowsShortcut
     name = "Windows Shortcut"
@@ -4313,6 +5372,7 @@ formats! {
     media_type = "application/x-ms-shortcut"
     extension = "lnk"
     kind = Metadata
+    signature = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
     format = WordperfectDocument
     name = "WordPerfect Document"
@@ -4320,6 +5380,7 @@ formats! {
     media_type = "application/vnd.wordperfect"
     extension = "wpd"
     kind = Document
+    signature = b"\xFFWPC"
 
     format = WordperfectGraphics
     name = "WordPerfect Graphics"
@@ -4327,6 +5388,7 @@ formats! {
     media_type = "application/x-wpg"
     extension = "wpg"
     kind = Image
+    signature = b"\xFFWPC", b"\x01\x16" offset = 8
 
     format = WordperfectMacro
     name = "WordPerfect Macro"
@@ -4334,6 +5396,7 @@ formats! {
     media_type = "application/vnd.wordperfect"
     extension = "wpm"
     kind = Other
+    signature = b"\xFFWPC", b"\x01\x01" offset = 8
 
     format = WordperfectPresentations
     name = "WordPerfect Presentations"
@@ -4341,6 +5404,7 @@ formats! {
     media_type = "application/vnd.wordperfect"
     extension = "shw"
     kind = Presentation
+    signature = b"\xFFWPC", b"\x0F\x0A" offset = 8
 
     format = XBitmap
     name = "X BitMap"
@@ -4354,6 +5418,8 @@ formats! {
     media_type = "application/directx"
     extension = "x"
     kind = Model
+    signature = b"xof 0302"
+    signature = b"xof 0303"
 
     format = XPixmap
     name = "X PixMap"
@@ -4361,6 +5427,8 @@ formats! {
     media_type = "image/x-xpixmap"
     extension = "xpm"
     kind = Image
+    signature = b"/* XPM */"
+    signature = b"! XPM2"
 
     format = Xbox360Executable
     name = "Xbox 360 Executable"
@@ -4368,6 +5436,8 @@ formats! {
     media_type = "application/x-xbox360-executable"
     extension = "xex"
     kind = Executable
+    signature = b"XEX1"
+    signature = b"XEX2"
 
     format = XboxExecutable
     name = "Xbox Executable"
@@ -4375,12 +5445,14 @@ formats! {
     media_type = "application/x-xbox-executable"
     extension = "xbe"
     kind = Executable
+    signature = b"XBEH"
 
     format = Xcf
     name = "XCF"
     media_type = "image/x-xcf"
     extension = "xcf"
     kind = Image
+    signature = b"gimp xcf"
 
     format = XmlLocalizationInterchangeFileFormat
     name = "XML Localization Interchange File Format"
@@ -4422,30 +5494,39 @@ formats! {
     media_type = "audio/x-xwma"
     extension = "xwma"
     kind = Audio
+    signature = b"RIFF", b"XWMA" offset = 8
 
     format = Xz
     name = "XZ"
     media_type = "application/x-xz"
     extension = "xz"
     kind = Compressed
+    signature = b"\xFD7zXZ\0"
 
     format = Zip
     name = "ZIP"
     media_type = "application/zip"
     extension = "zip"
     kind = Archive
+    signature = b"PK\x03\x04"
+    signature = b"PK\x05\x06"
+    signature = b"PK\x07\x08"
+    signature = b"PK\x30\x30"
 
     format = Zoo
     name = "zoo"
     media_type = "application/x-zoo"
     extension = "zoo"
     kind = Archive
+    signature = b"\xDC\xA7\xC4\xFD" offset = 20
 
     format = Zpaq
     name = "ZPAQ"
     media_type = "application/x-zpaq"
     extension = "zpaq"
     kind = Archive
+    signature = b"7kSt"
+    signature = b"zPQ"
 
     format = Zstandard
     name = "Zstandard"
@@ -4453,4 +5534,5 @@ formats! {
     media_type = "application/zstd"
     extension = "zst"
     kind = Compressed
+    signature = b"\x28\xB5\x2F\xFD"
 }

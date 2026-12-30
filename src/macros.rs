@@ -1,5 +1,5 @@
 //! Internal macros for generating the [`FileFormat`](crate::FileFormat) enum and its associated
-//! methods from declarative format and signature definitions.
+//! methods from the declarative definitions of the formats.
 //!
 //! These macros are not part of the public API.
 
@@ -15,6 +15,10 @@
 /// - `extension`: Common file extension used for the file format, also an alias in the
 ///   documentation.
 /// - `kind`: Type or category of the file format.
+/// - `signature`: Bytes that identify the file format, in one or more sequences (optional, can be
+///   repeated).
+/// - `not`: Keyword before a sequence that the data must differ from (optional).
+/// - `offset`: Offset of a sequence in the data (defaults to 0 if not specified).
 macro_rules! formats {
     {
         $(
@@ -24,6 +28,7 @@ macro_rules! formats {
             media_type = $media_type:literal
             extension = $extension:literal
             kind = $kind:ident
+            $(signature = $($($not:ident)? $value:literal $(offset = $offset:literal)?),+)*
         )*
     } => {
         /// Represents a specific file format identified by its magic-byte signature or
@@ -189,42 +194,24 @@ macro_rules! formats {
         /// Media types of the file formats, in the same order.
         pub(crate) const MEDIA_TYPES: &[&[u8]] = &[$($media_type.as_bytes()),*];
 
-        #[cfg(feature = "serde")]
-        impl_serde! { FileFormat { $($format)* } }
-    };
-}
-
-/// Generates the [`Signature`](crate::index::Signature)s of the file formats, which the
-/// [index](crate::index) needs when compiling.
-///
-/// # Parameters
-///
-/// - `format`: Variant representing the file format.
-/// - `value`: Signature value associated with the format (can be repeated).
-/// - `not`: Keyword before a value that the bytes must differ from (optional).
-/// - `offset`: Offset to start matching the signature value (defaults to 0 if not specified).
-macro_rules! signatures {
-    {
-        $(
-            format = $format:ident
-            $(value = $($($not:ident)? $value:literal $(offset = $offset:literal)?),+)+
-        )*
-    } => {
-        /// Signatures of the file formats, the first of which wins when several ones match.
+        /// Signatures of the file formats, the longest of which wins when several ones match.
         pub(crate) const SIGNATURES: &[crate::index::Signature] = &[
             $($(crate::index::Signature {
-                fmt: crate::FileFormat::$format,
+                fmt: FileFormat::$format,
                 parts: &[$(crate::index::Part {
                     offset: 0 $(+ $offset)?,
                     value: $value,
                     is_negated: false $(|| negates!($not))?,
                 }),+],
-            },)+)*
+            },)*)*
         ];
+
+        #[cfg(feature = "serde")]
+        impl_serde! { FileFormat { $($format)* } }
     };
 }
 
-/// Checks the keyword that negates a value of the [`signatures`] macro.
+/// Checks the keyword that negates a sequence of a signature in the [`formats`] macro.
 macro_rules! negates {
     (not) => {
         true

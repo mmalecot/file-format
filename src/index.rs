@@ -1,4 +1,4 @@
-//! Index of the signatures, which the compiler builds from their declarations.
+//! Index of the signatures, which the compiler builds from the definitions of the formats.
 //!
 //! Four bytes of the data lead to the few signatures that can match them. The index holds no
 //! pointer, so there is nothing to relocate when a program starts, and processes share its memory.
@@ -6,7 +6,7 @@
 use crate::{
     FileFormat,
     data::{Data, PAGE_SIZE},
-    signatures::SIGNATURES,
+    formats::SIGNATURES,
 };
 
 /// Index of all the signatures.
@@ -29,6 +29,9 @@ const PART_HEADER_SIZE: usize = 3;
 
 /// Bit of the size of a value that tells that the data must differ from it.
 const NEGATION: u8 = 0x80;
+
+/// Size that all the signatures are under.
+const SIGNATURE_LIMIT: usize = 128;
 
 impl FileFormat {
     /// Attempts to identify the file format from the signatures that the first page of data can
@@ -78,6 +81,20 @@ impl Signature {
         OTHER_GROUP
     }
 
+    /// Returns the number of bytes that the data must hold.
+    const fn size(&self) -> usize {
+        let mut size = 0;
+        let mut index = 0;
+        while index < self.parts.len() {
+            let part = &self.parts[index];
+            if !part.is_negated {
+                size += part.value.len();
+            }
+            index += 1;
+        }
+        size
+    }
+
     /// Returns the longest part of the signature.
     const fn longest_part(&self) -> &Part<'static> {
         let mut longest = &self.parts[0];
@@ -120,7 +137,7 @@ impl Part<'_> {
 struct Entry {
     /// File format that the signature tells.
     fmt: FileFormat,
-    /// Position of the signature in the declarations.
+    /// Rank of the signature, from the longest to the shortest.
     rank: u16,
     /// Position of its parts.
     parts: u16,
@@ -136,7 +153,7 @@ struct Entry {
 struct Index<const COUNT: usize, const SIZE: usize> {
     /// Position of the first entry of each group, then number of entries.
     groups: [u16; GROUP_COUNT + 1],
-    /// Entries of the signatures, in the order of the declarations inside each group.
+    /// Entries of the signatures, from the longest to the shortest inside each group.
     entries: [Entry; COUNT],
     /// Parts of the signatures. The ones of a signature follow their number, and each value follows
     /// its header.
@@ -150,10 +167,10 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
 
         // Counts the signatures of each group, then turns these numbers into positions.
         let mut groups = [0; GROUP_COUNT + 1];
-        let mut rank = 0;
-        while rank < COUNT {
-            groups[signatures[rank].group() + 1] += 1;
-            rank += 1;
+        let mut position = 0;
+        while position < COUNT {
+            groups[signatures[position].group() + 1] += 1;
+            position += 1;
         }
         let mut group = 0;
         while group < GROUP_COUNT {
@@ -162,6 +179,7 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
         }
 
         // Adds the signatures to their groups.
+        let positions = longest_first::<COUNT>(signatures);
         let mut next_entries = groups;
         let mut entries = [Entry {
             fmt: FileFormat::ArbitraryBinaryData,
@@ -173,10 +191,10 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
         }; COUNT];
         let mut parts = [0; SIZE];
         let mut size = 0;
-        rank = 0;
+        let mut rank = 0;
         while rank < COUNT {
             // Keeps the last bytes of the longest part.
-            let signature = &signatures[rank];
+            let signature = &signatures[positions[rank]];
             let longest = signature.longest_part();
             let start = longest.value.len().saturating_sub(4);
             let (mut value, mut mask) = (0, 0);
@@ -291,19 +309,46 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
     }
 }
 
+/// Returns the positions of `COUNT` signatures from the longest to the shortest, because the longer
+/// ones are more specific, then in the order of the definitions.
+const fn longest_first<const COUNT: usize>(signatures: &[Signature]) -> [usize; COUNT] {
+    // Counts the signatures that are longer than each size, to know the first rank of this size.
+    let mut next_ranks = [0; SIGNATURE_LIMIT];
+    let mut position = 0;
+    while position < COUNT {
+        let mut size = signatures[position].size();
+        while size > 0 {
+            size -= 1;
+            next_ranks[size] += 1;
+        }
+        position += 1;
+    }
+
+    // Gives each signature the next rank of its size.
+    let mut positions = [0; COUNT];
+    position = 0;
+    while position < COUNT {
+        let next = &mut next_ranks[signatures[position].size()];
+        positions[*next] = position;
+        *next += 1;
+        position += 1;
+    }
+    positions
+}
+
 /// Returns the size of the parts of signatures in the index.
 const fn parts_size(signatures: &[Signature]) -> usize {
     let mut size = 0;
-    let mut rank = 0;
-    while rank < signatures.len() {
-        let parts = signatures[rank].parts;
+    let mut position = 0;
+    while position < signatures.len() {
+        let parts = signatures[position].parts;
         size += 1;
         let mut index = 0;
         while index < parts.len() {
             size += PART_HEADER_SIZE + parts[index].value.len();
             index += 1;
         }
-        rank += 1;
+        position += 1;
     }
     size
 }

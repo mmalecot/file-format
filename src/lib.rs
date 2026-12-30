@@ -324,7 +324,6 @@ mod index;
 mod inflate;
 mod lists;
 mod readers;
-mod signatures;
 mod texts;
 
 use std::{
