@@ -153,10 +153,17 @@ signatures! {
     format = PgpMessage
     value = b"-----BEGIN PGP MESSAGE-----"
 
+    format = SnesSpc700SoundFile
+    value = b"SNES-SPC700 Sound File Data"
+
     // 26 bytes
     format = TrainingCenterXml
     value = b"\xEF\xBB\xBF<TrainingCenterDatabase"
     value = b"<TrainingCenterDatabase"
+
+    // 25 bytes
+    format = AsylumMusicFormat
+    value = b"ASYLUM Music Format V1.0\0"
 
     // 24 bytes
     format = AdobeIndesignDocument
@@ -382,6 +389,9 @@ signatures! {
     value = b"<SVG"
     value = b"<svg"
 
+    format = SonyWave64
+    value = b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"
+
     format = Sqlite3
     value = b"SQLite format 3\0"
 
@@ -413,6 +423,10 @@ signatures! {
     format = Icalendar
     value = b"BEGIN:VCALENDAR"
 
+    format = LiquidTrackerModule
+    value = b"Liquid Module:", b"\x1A" offset = 64
+    value = b"NO\0\0"
+
     format = MegaDriveRom
     value = b"SEGA MEGA DRIVE" offset = 256
     value = b"SEGA MEGA DRIVE" offset = 257
@@ -438,6 +452,9 @@ signatures! {
 
     format = MaterialExchangeFormat
     value = b"\x06\x0E\x2B\x34\x02\x05\x01\x01\x0D\x01\x02\x01\x01\x02"
+
+    format = UltraTrackerModule
+    value = b"MAS_UTrack_V00"
 
     // 13 bytes
     format = Commodore64Cartridge
@@ -519,6 +536,9 @@ signatures! {
     value = b"[Playlist]\r"
     value = b"[playlist]\r"
 
+    format = Twinvq
+    value = b"TWIN97012000"
+
     format = XmlShareablePlaylistFormat
     value = b"\xEF\xBB\xBF<playlist"
     value = b"<playlist"
@@ -529,6 +549,9 @@ signatures! {
     value = b"\xEF\xBB\xBF<collada"
     value = b"<COLLADA"
     value = b"<collada"
+
+    format = GeneralDigitalMusic
+    value = b"\x47\x44\x4D\xFE", b"\r\n\x1AGMFS" offset = 68
 
     format = OggSpeex
     value = b"OggS", b"Speex  " offset = 28
@@ -593,6 +616,9 @@ signatures! {
     format = Bzip2
     value = b"BZh", b"\x17\x72\x45\x38\x50\x90" offset = 4
     value = b"BZh", b"1AY&SY" offset = 4
+
+    format = DigitalTrackerModule
+    value = b"D.T.\0\0\0", b"\x00\x00" offset = 8
 
     format = GameBoyColorRom
     value = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260, b"\x80" offset = 323
@@ -704,6 +730,9 @@ signatures! {
     format = CompoundFileBinary
     value = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
 
+    format = DtsHd
+    value = b"DTSHDHDR"
+
     format = EightBitSampledVoice
     value = b"FORM", b"8SVX" offset = 8
 
@@ -721,6 +750,10 @@ signatures! {
 
     format = FigmaDesign
     value = b"fig-kiwi"
+
+    format = GalaxyMusicSystemModule
+    value = b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE"
+    value = b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF"
 
     format = GameBoyAdvanceRom
     value = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 4
@@ -860,6 +893,9 @@ signatures! {
     value = b"\x24\xFF\xAE\x51\x69\x9A\xA2\x21" offset = 192
     value = b"\xC8\x60\x4F\xE2\x01\x70\x8F\xE2" offset = 192
 
+    format = OktalyzerModule
+    value = b"OKTASONG"
+
     format = PcapNextGenerationDump
     value = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
     value = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
@@ -870,6 +906,10 @@ signatures! {
 
     format = PortableNetworkGraphics
     value = b"\x89PNG\r\n\x1A\n"
+
+    format = ProtrackerStudioModule
+    value = b"PSM ", b"FILE" offset = 8
+    value = b"\x50\x53\x4D\xFE", b"\x1A" offset = 63
 
     format = QualcommPurevoice
     value = b"RIFF", b"QLCM" offset = 8
@@ -920,6 +960,9 @@ signatures! {
     value = b"MSWIM\0\0\0"
     value = b"WLPWM\0\0\0"
 
+    format = Xwma
+    value = b"RIFF", b"XWMA" offset = 8
+
     // 7 bytes
     format = Ace
     value = b"**ACE**" offset = 7
@@ -964,6 +1007,9 @@ signatures! {
     format = ExtensibleStylesheetLanguageTransformations
     value = b"\xEF\xBB\xBF<xsl"
     value = b"<xsl"
+
+    format = FarandoleComposerModule
+    value = b"\x46\x41\x52\xFE", b"\x0D\x0A\x1A" offset = 44
 
     format = FlashMp4Audio
     value = b"ftypF4A" offset = 4
@@ -1061,6 +1107,16 @@ signatures! {
     format = BasisUniversal
     value = b"\x73\x42\x13\x00\x4D\x00"
 
+    format = BinaryCafeStream
+    value = b"\x46\x53\x54\x4D\xFE\xFF"
+    value = b"\x46\x53\x54\x4D\xFF\xFE"
+
+    format = BinaryCtrStream
+    value = b"\x43\x53\x54\x4D\xFF\xFE"
+
+    format = BinaryRevolutionStream
+    value = b"\x52\x53\x54\x4D\xFE\xFF"
+
     format = CanonRaw2
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
@@ -1069,6 +1125,9 @@ signatures! {
     value = b"BEGMF "
     value = b"BegMF "
     value = b"begmf "
+
+    format = CoreAudioFormat
+    value = b"caff\0\x01"
 
     format = CorelPresentations
     value = b"\xFFWPC", b"\x0F\x0F" offset = 8
@@ -1092,6 +1151,10 @@ signatures! {
     value = b"GIF87a"
     value = b"GIF89a"
 
+    format = ImmersiveAudioModelAndFormats
+    value = b"\xF8\x06\x69\x61\x6D\x66"
+    value = b"\xFC\x06\x69\x61\x6D\x66"
+
     format = MicrosoftExcelSpreadsheet
     value = b"\x09\x00\x04\x00", b"\x10\x00" offset = 6
     value = b"\x09\x02\x06\x00", b"\x10\x00" offset = 6
@@ -1114,6 +1177,9 @@ signatures! {
     value = b"\x00\x11\x02\xFF\x0C\x00" offset = 10
     value = b"\x00\x11\x02\xFF\x0C\x00" offset = 522
     value = b"\x11\x01\x01\x00\x0A" offset = 522
+
+    format = RealTrackerModule
+    value = b"RTMM ", b"\x1A" offset = 37
 
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
@@ -1144,11 +1210,36 @@ signatures! {
     format = AdaptiveMultiRate
     value = b"#!AMR"
 
+    format = AdvancedModuleFormat
+    value = b"\x41\x4D\x46\x01"
+    value = b"\x41\x4D\x46\x08"
+    value = b"\x41\x4D\x46\x09", b"\x00" offset = 35
+    value = b"\x41\x4D\x46\x0A", b"\x00" offset = 35
+    value = b"\x41\x4D\x46\x0B"
+    value = b"\x41\x4D\x46\x0C"
+    value = b"\x41\x4D\x46\x0D", b"\x00" offset = 35
+    value = b"\x41\x4D\x46\x0E"
+
     format = Bzip3
     value = b"BZ3v1"
 
     format = DalvikExecutable
     value = b"dex\n", b"\0" offset = 7
+
+    format = DigiboosterProModule
+    value = b"\x44\x42\x4D\x30\x02"
+    value = b"\x44\x42\x4D\x30\x03"
+
+    format = DigitrakkerModule
+    value = b"\x44\x4D\x44\x4C\x00"
+    value = b"\x44\x4D\x44\x4C\x10"
+    value = b"\x44\x4D\x44\x4C\x11"
+
+    format = DtsCoherentAcoustics
+    value = b"\x7F\xFE\x80\x01"
+    value = b"\xFE\x7F\x01\x80"
+    value = b"\x1F\xFF\xE8\x00\x07"
+    value = b"\xFF\x1F\x00\xE8"
 
     format = EmbeddedOpentype
     value = b"\x00\x00\x01" offset = 8, b"LP" offset = 34
@@ -1229,8 +1320,24 @@ signatures! {
     value = b"HEAD" offset = 256, b"\xF8" offset = 269
     value = b"HEAD" offset = 256, b"\xFA" offset = 269
 
+    format = OctamedModule
+    value = b"MED\x02"
+    value = b"MED\x03"
+    value = b"MED\x04"
+    value = b"MMD0\0"
+    value = b"MMD1\0"
+    value = b"MMD2\0"
+    value = b"MMD3\0"
+
+    format = OpenmgAudio
+    value = b"EA3\x01\0"
+    value = b"ea3\x03"
+
     format = Opentype
     value = b"OTTO\0"
+
+    format = PlaystationVag
+    value = b"VAGp\0"
 
     format = Pmarc
     value = b"-pc1-" offset = 2
@@ -1238,6 +1345,9 @@ signatures! {
     value = b"-pm1-" offset = 2
     value = b"-pm2-" offset = 2
     value = b"-pms-" offset = 2
+
+    format = PolyTrackerModule
+    value = b"\x1A" offset = 28, b"PTMF" offset = 44
 
     format = PortableDocumentFormat
     value = b"%PDF-"
@@ -1313,6 +1423,9 @@ signatures! {
     format = Au
     value = b".snd"
 
+    format = AudibleAudio
+    value = b"\x57\x90\x75\x36" offset = 4
+
     format = AudioVisualResearch
     value = b"2BIT"
 
@@ -1345,6 +1458,18 @@ signatures! {
     format = DigitalPictureExchange
     value = b"SDPX"
     value = b"XPDS"
+
+    format = DigitalSpeechStandard
+    value = b"\x02dss"
+    value = b"\x03dss"
+    value = b"\x06dss"
+
+    format = DigitalSpeechStandardPro
+    value = b"\x01ds2"
+    value = b"\x03ds2"
+    value = b"\x03enc"
+    value = b"\x07ds2"
+    value = b"\x11ds2"
 
     format = ExecutableAndLinkableFormat
     value = b"\x7FELF"
@@ -1381,6 +1506,9 @@ signatures! {
     value = b"ID3\x02"
     value = b"ID3\x03"
     value = b"ID3\x04"
+
+    format = ImagoOrpheusModule
+    value = b"IM10" offset = 60
 
     format = ImpulseTrackerModule
     value = b"IMPM"
@@ -1456,6 +1584,9 @@ signatures! {
     format = Mpeg12Video
     value = b"\x00\x00\x01\xB3"
     value = b"\x00\x00\x01\xBA"
+
+    format = MultitrackerModule
+    value = b"\x4D\x54\x4D\x10"
 
     format = Musepack
     value = b"MPCK"
@@ -1560,6 +1691,9 @@ signatures! {
 
     format = Tasty
     value = b"\x5C\xA1\xAB\x1F"
+
+    format = TrueAudio
+    value = b"TTA1"
 
     format = UltimateSoundtrackerModule
     value = b"16CH" offset = 1080
@@ -1695,6 +1829,9 @@ signatures! {
     format = Postscript
     value = b"\x04%!"
     value = b"%!"
+
+    format = ScreamTracker2Module
+    value = b"\x1A\x02\x02" offset = 28
 
     format = Seqbox
     value = b"SBx"

@@ -166,6 +166,13 @@ formats! {
     extension = "aac"
     kind = Audio
 
+    format = AdvancedModuleFormat
+    name = "Advanced Module Format"
+    short_name = "AMF"
+    media_type = "audio/x-amf"
+    extension = "amf"
+    kind = Audio
+
     format = AdvancedStreamRedirector
     name = "Advanced Stream Redirector"
     short_name = "ASX"
@@ -359,6 +366,13 @@ formats! {
     extension = "arj"
     kind = Archive
 
+    format = AsylumMusicFormat
+    name = "ASYLUM Music Format"
+    short_name = "AMF"
+    media_type = "audio/x-amf"
+    extension = "amf"
+    kind = Audio
+
     format = Atari7800Rom
     name = "Atari 7800 ROM"
     short_name = "A78"
@@ -376,6 +390,13 @@ formats! {
     name = "Au"
     media_type = "audio/basic"
     extension = "au"
+    kind = Audio
+
+    format = AudibleAudio
+    name = "Audible Audio"
+    short_name = "AA"
+    media_type = "audio/x-pn-audibleaudio"
+    extension = "aa"
     kind = Audio
 
     format = AudioCodec3
@@ -517,6 +538,27 @@ formats! {
     media_type = "image/bpg"
     extension = "bpg"
     kind = Image
+
+    format = BinaryCafeStream
+    name = "Binary Cafe Stream"
+    short_name = "BFSTM"
+    media_type = "audio/x-bfstm"
+    extension = "bfstm"
+    kind = Audio
+
+    format = BinaryCtrStream
+    name = "Binary CTR Stream"
+    short_name = "BCSTM"
+    media_type = "audio/x-bcstm"
+    extension = "bcstm"
+    kind = Audio
+
+    format = BinaryRevolutionStream
+    name = "Binary Revolution Stream"
+    short_name = "BRSTM"
+    media_type = "audio/x-brstm"
+    extension = "brstm"
+    kind = Audio
 
     format = Bittorrent
     name = "BitTorrent"
@@ -692,6 +734,13 @@ formats! {
     extension = "cgm"
     kind = Image
 
+    format = CoreAudioFormat
+    name = "Core Audio Format"
+    short_name = "CAF"
+    media_type = "audio/x-caf"
+    extension = "caf"
+    kind = Audio
+
     format = CorelPresentations
     name = "Corel Presentations"
     short_name = "SHW"
@@ -781,6 +830,13 @@ formats! {
     extension = "dwfx"
     kind = Model
 
+    format = DigiboosterProModule
+    name = "DigiBooster Pro Module"
+    short_name = "DBM"
+    media_type = "audio/x-dbm"
+    extension = "dbm"
+    kind = Audio
+
     format = DigitalImagingAndCommunicationsInMedicine
     name = "Digital Imaging and Communications in Medicine"
     short_name = "DICOM"
@@ -801,6 +857,34 @@ formats! {
     media_type = "image/dpx"
     extension = "dpx"
     kind = Image
+
+    format = DigitalSpeechStandard
+    name = "Digital Speech Standard"
+    short_name = "DSS"
+    media_type = "audio/x-dss"
+    extension = "dss"
+    kind = Audio
+
+    format = DigitalSpeechStandardPro
+    name = "Digital Speech Standard Pro"
+    short_name = "DS2"
+    media_type = "audio/x-ds2"
+    extension = "ds2"
+    kind = Audio
+
+    format = DigitalTrackerModule
+    name = "Digital Tracker Module"
+    short_name = "DTM"
+    media_type = "audio/x-dtm"
+    extension = "dtm"
+    kind = Audio
+
+    format = DigitrakkerModule
+    name = "DigiTrakker Module"
+    short_name = "MDL"
+    media_type = "audio/x-mdl"
+    extension = "mdl"
+    kind = Audio
 
     format = Djvu
     name = "DjVu"
@@ -828,6 +912,19 @@ formats! {
     media_type = "image/vnd.dxf"
     extension = "dxf"
     kind = Model
+
+    format = DtsCoherentAcoustics
+    name = "DTS Coherent Acoustics"
+    short_name = "DTS"
+    media_type = "audio/vnd.dts"
+    extension = "dts"
+    kind = Audio
+
+    format = DtsHd
+    name = "DTS-HD"
+    media_type = "audio/vnd.dts.hd"
+    extension = "dtshd"
+    kind = Audio
 
     format = DynamicLinkLibrary
     name = "Dynamic Link Library"
@@ -939,6 +1036,13 @@ formats! {
     media_type = "application/xslt+xml"
     extension = "xsl"
     kind = Other
+
+    format = FarandoleComposerModule
+    name = "Farandole Composer Module"
+    short_name = "FAR"
+    media_type = "audio/x-far"
+    extension = "far"
+    kind = Audio
 
     format = Farbfeld
     name = "farbfeld"
@@ -1094,6 +1198,13 @@ formats! {
     extension = "f3d"
     kind = Model
 
+    format = GalaxyMusicSystemModule
+    name = "Galaxy Music System Module"
+    short_name = "J2B"
+    media_type = "audio/x-j2b"
+    extension = "j2b"
+    kind = Audio
+
     format = GameBoyAdvanceRom
     name = "Game Boy Advance ROM"
     short_name = "GBA"
@@ -1121,6 +1232,13 @@ formats! {
     media_type = "application/x-gamegear-rom"
     extension = "gg"
     kind = Rom
+
+    format = GeneralDigitalMusic
+    name = "General Digital Music"
+    short_name = "GDM"
+    media_type = "audio/x-gdm"
+    extension = "gdm"
+    kind = Audio
 
     format = GeographyMarkupLanguage
     name = "Geography Markup Language"
@@ -1300,6 +1418,20 @@ formats! {
     media_type = "application/x-id3v2"
     extension = "id3"
     kind = Metadata
+
+    format = ImagoOrpheusModule
+    name = "Imago Orpheus Module"
+    short_name = "IMF"
+    media_type = "audio/x-imf"
+    extension = "imf"
+    kind = Audio
+
+    format = ImmersiveAudioModelAndFormats
+    name = "Immersive Audio Model and Formats"
+    short_name = "IAMF"
+    media_type = "audio/x-iamf"
+    extension = "iamf"
+    kind = Audio
 
     format = ImpulseTrackerModule
     name = "Impulse Tracker Module"
@@ -1597,6 +1729,13 @@ formats! {
     media_type = "application/x-dosexec"
     extension = "exe"
     kind = Executable
+
+    format = LiquidTrackerModule
+    name = "Liquid Tracker Module"
+    short_name = "LIQ"
+    media_type = "audio/x-liq"
+    extension = "liq"
+    kind = Audio
 
     format = LlvmBitcode
     name = "LLVM Bitcode"
@@ -2099,6 +2238,13 @@ formats! {
     extension = "mng"
     kind = Image
 
+    format = MultitrackerModule
+    name = "MultiTracker Module"
+    short_name = "MTM"
+    media_type = "audio/x-mtm"
+    extension = "mtm"
+    kind = Audio
+
     format = Musepack
     name = "Musepack"
     short_name = "MPC"
@@ -2210,6 +2356,13 @@ formats! {
     extension = "off"
     kind = Model
 
+    format = OctamedModule
+    name = "OctaMED Module"
+    short_name = "MED"
+    media_type = "audio/x-med"
+    extension = "med"
+    kind = Audio
+
     format = OfficeOpenXmlDocument
     name = "Office Open XML Document"
     short_name = "DOCX"
@@ -2285,6 +2438,13 @@ formats! {
     short_name = "Vorbis"
     media_type = "audio/ogg"
     extension = "ogg"
+    kind = Audio
+
+    format = OktalyzerModule
+    name = "Oktalyzer Module"
+    short_name = "OKT"
+    media_type = "audio/x-okt"
+    extension = "okt"
     kind = Audio
 
     format = OlympusRawFormat
@@ -2419,6 +2579,13 @@ formats! {
     media_type = "image/x-exr"
     extension = "exr"
     kind = Image
+
+    format = OpenmgAudio
+    name = "OpenMG Audio"
+    short_name = "OMA"
+    media_type = "audio/x-oma"
+    extension = "oma"
+    kind = Audio
 
     format = Opennurbs
     name = "openNURBS"
@@ -2594,6 +2761,13 @@ formats! {
     extension = "txt"
     kind = Other
 
+    format = PlaystationVag
+    name = "PlayStation VAG"
+    short_name = "VAG"
+    media_type = "audio/x-vag"
+    extension = "vag"
+    kind = Audio
+
     format = Pmarc
     name = "PMarc"
     short_name = "PMA"
@@ -2606,6 +2780,13 @@ formats! {
     media_type = "application/vnd.pmtiles"
     extension = "pmtiles"
     kind = Geospatial
+
+    format = PolyTrackerModule
+    name = "Poly Tracker Module"
+    short_name = "PTM"
+    media_type = "audio/x-ptm"
+    extension = "ptm"
+    kind = Audio
 
     format = PolygonAscii
     name = "Polygon ASCII"
@@ -2705,6 +2886,13 @@ formats! {
     extension = "plist"
     kind = Other
 
+    format = ProtrackerStudioModule
+    name = "ProTracker Studio Module"
+    short_name = "PSM"
+    media_type = "audio/x-psm"
+    extension = "psm"
+    kind = Audio
+
     format = PythonBytecode
     name = "Python Bytecode"
     short_name = "PYC"
@@ -2773,6 +2961,13 @@ formats! {
     media_type = "image/vnd.radiance"
     extension = "hdr"
     kind = Image
+
+    format = RealTrackerModule
+    name = "Real Tracker Module"
+    short_name = "RTM"
+    media_type = "audio/x-rtm"
+    extension = "rtm"
+    kind = Audio
 
     format = Realaudio
     name = "RealAudio"
@@ -2863,6 +3058,13 @@ formats! {
     media_type = "image/svg+xml"
     extension = "svgz"
     kind = Image
+
+    format = ScreamTracker2Module
+    name = "Scream Tracker 2 Module"
+    short_name = "STM"
+    media_type = "audio/x-stm"
+    extension = "stm"
+    kind = Audio
 
     format = ScreamTracker3Module
     name = "Scream Tracker 3 Module"
@@ -2972,6 +3174,13 @@ formats! {
     extension = "sz"
     kind = Compressed
 
+    format = SnesSpc700SoundFile
+    name = "SNES-SPC700 Sound File"
+    short_name = "SPC"
+    media_type = "audio/x-spc"
+    extension = "spc"
+    kind = Audio
+
     format = SolidworksAssembly
     name = "SolidWorks Assembly"
     short_name = "SLDASM"
@@ -3013,6 +3222,13 @@ formats! {
     media_type = "video/quicktime"
     extension = "mqv"
     kind = Video
+
+    format = SonyWave64
+    name = "Sony Wave64"
+    short_name = "W64"
+    media_type = "audio/x-w64"
+    extension = "w64"
+    kind = Audio
 
     format = Soundfont2
     name = "SoundFont 2"
@@ -3318,6 +3534,13 @@ formats! {
     extension = "tcx"
     kind = Geospatial
 
+    format = TrueAudio
+    name = "True Audio"
+    short_name = "TTA"
+    media_type = "audio/x-tta"
+    extension = "tta"
+    kind = Audio
+
     format = Truetype
     name = "TrueType"
     short_name = "TTF"
@@ -3339,11 +3562,25 @@ formats! {
     extension = "tga"
     kind = Image
 
+    format = Twinvq
+    name = "TwinVQ"
+    short_name = "VQF"
+    media_type = "audio/x-twinvq"
+    extension = "vqf"
+    kind = Audio
+
     format = UltimateSoundtrackerModule
     name = "Ultimate Soundtracker Module"
     short_name = "MOD"
     media_type = "audio/x-mod"
     extension = "mod"
+    kind = Audio
+
+    format = UltraTrackerModule
+    name = "Ultra Tracker Module"
+    short_name = "ULT"
+    media_type = "audio/x-ult"
+    extension = "ult"
     kind = Audio
 
     format = UniformOfficeFormatPresentation
@@ -3705,6 +3942,12 @@ formats! {
     media_type = "application/x-xpinstall"
     extension = "xpi"
     kind = Package
+
+    format = Xwma
+    name = "xWMA"
+    media_type = "audio/x-xwma"
+    extension = "xwma"
+    kind = Audio
 
     format = Xz
     name = "XZ"
