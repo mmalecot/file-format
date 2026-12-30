@@ -40,6 +40,7 @@
   `reader-txt` feature
 - Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
+- Improve detection of ZIP-based formats for truncated archives when using `reader-zip` feature
 - Improve Drawing Exchange Format ASCII (DXF) detection for drawings that start with comments when
   using `reader-txt` feature
 - Improve Drawing Exchange Format ASCII (DXF) detection for other programs than AutoCAD

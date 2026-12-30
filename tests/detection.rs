@@ -537,6 +537,28 @@ fn test_object_file_format_variants() {
     );
 }
 
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_office_open_xml_document_beginning() {
+    // The first files are enough when the end of the archive is missing
+    let mut data = zip_archive(&[
+        ("[Content_Types].xml", "<Types/>"),
+        ("word/document.xml", "<document/>"),
+    ]);
+    data.truncate(data.len() / 2);
+    let fmt = FileFormat::from_bytes(&data);
+    assert_eq!(fmt, FileFormat::OfficeOpenXmlDocument);
+
+    // A document inside another archive tells nothing about it, even when its header does not give
+    // its size
+    let document = String::from_utf8(data).unwrap();
+    let mut data = zip_archive(&[("report.docx", &document)]);
+    assert_eq!(FileFormat::from_bytes(&data), FileFormat::Zip);
+    data[6] = 0x08;
+    data[18..26].fill(0);
+    assert_eq!(FileFormat::from_bytes(&data), FileFormat::Zip);
+}
+
 #[test]
 fn test_pcap_next_generation_dump_block_type_only() {
     // Text starting with LF CR CR LF is not pcapng without the byte-order magic

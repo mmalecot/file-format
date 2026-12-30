@@ -1038,6 +1038,11 @@ impl FileFormat {
         // Maximum number of files whose content can be processed by the reader.
         const CONTENT_LIMIT: usize = 8;
 
+        // Looks for a file that tells the format alone among the ones that start the archive.
+        if let Some(fmt) = Self::from_zip_start(data.start()) {
+            return Some(fmt);
+        }
+
         // Browses the central directory. Some files only tell the format if no other one does.
         let (entry_count, mut offset) = find_zip_directory(data)?;
         data.browse();
@@ -1076,6 +1081,44 @@ impl FileFormat {
         } else {
             fmt
         })
+    }
+
+    /// Attempts to identify the file format of a ZIP archive from the files whose header is in its
+    /// first page.
+    #[cfg(feature = "reader-zip")]
+    fn from_zip_start(mut bytes: &[u8]) -> Option<Self> {
+        // Size of the header of a file, without its variable fields.
+        const HEADER_SIZE: usize = 30;
+
+        // Flag of the files whose size only follows their content.
+        const DATA_DESCRIPTOR_FLAG: u16 = 0x08;
+
+        while bytes.starts_with(b"PK\x03\x04") {
+            let flags = bytes.u16_le_at(6)?;
+            let compression_method = bytes.u16_le_at(8)?;
+            let compressed_size = bytes.u32_le_at(18)? as usize;
+            let filename_len = usize::from(bytes.u16_le_at(26)?);
+            let extra_field_len = usize::from(bytes.u16_le_at(28)?);
+            let (filename, rest) = bytes.get(HEADER_SIZE..)?.split_at_checked(filename_len)?;
+            let content = rest.get(extra_field_len..)?;
+            match ZipClue::from_filename(filename) {
+                Some(ZipClue::Format(fmt)) => return Some(fmt),
+                Some(ZipClue::Content(kind)) => {
+                    let content = content.get(..compressed_size.min(ZipContent::LIMIT))?;
+                    if let Some(fmt) = kind.format(&decompress_zip(content, compression_method)?) {
+                        return Some(fmt);
+                    }
+                }
+                _ => {}
+            }
+
+            // Goes to the next file, unless the size of this one is unknown.
+            if flags & DATA_DESCRIPTOR_FLAG != 0 && compressed_size == 0 {
+                break;
+            }
+            bytes = content.get(compressed_size..)?;
+        }
+        None
     }
 
     /// Determines the file format from the media type that a ZIP archive holds.
