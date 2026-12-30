@@ -517,6 +517,36 @@ pub enum Kind {
     Video,
 }
 
+impl Display for Kind {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.pad(match self {
+            Self::Archive => "Archive",
+            Self::Audio => "Audio",
+            Self::Compressed => "Compressed",
+            Self::Database => "Database",
+            Self::Diagram => "Diagram",
+            Self::Disk => "Disk",
+            Self::Document => "Document",
+            Self::Ebook => "Ebook",
+            Self::Executable => "Executable",
+            Self::Font => "Font",
+            Self::Formula => "Formula",
+            Self::Geospatial => "Geospatial",
+            Self::Image => "Image",
+            Self::Metadata => "Metadata",
+            Self::Model => "Model",
+            Self::Other => "Other",
+            Self::Package => "Package",
+            Self::Playlist => "Playlist",
+            Self::Presentation => "Presentation",
+            Self::Rom => "ROM",
+            Self::Spreadsheet => "Spreadsheet",
+            Self::Subtitle => "Subtitle",
+            Self::Video => "Video",
+        })
+    }
+}
+
 #[cfg(feature = "serde")]
 impl_serde! {
     Kind {

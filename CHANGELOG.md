@@ -2,6 +2,7 @@
 
 ## API
 
+- Add `impl Display for Kind`
 - Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
   end
 - Add `reader-gzip` feature to detect gzip-based file formats
