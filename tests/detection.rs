@@ -200,6 +200,23 @@ fn test_google_draco_version1() {
     assert_eq!(fmt, FileFormat::GoogleDraco);
 }
 
+#[cfg(feature = "reader-html")]
+#[test]
+fn test_hypertext_markup_language_encodings() {
+    // The old pages rarely have a document type, and their encoding is not always Unicode
+    let page = "<title>Caf\u{E9}</title>\r\n<p>Text</p>\r\n";
+    let latin1: Vec<_> = page.chars().map(|char| char as u8).collect();
+    let utf16: Vec<_> = "\u{FEFF}"
+        .encode_utf16()
+        .chain(page.encode_utf16())
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    for data in [latin1, utf16] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::HypertextMarkupLanguage);
+    }
+}
+
 #[cfg(all(feature = "reader-html", feature = "reader-txt"))]
 #[test]
 fn test_hypertext_markup_language_without_document_type() {
@@ -270,6 +287,10 @@ fn test_plain_text_control_characters() {
         assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
     }
 
+    // Some long texts hold a few other control characters
+    let data = format!("{}\x1D\n", "Text\n".repeat(100));
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+
     // A header in text can precede other data
     let data = [b"Header\n".repeat(20).as_slice(), b"\x00\x01"].concat();
     assert_eq!(
@@ -299,6 +320,30 @@ fn test_plain_text_invalid_characters() {
     }
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_plain_text_other_encodings() {
+    // French in ISO 8859-1, then Russian in Windows-1251
+    for data in [
+        b"Caf\xE9 cr\xE8me\n".as_slice(),
+        &b"\xD2\xE5\xEA\xF1\xF2 ".repeat(16),
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
+    }
+
+    // Binary data have control characters or no white space, but short ones can have both by chance
+    for data in [
+        b"Caf\xE9 cr\xE8me\x01\n".as_slice(),
+        &[0xC8; 100],
+        b"\xD2\xE5\xEA\xF1\xF2 ",
+    ] {
+        assert_eq!(
+            FileFormat::from_bytes(data),
+            FileFormat::ArbitraryBinaryData
+        );
+    }
+}
+
 #[cfg(feature = "reader-pdf")]
 #[test]
 fn test_portable_document_format_after_other_data() {
@@ -314,6 +359,22 @@ fn test_portable_document_format_after_other_data() {
     // A text about the format can hold the header
     let fmt = FileFormat::from_bytes("Documents start with %PDF-1.4.\n");
     assert_ne!(fmt, FileFormat::PortableDocumentFormat);
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_signatures_after_byte_order_mark() {
+    // The signature of a text is the one of its content
+    let text = "\u{FEFF}BEGIN:VCALENDAR\r\n";
+    let utf16 = |bytes: fn(u16) -> [u8; 2]| text.encode_utf16().flat_map(bytes).collect();
+    for data in [
+        text.into(),
+        utf16(u16::to_be_bytes),
+        utf16(u16::to_le_bytes),
+    ] {
+        let data: Vec<u8> = data;
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::Icalendar);
+    }
 }
 
 #[test]

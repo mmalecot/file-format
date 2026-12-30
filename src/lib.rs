@@ -148,8 +148,8 @@ identification.
   * [MBTiles](`FileFormat::Mbtiles`)
   * [Sketch](`FileFormat::Sketch`)
 - `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) detection when the file format
-  is not recognized by its signature. Please note that this feature only detects files containing
-  text encoded in ASCII, in UTF-8 or, after a byte order mark, in UTF-16.
+  is not recognized by its signature. Please note that plain text may be undetected when it is
+  encoded neither in ASCII, nor in UTF-8, nor in UTF-16 after a byte order mark.
 - `reader-xml` - Enables [Extensible Markup Language (XML)](`FileFormat::ExtensibleMarkupLanguage`)
   based file formats detection. Please note that these file formats may be detected without the
   feature in certain cases.

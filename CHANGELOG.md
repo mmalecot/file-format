@@ -28,6 +28,8 @@
   identifier when using `reader-cfb` feature
 - Improve detection of Flash, Project, Publisher and Visio documents made by other versions when
   using `reader-cfb` feature
+- Improve detection of text-based formats in UTF-16 or after a byte order mark when using
+  `reader-txt` feature
 - Improve detection of XML-based formats without XML declaration
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
 - Improve Drawing Exchange Format ASCII (DXF) detection for other programs than AutoCAD
@@ -64,8 +66,8 @@
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
-- Improve Plain Text (TXT) detection for texts in UTF-16 and for the output of programs when using
-  `reader-txt` feature
+- Improve Plain Text (TXT) detection for the output of programs and for texts in UTF-16 or in old
+  encodings when using `reader-txt` feature
 - Improve Portable Document Format (PDF) detection after other data when using `reader-pdf` feature
 - Improve PostScript (PS) detection for files that start with a control character
 - Improve Radiance HDR (HDR) detection for files made by ImageMagick and FFmpeg

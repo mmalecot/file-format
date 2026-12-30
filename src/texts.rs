@@ -5,7 +5,6 @@ use std::{borrow::Cow, io::*};
 
 /// Elements that tell an HTML document without document type, as defined by the
 /// [MIME Sniffing Standard](https://mimesniff.spec.whatwg.org), which browsers follow.
-#[cfg(feature = "reader-html")]
 const HTML_ELEMENTS: [&str; 14] = [
     "a", "b", "body", "br", "div", "font", "h1", "head", "iframe", "p", "script", "style", "table",
     "title",
@@ -15,7 +14,6 @@ impl FileFormat {
     /// Attempts to identify the file format of a text that has no signature.
     ///
     /// `bytes` is the beginning of the data, and `reader` gives access to their end.
-    #[allow(unused_variables)]
     pub(crate) fn from_text<R: Read + Seek>(bytes: &[u8], reader: R) -> Option<Self> {
         if cfg!(not(any(
             feature = "reader-html",
@@ -24,14 +22,18 @@ impl FileFormat {
         ))) {
             return None;
         }
-        let text = decode(bytes)?;
+        let (text, is_plain) = decode(bytes)?;
 
-        #[cfg(any(feature = "reader-html", feature = "reader-xml"))]
-        if let Some(fmt) = Self::from_markup(&text, reader) {
+        // Checks the signatures again when a byte order mark precedes the text.
+        if matches!(
+            bytes,
+            [0xEF, 0xBB, 0xBF, ..] | [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]
+        ) && let Some(fmt) = Self::from_signature(text.as_bytes())
+        {
             return Some(fmt);
         }
-
-        cfg!(feature = "reader-txt").then_some(Self::PlainText)
+        Self::from_markup(&text, reader)
+            .or_else(|| (cfg!(feature = "reader-txt") && is_plain).then_some(Self::PlainText))
     }
 
     /// Determines the file format of an XML document.
@@ -39,9 +41,9 @@ impl FileFormat {
     /// `bytes` is the beginning of the document.
     #[cfg(feature = "reader-xml")]
     pub(crate) fn from_xml(bytes: &[u8]) -> Self {
-        let text = match bytes {
+        let (text, _) = match bytes {
             [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..] => decode(bytes).unwrap_or_default(),
-            _ => String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes)),
+            _ => decode_utf8(bytes),
         };
         Root::find(&text)
             .and_then(|root| Self::from_root(&root))
@@ -50,7 +52,6 @@ impl FileFormat {
 
     /// Attempts to identify the file format of a document that starts with a tag, without the
     /// declaration nor the document type that would be its signature.
-    #[cfg(any(feature = "reader-html", feature = "reader-xml"))]
     fn from_markup<R: Read + Seek>(text: &str, reader: R) -> Option<Self> {
         // Leaves out the scripts of PHP, which start with an instruction.
         let text = text.trim_start();
@@ -58,40 +59,35 @@ impl FileFormat {
             return None;
         }
         let root = Root::find(text)?;
-
-        #[cfg(feature = "reader-html")]
-        if root.name.eq_ignore_ascii_case("html") {
+        if cfg!(feature = "reader-html") && root.name.eq_ignore_ascii_case("html") {
             return Some(Self::HypertextMarkupLanguage);
         }
-
-        #[cfg(feature = "reader-xml")]
-        if let Some(fmt) = Self::from_root(&root) {
+        if let Some(fmt) = Self::from_root(&root).filter(|_| cfg!(feature = "reader-xml")) {
             return Some(fmt);
         }
 
         // Checks that the document ends with a tag, since other texts can start with one.
         let end = read_end(reader).ok()?;
-
-        #[cfg(feature = "reader-html")]
-        if end.ends_with('>')
+        let is_html = HTML_ELEMENTS
+            .iter()
+            .any(|name| root.name.eq_ignore_ascii_case(name));
+        if cfg!(feature = "reader-html")
+            && is_html
             && root.namespace().is_empty()
-            && HTML_ELEMENTS
-                .iter()
-                .any(|name| root.name.eq_ignore_ascii_case(name))
+            && end.ends_with('>')
         {
-            return Some(Self::HypertextMarkupLanguage);
+            Some(Self::HypertextMarkupLanguage)
+        } else if cfg!(feature = "reader-xml")
+            && root.has_child()
+            && end.ends_with(&format!("</{}>", root.name))
+        {
+            Some(Self::ExtensibleMarkupLanguage)
+        } else {
+            None
         }
-
-        #[cfg(feature = "reader-xml")]
-        if root.has_child() && end.ends_with(&format!("</{}>", root.name)) {
-            return Some(Self::ExtensibleMarkupLanguage);
-        }
-
-        None
     }
 
     /// Attempts to identify the file format of an XML document from its root element.
-    #[cfg(feature = "reader-xml")]
     fn from_root(root: &Root<'_>) -> Option<Self> {
         let namespace = root.namespace();
         let holds = |value| root.attributes.iter().any(|(_, other)| *other == value);
@@ -158,18 +154,15 @@ impl FileFormat {
 }
 
 /// Start tag of the root element of a markup document.
-#[cfg(any(feature = "reader-html", feature = "reader-xml"))]
 struct Root<'a> {
     /// Name of the element, with its namespace prefix.
     name: &'a str,
     /// Names and values of the attributes, the declarations of namespaces included.
     attributes: Vec<(&'a str, &'a str)>,
     /// Text that follows the tag, unless the tag breaks the syntax of XML.
-    #[cfg_attr(not(feature = "reader-xml"), allow(dead_code))]
     content: Option<&'a str>,
 }
 
-#[cfg(any(feature = "reader-html", feature = "reader-xml"))]
 impl<'a> Root<'a> {
     /// Finds the tag after the comments, the instructions and the document type that can precede it.
     fn find(mut text: &'a str) -> Option<Self> {
@@ -240,7 +233,6 @@ impl<'a> Root<'a> {
     }
 
     /// Returns `true` if another tag follows this one, unlike in the texts that a tag only wraps.
-    #[cfg(feature = "reader-xml")]
     fn has_child(&self) -> bool {
         self.content
             .is_some_and(|content| content.trim_start().starts_with('<'))
@@ -254,7 +246,6 @@ impl<'a> Root<'a> {
     }
 
     /// Returns the name of the element without its namespace prefix.
-    #[cfg(feature = "reader-xml")]
     fn local_name(&self) -> &'a str {
         self.name.rsplit(':').next().unwrap_or_default()
     }
@@ -271,38 +262,74 @@ impl<'a> Root<'a> {
 
 /// Decodes a text in UTF-8 or, after a byte order mark, in UTF-16.
 ///
-/// Returns `None` if the bytes are not those of a text.
-fn decode(bytes: &[u8]) -> Option<Cow<'_, str>> {
+/// If the text is in another encoding, only its beginning is decoded, without the characters outside
+/// of ASCII. The flag that comes with it indicates if the bytes can be the ones of a plain text.
+/// Returns `None` if they are not the ones of a text.
+fn decode(bytes: &[u8]) -> Option<(Cow<'_, str>, bool)> {
     let text = match bytes {
-        [0xFE, 0xFF, units @ ..] => Cow::Owned(decode_utf16(units, u16::from_be_bytes)?),
-        [0xFF, 0xFE, units @ ..] => Cow::Owned(decode_utf16(units, u16::from_le_bytes)?),
+        [0xFE, 0xFF, units @ ..] => decode_utf16(units, u16::from_be_bytes)?,
+        [0xFF, 0xFE, units @ ..] => decode_utf16(units, u16::from_le_bytes)?,
         _ => {
-            let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
-            Cow::Borrowed(
-                std::str::from_utf8(bytes)
-                    .or_else(|error| {
-                        // The end of the bytes can cut the last character.
-                        match error.error_len() {
-                            None if error.valid_up_to() > 0 => {
-                                std::str::from_utf8(&bytes[..error.valid_up_to()])
-                            }
-                            _ => Err(error),
-                        }
-                    })
-                    .ok()?,
-            )
+            // MS-DOS could end a text with a substitute character.
+            let end = bytes.iter().rposition(|&byte| byte != 0x1A);
+            let bytes = &bytes[..end.map_or(0, |index| index + 1)];
+            return is_text(bytes).then(|| decode_utf8(bytes));
         }
     };
+    is_text(text.as_bytes()).then_some((text.into(), true))
+}
 
-    // Checks for control characters other than white space and the escape character, which colors
-    // the output of programs. MS-DOS could end a text with a substitute character.
-    let content = text.trim_end_matches('\x1A');
-    let is_control = |byte: &&u8| matches!(byte, 0x00..=0x08 | 0x0E..=0x1A | 0x1C..=0x1F | 0x7F);
-    let is_binary = content.as_bytes().iter().filter(is_control).count() > 0
-        || !content.is_ascii()
-            && content
-                .contains(|char: char| char > '\x7F' && char.is_control() && char != '\u{85}');
-    (!is_binary).then_some(text)
+/// Checks if a byte is a control character, apart from white space and from the escape character,
+/// with which programs color their output.
+fn is_control(byte: &u8) -> bool {
+    matches!(byte, 0x00..=0x08 | 0x0E..=0x1A | 0x1C..=0x1F | 0x7F)
+}
+
+/// Checks if bytes are the ones of a text, where no character is null and few are control ones.
+fn is_text(bytes: &[u8]) -> bool {
+    // Counts the control characters by blocks, whose size fits in a byte to be faster.
+    let count_controls = |block: &[u8]| {
+        let add = |count: u8, byte| count + u8::from(is_control(byte));
+        usize::from(block.iter().fold(0, add))
+    };
+    !bytes.contains(&0) && bytes.chunks(255).map(count_controls).sum::<usize>() <= bytes.len() / 32
+}
+
+/// Checks if the bytes of a text can be the ones of an encoding that extends ASCII, such as
+/// ISO 8859-1.
+fn is_extended_ascii(bytes: &[u8]) -> bool {
+    // Size from which random data always have a control character.
+    const RANDOM_LIMIT: usize = 64;
+
+    // Binary data have control characters or, like the pixels of images, almost no white space. The
+    // smallest ones can look like a text by chance, but seldom like one that is mostly in ASCII.
+    let count = |is_counted: fn(&u8) -> bool| bytes.iter().filter(|byte| is_counted(byte)).count();
+    count(is_control) == 0
+        && count(u8::is_ascii_whitespace) * 100 >= bytes.len()
+        && (bytes.len() >= RANDOM_LIMIT || count(|byte| !byte.is_ascii()) * 5 <= bytes.len())
+}
+
+/// Decodes a text in UTF-8, whose last character can be cut by the end of the bytes.
+///
+/// If the text is in another encoding, only its beginning is decoded, without the characters outside
+/// of ASCII. The flag that comes with it indicates if the bytes can be the ones of a plain text.
+fn decode_utf8(bytes: &[u8]) -> (Cow<'_, str>, bool) {
+    // Maximum size of the text that is decoded when it is in another encoding.
+    const OTHER_LIMIT: usize = 8192;
+
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let end = match std::str::from_utf8(bytes) {
+        Ok(text) => return (Cow::Borrowed(text), true),
+        Err(error) if error.error_len().is_none() => error.valid_up_to(),
+        Err(_) => 0,
+    };
+    match std::str::from_utf8(&bytes[..end]) {
+        Ok(text) if !text.is_empty() => (Cow::Borrowed(text), true),
+        _ => (
+            String::from_utf8_lossy(&bytes[..bytes.len().min(OTHER_LIMIT)]),
+            is_extended_ascii(bytes),
+        ),
+    }
 }
 
 /// Decodes a text in UTF-16, whose last character can be cut by the end of the bytes.
@@ -319,7 +346,6 @@ fn decode_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
 }
 
 /// Reads the end of a markup document, without the white space that follows it.
-#[cfg(any(feature = "reader-html", feature = "reader-xml"))]
 fn read_end<R: Read + Seek>(mut reader: R) -> Result<String> {
     // Maximum size of the end.
     const END_LIMIT: u64 = 1024;
