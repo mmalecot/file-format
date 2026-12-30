@@ -375,7 +375,7 @@ impl FileFormat {
     #[inline]
     #[must_use]
     pub fn from_bytes<B: AsRef<[u8]>>(bytes: B) -> Self {
-        Self::from(bytes.as_ref())
+        Self::from_data(Data::from_bytes(bytes.as_ref()))
     }
 
     /// Determines the file format from a file.
@@ -479,13 +479,6 @@ impl Display for FileFormat {
     #[inline]
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.pad(self.name())
-    }
-}
-
-impl From<&[u8]> for FileFormat {
-    #[inline]
-    fn from(value: &[u8]) -> Self {
-        Self::from_data(Data::from_bytes(value))
     }
 }
 

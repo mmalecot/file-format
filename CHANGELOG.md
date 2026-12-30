@@ -15,6 +15,7 @@
 - Change `FileFormat::from_extension` argument type to also accept the extension of a `Path`
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
+- Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
 
 ## Docs
 
