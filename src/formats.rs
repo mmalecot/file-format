@@ -955,6 +955,13 @@ formats! {
     extension = "flv"
     kind = Video
 
+    format = Flashpix
+    name = "FlashPix"
+    short_name = "FPX"
+    media_type = "image/vnd.fpx"
+    extension = "fpx"
+    kind = Image
+
     format = FlexibleAndInteroperableDataTransfer
     name = "Flexible and Interoperable Data Transfer"
     short_name = "FIT"
@@ -1099,6 +1106,13 @@ formats! {
     media_type = "application/gzip"
     extension = "gz"
     kind = Compressed
+
+    format = HangulWordProcessor
+    name = "Hangul Word Processor"
+    short_name = "HWP"
+    media_type = "application/x-hwp"
+    extension = "hwp"
+    kind = Document
 
     format = HangulWordProcessorXml
     name = "Hangul Word Processor XML"
@@ -1699,6 +1713,13 @@ formats! {
     media_type = "application/x-mswrite"
     extension = "wri"
     kind = Document
+
+    format = MicrostationDesign
+    name = "MicroStation Design"
+    short_name = "DGN"
+    media_type = "application/x-bentley-dgn"
+    extension = "dgn"
+    kind = Model
 
     format = Mobipocket
     name = "Mobipocket"
@@ -2415,6 +2436,13 @@ formats! {
     media_type = "audio/qcelp"
     extension = "qcp"
     kind = Audio
+
+    format = QuattroProSpreadsheet
+    name = "Quattro Pro Spreadsheet"
+    short_name = "QPW"
+    media_type = "application/x-quattropro"
+    extension = "qpw"
+    kind = Spreadsheet
 
     format = QuiteOkAudio
     name = "Quite OK Audio"

@@ -256,6 +256,7 @@ impl crate::FileFormat {
             "4d29b490-49b2-11d0-93c3-7e0706000000" => Self::AutodeskInventorPart,
             "76283a80-50dd-11d3-a7e3-00c04f79d7bc" => Self::AutodeskInventorPresentation,
             "402efe62-1999-101b-99ae-04021c007002" => Self::CorelPresentations7,
+            "56616700-c154-11ce-8553-00aa00a1f95b" => Self::Flashpix,
             "08fcfece-b230-461b-9f84-d72f31db07ae" => Self::FlashProject,
             "597caa70-72aa-11cf-831e-524153480000" => Self::FlashProject,
             "b4f235fe-dca6-4803-b7b2-c25a453c836b" => Self::FlashProject,
@@ -282,6 +283,8 @@ impl crate::FileFormat {
             "83a33d36-27c5-11ce-bfd4-00400513bb57" => Self::SolidworksAssembly,
             "83a33d34-27c5-11ce-bfd4-00400513bb57" => Self::SolidworksDrawing,
             "83a33d30-27c5-11ce-bfd4-00400513bb57" => Self::SolidworksPart,
+            "0002b400-0000-0000-c000-000000000046" => Self::QuattroProSpreadsheet,
+            "eb626f5c-12a9-4f24-a0fc-01b5c2534c35" => Self::QuattroProSpreadsheet,
             "3f543fa0-b6a6-101b-9961-04021c007002" => Self::Starcalc,
             "6361d441-4235-11d0-89cb-008029e4b0b1" => Self::Starcalc,
             "c6a5b861-85d6-11d1-89cb-008029e4b0b1" => Self::Starcalc,
@@ -311,13 +314,17 @@ impl crate::FileFormat {
                 let holds = |name| names.iter().any(|other| other == name);
 
                 // Checks the names, since some programs do not write a CLSID.
-                if holds("MatOST") {
+                if holds("FileHeader") && holds("DocInfo") {
+                    Self::HangulWordProcessor
+                } else if holds("Dgn~H") {
+                    Self::MicrostationDesign
+                } else if holds("MatOST") {
                     Self::MicrosoftWorksWordProcessor
                 } else if holds("WksSSWorkBook") {
                     Self::MicrosoftWorks6Spreadsheet
                 } else if holds("WordDocument") {
                     Self::MicrosoftWordDocument
-                } else if holds("PowerPoint Document") {
+                } else if holds("PowerPoint Document") || holds("PP40") {
                     Self::MicrosoftPowerpointPresentation
                 } else if holds("Quill") {
                     Self::MicrosoftPublisherDocument

@@ -330,6 +330,9 @@ signatures! {
     value = b"%!PS-Adobe-", b" EPSF-" offset = 14
     value = b"\xC5\xD0\xD3\xC6"
 
+    format = HangulWordProcessor
+    value = b"HWP Document File"
+
     format = HypertextMarkupLanguage
     value = b"\xEF\xBB\xBF<!DOCTYPE HTML"
     value = b"\xEF\xBB\xBF<!DOCTYPE html"
@@ -1050,6 +1053,12 @@ signatures! {
     format = Mtv
     value = b"AMV", b"MP3" offset = 43
 
+    format = QuattroProSpreadsheet
+    value = b"\x00\x00\x02\x00\x20\x51"
+    value = b"\x00\x00\x02\x00\x21\x51"
+    value = b"\x00\x00\x02\x00\x01\x10"
+    value = b"\x00\x00\x02\x00\x02\x10"
+
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
 
@@ -1355,6 +1364,10 @@ signatures! {
 
     format = MicrosoftWorksWordProcessor
     value = b"\x01\xFE", b"\x01\x00" offset = 112
+
+    format = MicrostationDesign
+    value = b"\x08\x09\xFE\x02"
+    value = b"\xC8\x09\xFE\x02"
 
     format = Model3dBinary
     value = b"3DMO"

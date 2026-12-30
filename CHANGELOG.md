@@ -54,6 +54,8 @@
 - Improve Mach-O detection for universal files with 64-bit offsets
 - Improve Mega Drive ROM (MD) detection for headers that start with a space
 - Improve Microsoft Excel Spreadsheet (XLS) detection for its first versions
+- Improve Microsoft PowerPoint Presentation (PPT) detection for PowerPoint 4 when using `reader-cfb`
+  feature
 - Improve Microsoft Word Document (DOC) and Microsoft Visio Drawing (VSD) detection for their first
   versions
 - Improve Microsoft Works Database (WDB) detection for Windows
@@ -156,13 +158,16 @@
 - Apple Numbers (Numbers)
 - Apple Pages (Pages)
 - CorelDRAW Drawing (CDR)
+- FlashPix (FPX)
 - GeoPackage (GPKG)
 - Gnumeric
+- Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
 - KeePass Database (KDBX)
 - MBTiles
 - Microsoft Excel Binary Workbook (XLSB)
+- MicroStation Design (DGN)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)
@@ -170,6 +175,7 @@
 - OpenStreetMap XML (OSM)
 - PMTiles
 - Property List XML (PLIST)
+- Quattro Pro Spreadsheet (QPW)
 - SAS Data Set (SAS7BDAT)
 - Scalable Vector Graphics GZIP (SVGZ)
 - Synchronized Accessible Media Interchange (SAMI)
