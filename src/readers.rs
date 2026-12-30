@@ -99,7 +99,7 @@ impl FileFormat {
     /// Determines the file format from an ASF reader.
     #[cfg(feature = "reader-asf")]
     fn from_asf_reader(data: &mut Data<'_>) -> Option<Self> {
-        // Maximum number of descriptors that can be processed by the reader.
+        // Maximum number of descriptors of all the objects that can be processed by the reader.
         const DESCRIPTOR_LIMIT: u16 = 32;
 
         // Maximum number of objects that can be processed by the reader.
@@ -127,6 +127,7 @@ impl FileFormat {
         // precede.
         let object_count = u32::from_le_bytes(data.chunk_at(24)?);
         let mut offset = 30;
+        let mut descriptor_limit = DESCRIPTOR_LIMIT;
         let (mut has_audio, mut has_video) = (false, false);
         for _ in 0..object_count.min(OBJECT_LIMIT) {
             let object = read_guid(data, offset)?;
@@ -142,8 +143,10 @@ impl FileFormat {
                     // Goes through the descriptors, each of which has a name, then the type, the
                     // size and the bytes of a value.
                     let descriptor_count = u16::from_le_bytes(data.chunk_at(content)?);
+                    let descriptor_count = descriptor_count.min(descriptor_limit);
+                    descriptor_limit -= descriptor_count;
                     let mut offset = content + 2;
-                    for _ in 0..descriptor_count.min(DESCRIPTOR_LIMIT) {
+                    for _ in 0..descriptor_count {
                         let name_size = u16::from_le_bytes(data.chunk_at(offset)?);
                         let compared_size = DVR_FILE_VERSION.len().min(name_size.into());
                         if data.read(offset + 2, compared_size)? == DVR_FILE_VERSION {
@@ -872,8 +875,8 @@ impl FileFormat {
         // Maximum number of directories that can be processed by the reader.
         const DIRECTORY_LIMIT: usize = 16;
 
-        // Maximum number of entries of a directory that can be processed by the reader.
-        const ENTRY_LIMIT: u64 = 1024;
+        // Maximum number of entries of all the directories that can be processed by the reader.
+        const ENTRY_LIMIT: u64 = 200;
 
         // Maximum size of an entry.
         const ENTRY_SIZE_LIMIT: usize = 20;
@@ -922,6 +925,7 @@ impl FileFormat {
         // Browses the first directory, then the ones that it holds. Some offsets are the ones of
         // the data of the sensor instead.
         let mut offsets = vec![number(data.read(offset_size as u64, offset_size)?)];
+        let mut entry_limit = ENTRY_LIMIT;
         let mut make = [0; VALUE_LIMIT];
         let mut fmt = Self::TagImageFileFormat;
         let (mut is_reduced, mut is_old_jpeg) = (false, false);
@@ -931,7 +935,9 @@ impl FileFormat {
                 break;
             };
             let entry_count = data.read(offset, count_size).map_or(0, number);
-            for entry_index in 0..entry_count.min(ENTRY_LIMIT) {
+            let entry_count = entry_count.min(entry_limit);
+            entry_limit -= entry_count;
+            for entry_index in 0..entry_count {
                 let mut entry = [0; ENTRY_SIZE_LIMIT];
                 let entry = &mut entry[..entry_size];
                 let position = count_size as u64 + entry_index * entry_size as u64;
@@ -1614,6 +1620,9 @@ fn from_nested_iwork_document(data: &[u8]) -> Option<FileFormat> {
 /// database.
 #[cfg(feature = "reader-sqlite3")]
 fn read_sqlite3_object_name(cell: &[u8]) -> Option<Cow<'_, [u8]>> {
+    // Maximum size of the names that are looked for, the longest of which is `metadata` in UTF-16.
+    const NAME_LIMIT: usize = 16;
+
     // Skips the size of the record and its identifier.
     let (_, cell) = read_sqlite3_integer(cell)?;
     let (_, record) = read_sqlite3_integer(cell)?;
@@ -1628,7 +1637,8 @@ fn read_sqlite3_object_name(cell: &[u8]) -> Option<Cow<'_, [u8]>> {
     let start = usize::try_from(header_size)
         .ok()?
         .checked_add(text_size(type_size)?)?;
-    let name = record.get(start..)?.get(..text_size(name_size)?)?;
+    let name_size = text_size(name_size).filter(|&size| size <= NAME_LIMIT)?;
+    let name = record.get(start..)?.get(..name_size)?;
     Some(if name.contains(&0) {
         name.iter().copied().filter(|&byte| byte != 0).collect()
     } else {

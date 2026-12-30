@@ -53,6 +53,30 @@ fn test_asf_overflowing_object_size() {
     );
 }
 
+#[cfg(feature = "reader-asf")]
+#[test]
+fn test_asf_overlapping_objects() {
+    // The descriptors of each object go far after the next ones
+    let object = [
+        b"\x40\xA4\xD0\xD2\x07\xE3\xD2\x11\x97\xF0\x00\xA0\xC9\x5E\xA8\x50".as_slice(),
+        // Size and number of descriptors
+        b"\x1A\0\0\0\0\0\0\0\xFF\xFF",
+    ]
+    .concat();
+    let data = [
+        b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C".as_slice(),
+        // Header size, number of header objects and reserved fields
+        b"\0\0\0\0\0\0\0\0\xFF\0\0\0\x01\x02",
+        &object.repeat(255),
+        &[0xFF; 4_400_000],
+    ]
+    .concat();
+    assert_eq!(
+        from_bytes_within_limit(&data),
+        FileFormat::AdvancedSystemsFormat
+    );
+}
+
 #[cfg(feature = "reader-cfb")]
 #[test]
 fn test_cfb_endless_directory() {
@@ -115,6 +139,34 @@ fn test_sqlite3_endless_schema() {
     data[100] = 0x05;
     data[111] = 1;
     assert_eq!(from_bytes_within_limit(&data), FileFormat::Sqlite3);
+}
+
+#[cfg(feature = "reader-tiff")]
+#[test]
+fn test_tiff_many_entries() {
+    // All the directories are the same one, whose values are far from each other
+    let mut data = vec![0; 131_072];
+    data[..8].copy_from_slice(b"II*\0\x08\0\0\0");
+    data[8..10].copy_from_slice(&[0xFF; 2]);
+    let mut set_entry = |index: usize, start: &[u8; 8], offset: u32| {
+        let position = 10 + 12 * index;
+        data[position..position + 8].copy_from_slice(start);
+        data[position + 8..position + 12].copy_from_slice(&offset.to_le_bytes());
+    };
+    // Offsets of 16 directories, then photometric interpretations of 16 numbers
+    set_entry(0, b"\x4A\x01\x04\0\x10\0\0\0", 100_000);
+    for index in 1..2_000 {
+        let offset = if index % 2 == 0 { 80_000 } else { 120_000 };
+        set_entry(index, b"\x06\x01\x03\0\x10\0\0\0", offset);
+    }
+    let (offsets, _) = data[100_000..100_064].as_chunks_mut::<4>();
+    for offset in offsets {
+        offset[0] = 8;
+    }
+    assert_eq!(
+        from_bytes_within_limit(&data),
+        FileFormat::TagImageFileFormat
+    );
 }
 
 #[test]
