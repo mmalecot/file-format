@@ -16,6 +16,10 @@
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 
+## Docs
+
+- Add the short names of the file formats to the search of the documentation
+
 ## Improvements
 
 - Improve 3D Studio (3DS) detection for files without version

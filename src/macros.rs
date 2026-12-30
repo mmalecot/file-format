@@ -9,7 +9,8 @@
 ///
 /// - `format`: Variant representing the file format.
 /// - `name`: Full name of the file format.
-/// - `short_name`: Abbreviated name of the file format (optional).
+/// - `short_name`: Abbreviated name of the file format (optional), also an alias in the
+///   documentation.
 /// - `media_type`: Common media type associated with the file format.
 /// - `extension`: Common file extension used for the file format.
 /// - `kind`: Type or category of the file format.
@@ -39,6 +40,7 @@ macro_rules! formats {
                 #[doc=concat!("- Media type: `", $media_type, "`")]
                 #[doc=concat!("- Extension: `.", $extension, "`")]
                 #[doc=concat!("- Kind: [", stringify!($kind), "](crate::Kind::", stringify!($kind), ")")]
+                $(#[doc(alias = $short_name)])?
                 $format,
             )*
         }
@@ -108,6 +110,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Zstandard;
             /// assert_eq!(fmt.media_type(), "application/zstd");
             ///```
+            #[doc(alias = "mime")]
             #[must_use]
             pub const fn media_type(&self) -> &'static str {
                 match self {

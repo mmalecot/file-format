@@ -98,6 +98,7 @@ impl FileFormat {
     ///     FileFormat::from_media_type("image/jpeg")
     /// );
     ///```
+    #[doc(alias = "mime")]
     #[must_use]
     pub fn from_media_type(media_type: &str) -> &'static [Self] {
         MEDIA_TYPES.find(media_type.as_bytes(), |fmt| {
