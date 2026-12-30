@@ -45,17 +45,6 @@ fn test_apple_disk_image_first_encryption() {
 }
 
 #[test]
-fn test_apple_disk_image_other_zlib_data() {
-    // A Git object, which starts like many disk images
-    let data =
-        b"\x78\x01\x4B\xCA\xC9\x4F\x52\x30\x63\xF0\x48\xCD\xC9\xC9\xE7\x02\x00\x1D\x05\x03\xF4";
-    assert_eq!(
-        FileFormat::from_bytes(data),
-        FileFormat::ArbitraryBinaryData
-    );
-}
-
-#[test]
 fn test_apple_quicktime_padding_atoms() {
     for atom in [b"\0\0\0\x08free", b"\0\0\0\x08skip", b"\0\0\0\x08wide"] {
         assert_eq!(FileFormat::from_bytes(atom), FileFormat::AppleQuicktime);
@@ -985,6 +974,37 @@ fn test_x_bitmap_in_c() {
 
     let fmt = FileFormat::from_bytes("#define MAX_width 8\n#include <stdio.h>\n");
     assert_eq!(fmt, FileFormat::PlainText);
+}
+
+#[test]
+fn test_zlib_git_object() {
+    let data =
+        b"\x78\x01\x4B\xCA\xC9\x4F\x52\x30\x63\xF0\x48\xCD\xC9\xC9\xE7\x02\x00\x1D\x05\x03\xF4";
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::Zlib);
+
+    // The checksum of the content is wrong
+    let mut data = *data;
+    data[20] = 0;
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
+}
+
+#[test]
+fn test_zlib_in_other_data() {
+    // Data can start with the same two bytes, but not hold a block after them
+    for start in [
+        b"\x78\x9C\x00\x04\x00\x04\x00",
+        b"\x78\x9C\xFC\xFF\xFF\xFF\xFF",
+        b"\x78\x9C\x07\x00\x00\x00\x00",
+    ] {
+        let data = [start.as_slice(), &[0; 2_000]].concat();
+        assert_eq!(
+            FileFormat::from_bytes(data),
+            FileFormat::ArbitraryBinaryData
+        );
+    }
 }
 
 #[test]

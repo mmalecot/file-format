@@ -5,6 +5,7 @@ use crate::{
     FileFormat,
     bytes::{FindBytes, GetNumber},
     data::{Data, PAGE_SIZE, START_LIMIT},
+    inflate::is_zlib,
 };
 
 impl FileFormat {
@@ -25,6 +26,9 @@ impl FileFormat {
             _ if is_bsb_nautical_chart(data) => Self::BsbNauticalChart,
             _ if is_soundtracker_module(data) => Self::UltimateSoundtrackerModule,
             _ if is_lzma(start) => Self::LempelZivMarkovChainAlgorithm,
+            _ if is_unix_dump(start) => Self::UnixDump,
+            _ if is_x_window_dump(start) => Self::XWindowDump,
+            _ if is_zlib(start) => Self::Zlib,
             _ if is_data_fork_suitcase(data) => Self::DataForkSuitcase,
             _ if is_truevision_tga(data) => Self::TruevisionTga,
             _ => return from_skippable_frames(start),
@@ -409,4 +413,50 @@ fn is_truevision_tga(data: &mut Data<'_>) -> bool {
         && descriptor & 0x0F <= 8
         && pixel_count > 0
         && data.len() >= start + min_size
+}
+
+/// Checks the first header of a dump of a file system, whose words have a sum that is always the
+/// same.
+fn is_unix_dump(bytes: &[u8]) -> bool {
+    // Magic numbers of the headers, for each version of the file system.
+    const MAGIC_NUMBERS: [u32; 3] = [60011, 60012, 0x19540119];
+
+    // Sum of the words of a header.
+    const CHECKSUM: u32 = 84446;
+
+    let Some(header) = bytes.get(..1024) else {
+        return false;
+    };
+    let (words, _) = header.as_chunks();
+    [u32::from_le_bytes, u32::from_be_bytes].iter().any(|read| {
+        let add = |sum: u32, &word| sum.wrapping_add(read(word));
+        MAGIC_NUMBERS.contains(&read(words[6])) && words.iter().fold(0, add) == CHECKSUM
+    })
+}
+
+/// Checks the header of the image of a window, which only holds numbers of 4 bytes.
+fn is_x_window_dump(bytes: &[u8]) -> bool {
+    let fields: [_; 12] =
+        std::array::from_fn(|index| bytes.u32_be_at(4 * index).unwrap_or_default());
+
+    // The fields are the size of the header, the version, the format of the pixels, their depth,
+    // the width and the height of the image, its offset, the order of the bytes, the unit of the
+    // bitmaps, the order of their bits, their padding, and the number of bits of a pixel.
+    matches!(
+        fields,
+        [
+            100..=4096,
+            7,
+            0..=2,
+            1..=32,
+            1..=0xFFFF,
+            1..=0xFFFF,
+            _,
+            0..=1,
+            8 | 16 | 32,
+            0..=1,
+            8 | 16 | 32,
+            1..=32,
+        ]
+    )
 }

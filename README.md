@@ -128,6 +128,7 @@ Data (BIN).
 - StuffIt (SIT)
 - StuffIt X (SITX)
 - Tape Archive (tar)
+- UNIX dump
 - Web ARChive (WARC)
 - ZIP
 - ZPAQ
@@ -233,6 +234,7 @@ Data (BIN).
 - lzip (LZ)
 - lzop (LZO)
 - rzip (RZ)
+- zlib
 
 ### Database
 
@@ -520,6 +522,7 @@ Data (BIN).
 - WordPerfect Graphics (WPG)
 - X BitMap (XBM)
 - X PixMap (XPM)
+- X Window Dump (XWD)
 - XCF
 - farbfeld (FF)
 

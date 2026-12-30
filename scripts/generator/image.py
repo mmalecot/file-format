@@ -751,6 +751,28 @@ def x_bitmap() -> bytes:
     return size + b"static unsigned char fixture_bits[] = {\n   0x01};\n"
 
 
+@fixture(
+    "image/x_window_dump.xwd",
+    opens=command(
+        *("magick", "{}", "-format", "%[pixel:p{0,0}]", "info:"),
+        output="srgb(128,128,128)",
+        quiet=True,
+    ),
+)
+def x_window_dump() -> bytes:
+    """One gray pixel, which is the content of a window."""
+    name = b"Fixture\0"
+    # Size of the header, version, format (ZPixmap), depth, width, height, offset
+    header = pack(">7I", 100 + len(name), 7, 2, 24, 1, 1, 0)
+    # Order of the bytes, unit and order of the bits, alignment, bits per pixel, bytes per line
+    header += pack(">6I", 1, 32, 1, 32, 32, 4)
+    # Class (true color), masks of the red, green and blue, their bits, colors, none being stored
+    header += pack(">7I", 4, 0xFF0000, 0xFF00, 0xFF, 8, 256, 0)
+    # Width, height, position and border of the window
+    header += pack(">5I", 1, 1, 0, 0, 0)
+    return header + name + b"\0\x80\x80\x80"
+
+
 def psd_tools(version: int) -> Reader:
     """Returns a reader that decodes a Photoshop document and checks its version and its pixel."""
     return python(

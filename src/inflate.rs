@@ -1,6 +1,8 @@
 //! Decompression of the beginning of the data that the DEFLATE algorithm compressed, as specified
 //! by [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951).
 
+use crate::bytes::GetNumber;
+
 /// Order of the lengths of the codes that compress the other lengths.
 const CODE_LENGTH_ORDER: [usize; 19] = [
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
@@ -92,6 +94,46 @@ pub(crate) fn inflate(data: &[u8], limit: usize) -> Vec<u8> {
     inflater.output
 }
 
+/// Checks if data are the beginning of a zlib stream, as specified by
+/// [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950).
+pub(crate) fn is_zlib(data: &[u8]) -> bool {
+    // Size of the decompressed data that other data do not reach without an error.
+    const SIZE_LIMIT: usize = 1024;
+
+    // The header tells the method and the size of the window, which is at most 32 KB, and that no
+    // dictionary is needed. It is a multiple of 31.
+    let header = data.u16_be_at(0).unwrap_or_default();
+    if header & 0x8F20 != 0x0800 || header % 31 != 0 {
+        return false;
+    }
+
+    let mut inflater = Inflater {
+        data,
+        position: 16,
+        output: Vec::new(),
+        limit: SIZE_LIMIT,
+    };
+    while let Some(is_last) = inflater.inflate_block() {
+        if inflater.output.len() >= SIZE_LIMIT {
+            return true;
+        }
+        if is_last {
+            let checksum = data.u32_be_at(inflater.position.div_ceil(8));
+            return checksum == Some(adler32(&inflater.output));
+        }
+    }
+    false
+}
+
+/// Calculates the Adler-32 checksum of data.
+fn adler32(data: &[u8]) -> u32 {
+    let (low, high) = data.iter().fold((1, 0), |(low, high), &byte| {
+        let low = (low + u32::from(byte)) % 65521;
+        (low, (high + low) % 65521)
+    });
+    high << 16 | low
+}
+
 /// State of a decompression.
 struct Inflater<'a> {
     /// Compressed data.
@@ -162,7 +204,7 @@ impl Inflater<'_> {
                 let mut lengths = [8; 288];
                 lengths[144..256].fill(9);
                 lengths[256..280].fill(7);
-                self.inflate_symbols(&Codes::new(&lengths), &Codes::new(&[5; 30]))?;
+                self.inflate_symbols(&Codes::new(&lengths)?, &Codes::new(&[5; 32])?)?;
             }
             2 => {
                 let (literals, distances) = self.read_codes()?;
@@ -178,7 +220,9 @@ impl Inflater<'_> {
         // The block starts at the next byte, with its size and the complement of it.
         self.position = self.position.next_multiple_of(8);
         let size = self.read_bits(16)?;
-        self.read_bits(16)?;
+        if self.read_bits(16)? != size ^ 0xFFFF {
+            return None;
+        }
         let data = self.data.get(self.position / 8..)?;
         let block = &data[..size.min(data.len())];
         self.output.extend_from_slice(block);
@@ -198,7 +242,7 @@ impl Inflater<'_> {
         for &index in &CODE_LENGTH_ORDER[..code_length_count] {
             lengths[index] = self.read_bits(3)? as u8;
         }
-        let codes = Codes::new(&lengths);
+        let codes = Codes::new(&lengths)?;
 
         // Reads the other lengths, where some symbols repeat the last one or zero.
         let mut lengths = Vec::new();
@@ -212,7 +256,7 @@ impl Inflater<'_> {
             lengths.resize(lengths.len() + count, length);
         }
         let (literals, distances) = lengths.split_at(literal_count);
-        Some((Codes::new(literals), Codes::new(distances)))
+        Some((Codes::new(literals)?, Codes::new(distances)?))
     }
 
     /// Decompresses the symbols of a block.
@@ -253,12 +297,23 @@ struct Codes {
 
 impl Codes {
     /// Creates the codes from their lengths, where the symbols with zero have none.
-    fn new(lengths: &[u8]) -> Self {
+    ///
+    /// Returns `None` if there are too many codes, or too few unless a single symbol has one.
+    fn new(lengths: &[u8]) -> Option<Self> {
         let mut counts = [0; 16];
         for &length in lengths {
             counts[usize::from(length)] += 1;
         }
         counts[0] = 0;
+
+        // Each bit doubles the number of codes that are left.
+        let mut left_count = 1_usize;
+        for &count in &counts[1..] {
+            left_count = (2 * left_count).checked_sub(count)?;
+        }
+        if left_count != 0 && counts.iter().sum::<usize>() > 1 {
+            return None;
+        }
 
         // Finds where the symbols of each length start, then sorts them.
         let mut indexes = [0; 16];
@@ -271,6 +326,6 @@ impl Codes {
             symbols[*index] = symbol;
             *index += 1;
         }
-        Self { counts, symbols }
+        Some(Self { counts, symbols })
     }
 }

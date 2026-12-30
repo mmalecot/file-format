@@ -5,7 +5,17 @@ import hashlib
 import lzma
 import zlib
 
-from containers import DATE, crc, deflate, pack, reflected_crc, xz_stream, zeros
+from containers import (
+    DATE,
+    bits,
+    crc,
+    deflate,
+    pack,
+    reflected_crc,
+    xz_stream,
+    zeros,
+    zlib_stream,
+)
 from readers import command, python
 from registry import Reader, fixture
 
@@ -328,6 +338,62 @@ def unix_compress_with_huffman_codes() -> bytes:
 def xz() -> bytes:
     """A text in one uncompressed chunk."""
     return xz_stream(TEXT)
+
+
+# Decompresses a text with zlib, then with libdeflate
+inflated = python(
+    "import deflate, zlib; data = open(path, 'rb').read();"
+    "print(zlib.decompress(data), bytes(deflate.zlib_decompress(data, 6)))",
+    "deflate",
+    output="b'Hello\\n' b'Hello\\n'",
+)
+
+
+def huffman_codes(sizes: list[int]) -> dict[int, tuple[int, int]]:
+    """Returns the code of each symbol with its size, from which Deflate deduces the code."""
+    codes, code, last = {}, 0, 0
+    for size, symbol in sorted((size, symbol) for symbol, size in enumerate(sizes) if size):
+        code <<= size - last
+        # The first bit of a code is the most significant one, unlike the other fields
+        codes[symbol] = int(f"{code:0{size}b}"[::-1], 2), size
+        code, last = code + 1, size
+    return codes
+
+
+@fixture("compressed/zlib_1.zz", opens=inflated)
+def zlib_stored() -> bytes:
+    """A text in one stored block."""
+    return zlib_stream(TEXT)
+
+
+@fixture("compressed/zlib_2.zz", opens=inflated)
+def zlib_with_fixed_codes() -> bytes:
+    """A text in one block with the codes that Deflate defines, at the default level."""
+    # Sizes in bits of the codes of the bytes, then of the end of a block and of the repetitions
+    codes = huffman_codes([8] * 144 + [9] * 112 + [7] * 24 + [8] * 8)
+    # Last block, kind, text, end of the block
+    block = bits((1, 1), (1, 2), *(codes[symbol] for symbol in (*TEXT, 256)), order="little")
+    return b"\x78\x9c" + block + pack(">I", zlib.adler32(TEXT))
+
+
+@fixture("compressed/zlib_3.zz", opens=inflated)
+def zlib_with_dynamic_codes() -> bytes:
+    """A text in one block that gives its own codes, at the best level."""
+    # Sizes in bits of the codes of the text and of the end of the block, null for the others
+    present = {ord("\n"): 2, ord("l"): 2, ord("H"): 3, ord("e"): 3, ord("o"): 3, 256: 3}
+    sizes = [present.get(symbol, 0) for symbol in range(257)]
+    codes = huffman_codes(sizes)
+    # Sizes in bits of the codes of these sizes, which come in an order that Deflate defines
+    nested = [1, 0, 2, 2] + [0] * 15
+    order = 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2
+    size_codes = huffman_codes(nested)
+    # Last block, kind, numbers of codes: of the bytes, of the distances (one) and of the sizes
+    fields = [(1, 1), (2, 2), (len(sizes) - 257, 5), (0, 5), (len(order) - 4, 4)]
+    fields += [(nested[size], 3) for size in order]
+    # The distance has no code since nothing is repeated
+    fields += [size_codes[size] for size in (*sizes, 0)]
+    fields += [codes[symbol] for symbol in (*TEXT, 256)]
+    return b"\x78\xda" + bits(*fields, order="little") + pack(">I", zlib.adler32(TEXT))
 
 
 @fixture("compressed/zstandard.zst", opens=decompressed("zstd"))

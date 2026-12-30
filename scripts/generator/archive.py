@@ -9,6 +9,7 @@ import uuid
 import zlib
 from collections.abc import Callable
 from pathlib import Path
+from struct import unpack
 
 from compressed import TEXT
 from containers import (
@@ -635,6 +636,85 @@ def tape_archive_posix() -> bytes:
 def tape_archive_gnu() -> bytes:
     """A file in the format of GNU."""
     return tar(b"ustar  \0")
+
+
+def unix_dump(order: str) -> bytes:
+    """Returns the full dump of a directory that holds a file, for a byte order.
+
+    It fills the 10 KB that a tape reads at once.
+    """
+    dump = b""
+
+    def record(kind: int, data: bytes = b"", number: int = 0, mode: int = 0) -> None:
+        """Adds a record of 1 KB, then the data that it describes."""
+        nonlocal dump
+        blocks = align(data, 1024)
+        count = len(blocks) // 1024
+        # Kind, dates of this dump and of the previous one, tape, rank, number of the file, mark
+        header = pack(f"{order}7I4x", kind, DATE, 0, 1, len(dump) // 1024, number, 60012)
+        if number:
+            # Mode, links, size, dates of the last access and of the last changes
+            links = 2 if mode & 0o40000 else 1
+            header += pack(f"{order}HH4xQ6I", mode, links, len(data), *[DATE, 0] * 3)
+        header = header.ljust(160, b"\0")
+        # Number of blocks, those of a file that are not holes, label
+        header += pack(f"{order}I512s16s", count, b"\1" * count if number else b"", b"none")
+        # Level (full), names of the file system, of its device and of the computer
+        header += pack(f"{order}I64s64s64s", 0, b"/", b"/dev/fixture", CREATOR.encode())
+        # Flags (new description of the files, start of a tape), first record, size of the reads
+        header += pack(f"{order}III124x", 2 | (kind == 1), 0, 10)
+        # The numbers of a record always have the same sum
+        check = 84446 - sum(unpack(f"{order}256I", header)) & 0xFFFFFFFF
+        dump += header[:28] + pack(f"{order}I", check) + header[32:] + blocks
+
+    def entry(number: int, kind: int, name: bytes, size: int = 12) -> bytes:
+        # Number of the file, size of this entry, kind, length of the name
+        return (pack(f"{order}IHBB", number, size, kind, len(name)) + name).ljust(size, b"\0")
+
+    # The numbers start from 2, for the root, and the last entry fills the block of the directory
+    directory = entry(2, 4, b".") + entry(2, 4, b"..") + entry(3, 8, NAME, 512 - 24)
+    # A bit for each number from 1
+    files = bytes([0b110])
+    # Start of the tape, files that exist, files in this dump, directory, file, end
+    record(1)
+    record(6, files)
+    record(3, files)
+    record(2, directory, 2, 0o40755)
+    record(2, TEXT, 3, 0o100644)
+    record(5)
+    return dump
+
+
+# Restores a dump with the program of Linux, as Debian compiles it, and checks its sums
+restored = python(
+    """
+import os, subprocess
+from pathlib import Path
+from urllib.request import urlretrieve
+site = "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main"
+for package in "d/dump/dump_0.4b56-1", "libs/libselinux/libselinux1_3.8.1-1":
+    urlretrieve(f"{site}/{package}_amd64.deb", "package.deb")
+    subprocess.run(["dpkg-deb", "--extract", "package.deb", "."], check=True)
+environment = os.environ | {"LD_LIBRARY_PATH": os.path.abspath("usr/lib/x86_64-linux-gnu")}
+command = ["usr/sbin/restore", "-x", "-a", "-o", "-f", path]
+process = subprocess.run(command, env=environment, capture_output=True, text=True, check=True)
+assert "Checksum error" not in process.stderr
+print(Path("hello.txt").read_text())
+""",
+    output="Hello",
+)
+
+
+@fixture("archive/unix_dump_1.dump", opens=restored)
+def unix_dump_little_endian() -> bytes:
+    """A file, dumped by a little-endian system."""
+    return unix_dump("<")
+
+
+@fixture("archive/unix_dump_2.dump", opens=restored)
+def unix_dump_big_endian() -> bytes:
+    """A file, dumped by a big-endian system."""
+    return unix_dump(">")
 
 
 def ar_header(name: bytes) -> bytes:

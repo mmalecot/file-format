@@ -24,9 +24,11 @@ impl FileFormat {
             #[cfg(feature = "reader-cfb")]
             Self::CompoundFileBinary => Self::from_cfb_reader(data),
             #[cfg(feature = "reader-dmg")]
-            Self::Bzip2 | Self::Iso9660 | Self::LempelZivFiniteStateEntropy | Self::Xz => {
-                Self::from_dmg_reader(data).or(Some(fmt))
-            }
+            Self::Bzip2
+            | Self::Iso9660
+            | Self::LempelZivFiniteStateEntropy
+            | Self::Xz
+            | Self::Zlib => Self::from_dmg_reader(data).or(Some(fmt)),
             #[cfg(feature = "reader-ebml")]
             Self::ExtensibleBinaryMetaLanguage => Self::from_ebml_reader(data),
             #[cfg(feature = "reader-exe")]
@@ -76,7 +78,7 @@ impl FileFormat {
         }
 
         if let Some(fmt) = Self::from_header(data) {
-            return fmt;
+            return Self::from_fmt_reader(fmt, data).unwrap_or(fmt);
         }
 
         if let Some(fmt) = Self::from_far_signature(data) {

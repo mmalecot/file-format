@@ -30,6 +30,7 @@ const FALLBACKS: &[FileFormat] = if cfg!(feature = "reader") {
         FileFormat::TagImageFileFormat,
         FileFormat::Xz,
         FileFormat::Zip,
+        FileFormat::Zlib,
     ]
 };
 

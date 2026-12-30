@@ -6320,6 +6320,13 @@ formats! {
         ],
     ),
 
+    UnixDump: (
+        name: "UNIX dump",
+        media_type: "application/x-unix-dump",
+        extension: "dump",
+        kind: Archive,
+    ),
+
     UnsortedBlockImages: (
         name: "Unsorted Block Images",
         short_name: "UBI",
@@ -6746,6 +6753,14 @@ formats! {
         ],
     ),
 
+    XWindowDump: (
+        name: "X Window Dump",
+        short_name: "XWD",
+        media_type: "image/x-xwindowdump",
+        extension: "xwd",
+        kind: Image,
+    ),
+
     Xbox360Executable: (
         name: "Xbox 360 Executable",
         short_name: "XEX",
@@ -6842,6 +6857,13 @@ formats! {
             b"PK\x07\x08",
             b"PK00",
         ],
+    ),
+
+    Zlib: (
+        name: "zlib",
+        media_type: "application/zlib",
+        extension: "zz",
+        kind: Compressed,
     ),
 
     Zoo: (

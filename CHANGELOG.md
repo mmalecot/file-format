@@ -513,6 +513,7 @@
 - Truevision TGA (TGA)
 - TwinVQ (VQF)
 - Ultra Tracker Module (ULT)
+- UNIX dump
 - Unsorted Block Images (UBI)
 - Vector Quantized Animation (VQA)
 - Visualization Toolkit (VTK)
@@ -523,8 +524,10 @@
 - Windows XML Event Log (EVTX)
 - X BitMap (XBM)
 - X File
+- X Window Dump (XWD)
 - XML Schema Definition (XSD)
 - xWMA
+- zlib
 
 # Version 0.29.0 (2026-03-27)
 
