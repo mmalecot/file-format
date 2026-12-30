@@ -163,6 +163,18 @@ identification.
 - `reader-sqlite3` - Enables [SQLite 3](`FileFormat::Sqlite3`) based file formats detection.
   * [MBTiles](`FileFormat::Mbtiles`)
   * [Sketch](`FileFormat::Sketch`)
+- `reader-tiff` - Enables [Tag Image File Format (TIFF)](`FileFormat::TagImageFileFormat`)
+  based file formats detection.
+  * [Digital Negative (DNG)](`FileFormat::DigitalNegative`)
+  * [Flexible File Format (3F)](`FileFormat::FlexibleFileFormat`)
+  * [Hasselblad Raw (3FR)](`FileFormat::HasselbladRaw`)
+  * [Kodak Digital Camera (KDC)](`FileFormat::KodakDigitalCamera`)
+  * [Kodak Digital Camera Raw (DCR)](`FileFormat::KodakDigitalCameraRaw`)
+  * [Leaf Mosaic (MOS)](`FileFormat::LeafMosaic`)
+  * [Nikon Electronic File (NEF)](`FileFormat::NikonElectronicFile`)
+  * [Pentax Electronic File (PEF)](`FileFormat::PentaxElectronicFile`)
+  * [Samsung Raw (SRW)](`FileFormat::SamsungRaw`)
+  * [Sony Alpha Raw (ARW)](`FileFormat::SonyAlphaRaw`)
 - `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) detection when the file format
   is not recognized by its signature. Please note that plain text may be undetected when it is
   encoded neither in ASCII, nor in UTF-8, nor in UTF-16 after a byte order mark.

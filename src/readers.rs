@@ -6,7 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::{
-    bytes::{FindBytes, GetNumber, ReadData},
+    bytes::{FindBytes, GetNumber, ReadData, read_at, read_number},
     inflate::inflate,
 };
 use std::io::*;
@@ -47,6 +47,8 @@ impl crate::FileFormat {
             Self::Realmedia => Self::from_rm_reader(reader)?,
             #[cfg(feature = "reader-sqlite3")]
             Self::Sqlite3 => Self::from_sqlite3_reader(bytes, reader)?,
+            #[cfg(feature = "reader-tiff")]
+            Self::TagImageFileFormat => Self::from_tiff_reader(bytes, reader)?,
             #[cfg(feature = "reader-xml")]
             Self::Atom
             | Self::ExtensibleMarkupLanguage
@@ -1172,6 +1174,158 @@ impl crate::FileFormat {
 
         // Returns the default value.
         Ok(Self::Sqlite3)
+    }
+
+    /// Determines the file format from a TIFF reader.
+    ///
+    /// `bytes` is the beginning of the data.
+    #[cfg(feature = "reader-tiff")]
+    pub(crate) fn from_tiff_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Result<Self> {
+        // Maximum number of directories that can be processed by the reader.
+        const DIRECTORY_LIMIT: usize = 16;
+
+        // Maximum number of entries of a directory that can be processed by the reader.
+        const ENTRY_LIMIT: usize = 1024;
+
+        // Maximum number of characters or numbers of a value that can be processed by the reader.
+        const VALUE_LIMIT: usize = 16;
+
+        // Tag for the kind of image, and value for a reduced one.
+        const NEW_SUBFILE_TYPE_TAG: u64 = 0x00FE;
+        const REDUCED_IMAGE: u64 = 1;
+
+        // Tag for the compression, and value for the first version of JPEG in TIFF.
+        const COMPRESSION_TAG: u64 = 0x0103;
+        const OLD_JPEG_COMPRESSION: u64 = 6;
+
+        // Tag for the photometric interpretation, and values for the data of a sensor.
+        const PHOTOMETRIC_INTERPRETATION_TAG: u64 = 0x0106;
+        const SENSOR_INTERPRETATIONS: [u64; 2] = [32803, 34892];
+
+        // Tag for the maker of the camera.
+        const MAKE_TAG: u64 = 0x010F;
+
+        // Tag for the offsets of other directories.
+        const SUB_DIRECTORIES_TAG: u64 = 0x014A;
+
+        // Tags of the files of Hasselblad, of Kodak and of Leaf.
+        const HASSELBLAD_TAGS: [u64; 3] = [0xB4C2, 0xB4C3, 0xB4C7];
+        const KODAK_TAG: u64 = 0xFE00;
+        const LEAF_TAG: u64 = 0x8606;
+
+        // Tag for the pattern of the colors on a sensor.
+        const CFA_PATTERN_TAG: u64 = 0x828E;
+
+        // Tag for the version of Digital Negative.
+        const DNG_VERSION_TAG: u64 = 0xC612;
+
+        // Reads numbers in the byte order of the file.
+        let is_big_endian = bytes.starts_with(b"MM");
+        let number = |bytes: &[u8]| read_number(bytes, is_big_endian);
+
+        // Determines the sizes of the numbers, which are larger in BigTIFF.
+        let is_big = bytes.get(2..4).map(number) == Some(43);
+        let (count_size, offset_size) = if is_big { (8, 8) } else { (2, 4) };
+        let entry_size = 4 + 2 * offset_size;
+
+        // Browses the first directory, then the ones that it holds.
+        let first_offset = read_at(bytes, &mut reader, offset_size as u64, offset_size)?;
+        let mut offsets = vec![number(&first_offset)];
+        let mut make = Vec::new();
+        let mut fmt = Self::TagImageFileFormat;
+        let (mut is_reduced, mut is_old_jpeg) = (false, false);
+        let (mut has_sensor, mut has_first_sensor) = (false, false);
+        for index in 0..DIRECTORY_LIMIT {
+            let Some(&offset) = offsets.get(index) else {
+                break;
+            };
+
+            // Reads the entries. Some offsets are the ones of sensor data instead of a directory.
+            let entries = read_at(bytes, &mut reader, offset, count_size).and_then(|count| {
+                let size = (number(&count) as usize).min(ENTRY_LIMIT) * entry_size;
+                read_at(bytes, &mut reader, offset + count_size as u64, size)
+            });
+            let entries = match entries {
+                Err(error) if index == 0 => return Err(error),
+                entries => entries.unwrap_or_default(),
+            };
+            for entry in entries.chunks_exact(entry_size) {
+                // Reads the value, which is at an offset when the entry is too small for it.
+                let value_size = match number(&entry[2..4]) {
+                    3 => 2,
+                    4 | 13 => 4,
+                    16 | 18 => 8,
+                    _ => 1,
+                };
+                let count = number(&entry[4..4 + offset_size]) as usize;
+                let size = count.min(VALUE_LIMIT) * value_size;
+                let value = &entry[4 + offset_size..];
+                let mut read_value = || match value.get(..size) {
+                    Some(value) => value.to_vec(),
+                    None => read_at(bytes, &mut reader, number(value), size).unwrap_or_default(),
+                };
+
+                // Checks the tag.
+                match number(&entry[..2]) {
+                    DNG_VERSION_TAG if index == 0 => return Ok(Self::DigitalNegative),
+                    NEW_SUBFILE_TYPE_TAG if index == 0 => {
+                        is_reduced = number(&read_value()) == REDUCED_IMAGE;
+                    }
+                    COMPRESSION_TAG if index == 0 => {
+                        is_old_jpeg = number(&read_value()) == OLD_JPEG_COMPRESSION;
+                    }
+                    MAKE_TAG if index == 0 => make = read_value(),
+                    KODAK_TAG if index == 0 => fmt = Self::KodakDigitalCamera,
+                    LEAF_TAG if index == 0 => fmt = Self::LeafMosaic,
+                    tag if index == 0 && HASSELBLAD_TAGS.contains(&tag) => {
+                        fmt = Self::FlexibleFileFormat;
+                    }
+                    PHOTOMETRIC_INTERPRETATION_TAG => {
+                        has_sensor |= SENSOR_INTERPRETATIONS.contains(&number(&read_value()));
+                    }
+                    CFA_PATTERN_TAG => has_sensor = true,
+                    SUB_DIRECTORIES_TAG if value_size > 1 => {
+                        offsets.extend(read_value().chunks_exact(value_size).map(number));
+                    }
+                    _ => {}
+                }
+            }
+            if index == 0 {
+                has_first_sensor = has_sensor;
+            }
+        }
+
+        // Determines the file format from the maker of the camera. The smallest raw photos of Sony
+        // do not hold the data of the sensor, but all of them start with a preview.
+        let has_preview = is_reduced && is_old_jpeg && offsets.len() > 1;
+        let is_made_by = |name: &str| make.starts_with(name.as_bytes());
+        Ok(if has_sensor && is_made_by("NIKON") {
+            Self::NikonElectronicFile
+        } else if has_preview && (is_made_by("SONY") || is_made_by("HASSELBLAD")) {
+            Self::SonyAlphaRaw
+        } else if has_first_sensor
+            && (is_made_by("PENTAX")
+                || is_made_by("RICOH IMAGING")
+                || is_made_by("SAMSUNG TECHWIN"))
+        {
+            Self::PentaxElectronicFile
+        } else if has_sensor && is_made_by("SAMSUNG") {
+            Self::SamsungRaw
+        } else if fmt != Self::TagImageFileFormat {
+            fmt
+        } else if has_sensor && is_made_by("Hasselblad") {
+            Self::HasselbladRaw
+        } else if has_sensor && is_made_by("Kodak") {
+            Self::KodakDigitalCameraRaw
+        } else if has_sensor
+            && make
+                .get(..13)
+                .is_some_and(|make| make.eq_ignore_ascii_case(b"EASTMAN KODAK"))
+        {
+            Self::KodakDigitalCamera
+        } else {
+            Self::TagImageFileFormat
+        })
     }
 
     /// Determines the file format from a ZIP reader.

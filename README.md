@@ -96,6 +96,7 @@ identification.
 - `reader-pdf` - Enables Portable Document Format (PDF) based file formats detection.
 - `reader-rm` - Enables RealMedia (RM) based file formats detection.
 - `reader-sqlite3` - Enables SQLite 3 based file formats detection.
+- `reader-tiff` - Enables Tag Image File Format (TIFF) based file formats detection.
 - `reader-txt` - Enables Plain Text (TXT) file format detection.
 - `reader-xml` - Enables Extensible Markup Language (XML) based file formats detection.
 - `reader-zip` - Enables ZIP-based file formats detection.
@@ -332,15 +333,18 @@ identification.
 - Canon Raw 3 (CR3)
 - Cineon (CIN)
 - CorelDRAW Drawing (CDR)
+- Digital Negative (DNG)
 - Digital Picture Exchange (DPX)
 - Encapsulated PostScript (EPS)
 - Enhanced Metafile (EMF)
 - Experimental Computing Facility (XCF)
 - Figma Design (FIG)
 - FlashPix (FPX)
+- Flexible File Format (3F)
 - Free Lossless Image Format (FLIF)
 - Fujifilm Raw (RAF)
 - Graphics Interchange Format (GIF)
+- Hasselblad Raw (3FR)
 - High Efficiency Image Coding (HEIC)
 - High Efficiency Image Coding Sequence (HEICS)
 - High Efficiency Image File Format (HEIF)
@@ -356,6 +360,9 @@ identification.
 - Joint Photographic Experts Group (JPEG)
 - Khronos Texture (KTX)
 - Khronos Texture 2 (KTX2)
+- Kodak Digital Camera (KDC)
+- Kodak Digital Camera Raw (DCR)
+- Leaf Mosaic (MOS)
 - Magick Image File Format (MIFF)
 - Microsoft DirectDraw Surface (DDS)
 - Multiple-image Network Graphics (MNG)
@@ -367,6 +374,8 @@ identification.
 - OpenEXR (EXR)
 - OpenRaster (ORA)
 - Panasonic Raw (RW2)
+- Pentax Electronic File (PEF)
+- Phase One Raw (IIQ)
 - Picture Exchange (PCX)
 - Portable Arbitrary Map (PAM)
 - Portable BitMap (PBM)
@@ -376,6 +385,7 @@ identification.
 - Portable PixMap (PPM)
 - Quite OK Image (QOI)
 - Radiance HDR (HDR)
+- Samsung Raw (SRW)
 - Scalable Vector Graphics (SVG)
 - Scalable Vector Graphics GZIP (SVGZ)
 - Silicon Graphics Image (SGI)

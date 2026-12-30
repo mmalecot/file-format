@@ -44,6 +44,37 @@ pub(crate) trait GetNumber: AsRef<[u8]> {
 
 impl<T: AsRef<[u8]> + ?Sized> GetNumber for T {}
 
+/// Reads a number of any size, in big-endian or little-endian byte order.
+#[allow(dead_code)]
+pub(crate) fn read_number(bytes: &[u8], is_big_endian: bool) -> u64 {
+    let add = |number, &byte: &u8| number << 8 | u64::from(byte);
+    if is_big_endian {
+        bytes.iter().fold(0, add)
+    } else {
+        bytes.iter().rev().fold(0, add)
+    }
+}
+
+/// Reads bytes at an offset, without the reader when `bytes`, the beginning of its data, holds them.
+#[allow(dead_code)]
+pub(crate) fn read_at<R: Read + Seek>(
+    bytes: &[u8],
+    mut reader: R,
+    offset: u64,
+    size: usize,
+) -> Result<Vec<u8>> {
+    let held = usize::try_from(offset)
+        .ok()
+        .and_then(|offset| bytes.get(offset..)?.get(..size));
+    match held {
+        Some(bytes) => Ok(bytes.to_vec()),
+        None => {
+            reader.seek(SeekFrom::Start(offset))?;
+            reader.read_bytes(size)
+        }
+    }
+}
+
 /// Extension trait providing typed binary read helpers on top of [`Read`].
 #[allow(dead_code)]
 pub(crate) trait ReadData: Read {

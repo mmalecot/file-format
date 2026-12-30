@@ -719,6 +719,13 @@ formats! {
     extension = "dcm"
     kind = Other
 
+    format = DigitalNegative
+    name = "Digital Negative"
+    short_name = "DNG"
+    media_type = "image/x-adobe-dng"
+    extension = "dng"
+    kind = Image
+
     format = DigitalPictureExchange
     name = "Digital Picture Exchange"
     short_name = "DPX"
@@ -969,6 +976,13 @@ formats! {
     extension = "fit"
     kind = Geospatial
 
+    format = FlexibleFileFormat
+    name = "Flexible File Format"
+    short_name = "3F"
+    media_type = "image/x-hasselblad-fff"
+    extension = "fff"
+    kind = Image
+
     format = FlexibleImageTransportSystem
     name = "Flexible Image Transport System"
     short_name = "FITS"
@@ -1133,6 +1147,13 @@ formats! {
     media_type = "application/hwp+zip"
     extension = "hwpx"
     kind = Document
+
+    format = HasselbladRaw
+    name = "Hasselblad Raw"
+    short_name = "3FR"
+    media_type = "image/x-hasselblad-3fr"
+    extension = "3fr"
+    kind = Image
 
     format = HighEfficiencyImageCoding
     name = "High Efficiency Image Coding"
@@ -1397,6 +1418,20 @@ formats! {
     extension = "ktx2"
     kind = Image
 
+    format = KodakDigitalCamera
+    name = "Kodak Digital Camera"
+    short_name = "KDC"
+    media_type = "image/x-kodak-kdc"
+    extension = "kdc"
+    kind = Image
+
+    format = KodakDigitalCameraRaw
+    name = "Kodak Digital Camera Raw"
+    short_name = "DCR"
+    media_type = "image/x-kodak-dcr"
+    extension = "dcr"
+    kind = Image
+
     format = Larc
     name = "LArc"
     short_name = "LZS"
@@ -1410,6 +1445,13 @@ formats! {
     media_type = "text/x-tex"
     extension = "tex"
     kind = Document
+
+    format = LeafMosaic
+    name = "Leaf Mosaic"
+    short_name = "MOS"
+    media_type = "image/x-leaf-mos"
+    extension = "mos"
+    kind = Image
 
     format = LempelZivFiniteStateEntropy
     name = "Lempel-Ziv Finite State Entropy"
@@ -2291,6 +2333,13 @@ formats! {
     extension = "pub"
     kind = Other
 
+    format = PentaxElectronicFile
+    name = "Pentax Electronic File"
+    short_name = "PEF"
+    media_type = "image/x-pentax-pef"
+    extension = "pef"
+    kind = Image
+
     format = PerlScript
     name = "Perl Script"
     media_type = "text/x-perl"
@@ -2338,6 +2387,13 @@ formats! {
     media_type = "application/pgp"
     extension = "asc"
     kind = Other
+
+    format = PhaseOneRaw
+    name = "Phase One Raw"
+    short_name = "IIQ"
+    media_type = "image/x-phaseone-iiq"
+    extension = "iiq"
+    kind = Image
 
     format = PictureExchange
     name = "Picture Exchange"
@@ -2559,6 +2615,13 @@ formats! {
     media_type = "application/x-rzip"
     extension = "rz"
     kind = Compressed
+
+    format = SamsungRaw
+    name = "Samsung Raw"
+    short_name = "SRW"
+    media_type = "image/x-samsung-srw"
+    extension = "srw"
+    kind = Image
 
     format = SasDataSet
     name = "SAS Data Set"

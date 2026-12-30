@@ -25,6 +25,7 @@ const FALLBACKS: &[FileFormat] = if cfg!(feature = "reader") {
         FileFormat::PortableDocumentFormat,
         FileFormat::Realmedia,
         FileFormat::Sqlite3,
+        FileFormat::TagImageFileFormat,
         FileFormat::Xz,
         FileFormat::Zip,
     ]

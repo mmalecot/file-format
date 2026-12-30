@@ -829,6 +829,10 @@ signatures! {
     value = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
     value = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
 
+    format = PhaseOneRaw
+    value = b"\x49\x49\x2A\x00", b"IIII" offset = 8
+    value = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
+
     format = PortableNetworkGraphics
     value = b"\x89PNG\r\n\x1A\n"
 

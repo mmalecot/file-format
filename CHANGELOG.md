@@ -7,6 +7,7 @@
 - Add `reader-gzip` feature to detect gzip-based file formats
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
 - Add `reader-json` feature to detect file formats based on JavaScript Object Notation (JSON)
+- Add `reader-tiff` feature to detect file formats based on Tag Image File Format (TIFF)
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
 ## Improvements
@@ -65,6 +66,8 @@
 - Improve MP3 URL (M3U) and SHOUTcast Playlist (PLS) detection for other beginnings
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
 - Improve MS-DOS Batch (Batch) detection for other letter cases
+- Improve Nikon Electronic File (NEF) and Sony Alpha Raw (ARW) detection for other cameras when
+  using `reader-tiff` feature
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
 - Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
   feature
@@ -160,18 +163,24 @@
 - Apple Numbers (Numbers)
 - Apple Pages (Pages)
 - CorelDRAW Drawing (CDR)
+- Digital Negative (DNG)
 - FlashPix (FPX)
+- Flexible File Format (3F)
 - GeoJSON
 - GeoPackage (GPKG)
 - GL Transmission Format (glTF)
 - Gnumeric
 - Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
+- Hasselblad Raw (3FR)
 - InDesign Interchange (INX)
 - JavaScript Object Notation (JSON)
 - JSON Lines (JSONL)
 - Jupyter Notebook
 - KeePass Database (KDBX)
+- Kodak Digital Camera (KDC)
+- Kodak Digital Camera Raw (DCR)
+- Leaf Mosaic (MOS)
 - MBTiles
 - Microsoft Excel Binary Workbook (XLSB)
 - MicroStation Design (DGN)
@@ -180,9 +189,12 @@
 - OpenDocument Spreadsheet Flat XML (FODS)
 - OpenDocument Text Flat XML (FODT)
 - OpenStreetMap XML (OSM)
+- Pentax Electronic File (PEF)
+- Phase One Raw (IIQ)
 - PMTiles
 - Property List XML (PLIST)
 - Quattro Pro Spreadsheet (QPW)
+- Samsung Raw (SRW)
 - SAS Data Set (SAS7BDAT)
 - Scalable Vector Graphics GZIP (SVGZ)
 - Synchronized Accessible Media Interchange (SAMI)

@@ -39,6 +39,7 @@ reader = [
     "reader-pdf",
     "reader-rm",
     "reader-sqlite3",
+    "reader-tiff",
     "reader-txt",
     "reader-xml",
     "reader-zip"
@@ -56,6 +57,7 @@ reader-mp4 = []
 reader-pdf = []
 reader-rm = []
 reader-sqlite3 = []
+reader-tiff = []
 reader-txt = []
 reader-xml = []
 reader-zip = []
