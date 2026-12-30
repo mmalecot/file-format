@@ -304,6 +304,14 @@ formats! {
         signatures: [b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C"],
     ),
 
+    AdvancedVideoCoding: (
+        name: "Advanced Video Coding",
+        short_name: "H.264",
+        media_type: "video/H264",
+        extension: "h264",
+        kind: Video,
+    ),
+
     Age: (
         name: "age",
         media_type: "application/vnd.age",
@@ -600,6 +608,13 @@ formats! {
         media_type: "application/octet-stream",
         extension: "bin",
         kind: Other,
+    ),
+
+    Arc: (
+        name: "ARC",
+        media_type: "application/x-arc",
+        extension: "arc",
+        kind: Archive,
     ),
 
     ArchivedByRobertJung: (
@@ -1548,6 +1563,15 @@ formats! {
         ],
     ),
 
+    DownloadableSounds: (
+        name: "Downloadable Sounds",
+        short_name: "DLS",
+        media_type: "audio/dls",
+        extension: "dls",
+        kind: Audio,
+        signatures: [{ 0: b"RIFF", 8: b"DLS " }],
+    ),
+
     DrawIo: (
         name: "draw.io",
         media_type: "application/vnd.jgraph.mxfile",
@@ -1673,6 +1697,20 @@ formats! {
         signatures: [
             { 0: b"%!PS-Adobe-", 14: b" EPSF-" },
             b"\xC5\xD0\xD3\xC6",
+        ],
+    ),
+
+    EnhancedCompressionWavelet: (
+        name: "Enhanced Compression Wavelet",
+        short_name: "ECW",
+        media_type: "image/x-ecw",
+        extension: "ecw",
+        kind: Image,
+        signatures: [
+            b"\0\0\0\x10ecw \n\r\x87\n",
+            { 0: b"e\x02\x01\x01", 5: b"\x04" },
+            { 0: b"e\x02\x01\x02", 5: b"\x04" },
+            { 0: b"e\x02\x01\x03", 5: b"\x04" },
         ],
     ),
 
@@ -2150,6 +2188,26 @@ formats! {
         ],
     ),
 
+    GimpGradient: (
+        name: "GIMP Gradient",
+        short_name: "GGR",
+        media_type: "application/x-gimp-gradient",
+        extension: "ggr",
+        kind: Other,
+        signatures: [
+            b"GIMP Gradient\n",
+            b"GIMP Gradient\r\n",
+        ],
+    ),
+
+    GimpImagePipe: (
+        name: "GIMP Image Pipe",
+        short_name: "GIH",
+        media_type: "image/x-gimp-gih",
+        extension: "gih",
+        kind: Image,
+    ),
+
     GimpPalette: (
         name: "GIMP Palette",
         short_name: "GPL",
@@ -2288,6 +2346,21 @@ formats! {
         extension: "gz",
         kind: Compressed,
         signatures: [b"\x1F\x8B"],
+    ),
+
+    HaikuVectorIconFormat: (
+        name: "Haiku Vector Icon Format",
+        short_name: "HVIF",
+        media_type: "image/x-hvif",
+        extension: "hvif",
+        kind: Image,
+        signatures: [
+            { 0: b"ncif", 5: b"\x01" },
+            { 0: b"ncif", 5: b"\x02" },
+            { 0: b"ncif", 5: b"\x03" },
+            { 0: b"ncif", 5: b"\x04" },
+            { 0: b"ncif", 5: b"\x05" },
+        ],
     ),
 
     HalfLifeModel: (
@@ -2453,6 +2526,18 @@ formats! {
             b"ID3\x02",
             b"ID3\x03",
             b"ID3\x04",
+        ],
+    ),
+
+    IdlSave: (
+        name: "IDL Save",
+        short_name: "SAV",
+        media_type: "application/x-idl-save-file",
+        extension: "sav",
+        kind: Other,
+        signatures: [
+            b"SR\0\x04\0\0\0\x0A",
+            b"SR\0\x06\0\0\0\x0A",
         ],
     ),
 
@@ -3924,6 +4009,15 @@ formats! {
         kind: Image,
     ),
 
+    MultiResolutionSeamlessImageDatabase: (
+        name: "Multi-resolution Seamless Image Database",
+        short_name: "MrSID",
+        media_type: "image/x-mrsid",
+        extension: "sid",
+        kind: Image,
+        signatures: [{ 0: b"msid", 5: b"\0" }],
+    ),
+
     MultipleImageNetworkGraphics: (
         name: "Multiple-image Network Graphics",
         short_name: "MNG",
@@ -4213,6 +4307,18 @@ formats! {
             { 256: b"HEAD", 269: b"\xF0" },
             { 256: b"HEAD", 269: b"\xF8" },
             { 256: b"HEAD", 269: b"\xFA" },
+        ],
+    ),
+
+    NoteworthyComposer: (
+        name: "NoteWorthy Composer",
+        short_name: "NWC",
+        media_type: "application/x-nwc",
+        extension: "nwc",
+        kind: Other,
+        signatures: [
+            b"[NWZ]\0",
+            b"[NoteWorthy ArtWare]\0",
         ],
     ),
 
@@ -4716,6 +4822,22 @@ formats! {
         signatures: [b"dey\n"],
     ),
 
+    Os2Icon: (
+        name: "OS/2 Icon",
+        short_name: "ICO",
+        media_type: "image/x-os2-ico",
+        extension: "ico",
+        kind: Image,
+        signatures: [
+            { 0: b"BA", 4: b"\0\0", 14: b"CI" },
+            { 0: b"BA", 4: b"\0\0", 14: b"IC" },
+            { 0: b"CI", 4: b"\0\0", 14: b"\x0C\0\0\0" },
+            { 0: b"CI", 4: b"\0\0", 14: b"\x40\0\0\0" },
+            { 0: b"IC", 4: b"\0\0", 14: b"\x0C\0\0\0" },
+            { 0: b"IC", 4: b"\0\0", 14: b"\x40\0\0\0" },
+        ],
+    ),
+
     OutlookItem: (
         name: "Outlook Item",
         short_name: "MSG",
@@ -5012,6 +5134,19 @@ formats! {
         signatures: [b"PMTiles"],
     ),
 
+    PointCloudData: (
+        name: "Point Cloud Data",
+        short_name: "PCD",
+        media_type: "model/x-pcd",
+        extension: "pcd",
+        kind: Model,
+        signatures: [
+            b"# .PCD v",
+            b"VERSION .7\nFIELDS ",
+            b"VERSION 0.7\nFIELDS ",
+        ],
+    ),
+
     PolyTrackerModule: (
         name: "Poly Tracker Module",
         short_name: "PTM",
@@ -5203,6 +5338,28 @@ formats! {
         ],
     ),
 
+    PowerTab: (
+        name: "Power Tab",
+        short_name: "PTB",
+        media_type: "application/x-power-tab",
+        extension: "ptb",
+        kind: Other,
+        signatures: [{ 0: b"ptab", 5: b"\0" }],
+    ),
+
+    PowervrTexture: (
+        name: "PowerVR Texture",
+        short_name: "PVR",
+        media_type: "image/x-pvr",
+        extension: "pvr",
+        kind: Image,
+        signatures: [
+            b"\x03RVP",
+            b"PVR\x03",
+            { 0: b"\x34\0\0\0", 44: b"PVR!" },
+        ],
+    ),
+
     PrinterFontAscii: (
         name: "Printer Font ASCII",
         short_name: "PFA",
@@ -5291,6 +5448,15 @@ formats! {
         media_type: "application/x-plist",
         extension: "plist",
         kind: Other,
+    ),
+
+    ProteinDataBank: (
+        name: "Protein Data Bank",
+        short_name: "PDB",
+        media_type: "chemical/x-pdb",
+        extension: "pdb",
+        kind: Model,
+        signatures: [{ 0: b"HEADER    ", 52: b"-", 56: b"-" }],
     ),
 
     ProtrackerStudioModule: (
@@ -5586,6 +5752,21 @@ formats! {
         kind: Image,
     ),
 
+    SasCatalog: (
+        name: "SAS Catalog",
+        short_name: "SAS7BCAT",
+        media_type: "application/x-sas-catalog",
+        extension: "sas7bcat",
+        kind: Database,
+        signatures: [
+            {
+                0: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x63",
+                16: b"\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11",
+                156: b"CATALOG",
+            },
+        ],
+    ),
+
     SasDataSet: (
         name: "SAS Data Set",
         short_name: "SAS7BDAT",
@@ -5772,6 +5953,18 @@ formats! {
             b"[Playlist]\r",
             b"[playlist]\n",
             b"[playlist]\r",
+        ],
+    ),
+
+    SidTune: (
+        name: "SID Tune",
+        short_name: "SID",
+        media_type: "audio/prs.sid",
+        extension: "sid",
+        kind: Audio,
+        signatures: [
+            b"PSID\0",
+            b"RSID\0",
         ],
     ),
 
@@ -5986,6 +6179,15 @@ formats! {
         media_type: "model/x-scdoc",
         extension: "scdoc",
         kind: Model,
+    ),
+
+    SplineFontDatabase: (
+        name: "Spline Font Database",
+        short_name: "SFD",
+        media_type: "application/vnd.font-fontforge-sfd",
+        extension: "sfd",
+        kind: Font,
+        signatures: [b"SplineFontDB: "],
     ),
 
     SpssDataFile: (
@@ -6209,6 +6411,26 @@ formats! {
         signatures: [b"\x59\xA6\x6A\x95"],
     ),
 
+    SuperNintendoEntertainmentSystemRom: (
+        name: "Super Nintendo Entertainment System ROM",
+        short_name: "SNES",
+        media_type: "application/vnd.nintendo.snes.rom",
+        extension: "sfc",
+        kind: Rom,
+    ),
+
+    SupercolliderSynthDefinition: (
+        name: "SuperCollider Synth Definition",
+        short_name: "SCSYNDEF",
+        media_type: "audio/x-scsyndef",
+        extension: "scsyndef",
+        kind: Audio,
+        signatures: [
+            b"SCgf\0\0\0\x01",
+            b"SCgf\0\0\0\x02",
+        ],
+    ),
+
     SymbolicLink: (
         name: "Symbolic Link",
         short_name: "SYLK",
@@ -6365,6 +6587,15 @@ formats! {
         media_type: "application/ttml+xml",
         extension: "ttml",
         kind: Subtitle,
+    ),
+
+    TomsLosslessAudioKompressor: (
+        name: "Tom's lossless Audio Kompressor",
+        short_name: "TAK",
+        media_type: "audio/x-tak",
+        extension: "tak",
+        kind: Audio,
+        signatures: [b"tBaK"],
     ),
 
     ToolCommandLanguageScript: (
@@ -6835,6 +7066,14 @@ formats! {
         signatures: [b"\x30\0\0\0LfLe"],
     ),
 
+    WindowsFont: (
+        name: "Windows Font",
+        short_name: "FON",
+        media_type: "font/x-fon",
+        extension: "fon",
+        kind: Font,
+    ),
+
     WindowsIcon: (
         name: "Windows Icon",
         short_name: "ICO",
@@ -6902,6 +7141,18 @@ formats! {
         ],
     ),
 
+    WindowsPrefetch: (
+        name: "Windows Prefetch",
+        short_name: "PF",
+        media_type: "application/x-windows-prefetch",
+        extension: "pf",
+        kind: Other,
+        signatures: [
+            b"MAM\x04",
+            { 1: b"\0\0\0SCCA" },
+        ],
+    ),
+
     WindowsRecordedTvShow: (
         name: "Windows Recorded TV Show",
         short_name: "WTV",
@@ -6918,6 +7169,15 @@ formats! {
         extension: "hiv",
         kind: Database,
         signatures: [{ 0: b"regf", 20: b"\x01\x00\x00\x00" }],
+    ),
+
+    WindowsResource: (
+        name: "Windows Resource",
+        short_name: "RES",
+        media_type: "application/x-windows-resource",
+        extension: "res",
+        kind: Other,
+        signatures: [b"\0\0\0\0\x20\0\0\0\xFF\xFF\0\0\xFF\xFF\0\0"],
     ),
 
     WindowsShortcut: (

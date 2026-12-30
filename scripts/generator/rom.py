@@ -90,6 +90,32 @@ def nintendo_entertainment_system() -> bytes:
     return header + program.ljust(0x3FFA, b"\0") + pack("<HHH", 0xC000, 0xC000, 0xC000)
 
 
+def super_nintendo(bank: int, mapping: int) -> bytes:
+    """Returns a cartridge with one bank, whose size in KB depends on its mapping."""
+    program = bytes.fromhex("a92a 8500 80fe")  # lda #42; sta 0; bra *
+    # Title, mapping, no other chip, size as a power of two, no memory, North America, licensee,
+    # version
+    header = b"FIXTURE".ljust(21) + bytes([mapping, 0, bank.bit_length() - 1, 0, 1, 0, 0])
+    # The console starts in the last 32 KB of the bank, which end with the vectors
+    data = zeros((bank - 32) * 1024) + program.ljust(0x7FC0, b"\0") + header
+    vectors = pack("<H", 0x8000) * 16
+    # The checksum counts itself and its complement, whose bytes always have the same sum
+    checksum = sum(data + vectors) + 2 * 0xFF & 0xFFFF
+    return data + pack("<HH", checksum ^ 0xFFFF, checksum) + vectors
+
+
+@fixture("rom/super_nintendo_entertainment_system_rom_1.sfc", opens=emulator("snes9x"))
+def super_nintendo_lorom() -> bytes:
+    """A cartridge of 32 KB, which is the size of the banks in the mapping named LoROM."""
+    return super_nintendo(32, 0x20)
+
+
+@fixture("rom/super_nintendo_entertainment_system_rom_2.sfc", opens=emulator("snes9x"))
+def super_nintendo_hirom() -> bytes:
+    """A cartridge of 64 KB, which is the size of the banks in the mapping named HiROM."""
+    return super_nintendo(64, 0x21)
+
+
 # mov r0, #0x2000000; mov r1, #42; strb r1, [r0]; b .
 ARM_PROGRAM = pack("<IIII", 0xE3A00402, 0xE3A0102A, 0xE5C01000, 0xEAFFFFFE)
 

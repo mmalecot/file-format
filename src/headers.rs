@@ -19,12 +19,16 @@ impl FileFormat {
             _ if is_printer_font_metrics(data) => Self::PrinterFontMetrics,
             _ if is_computer_graphics_metafile(start) => Self::ComputerGraphicsMetafile,
             _ if is_audio_codec4(data) => Self::AudioCodec4,
+            _ if is_advanced_video_coding(start) => Self::AdvancedVideoCoding,
+            _ if is_arc(data) => Self::Arc,
             _ if is_apache_orc(data) => Self::ApacheOrc,
             _ if is_python_pickle(data) => Self::PythonPickle,
             _ if is_python_bytecode(start) => Self::PythonBytecode,
             _ if is_moflex(start) => Self::Moflex,
             _ if is_bsb_nautical_chart(data) => Self::BsbNauticalChart,
             _ if is_soundtracker_module(data) => Self::UltimateSoundtrackerModule,
+            _ if is_super_nintendo_rom(data) => Self::SuperNintendoEntertainmentSystemRom,
+            _ if is_gimp_image_pipe(start) => Self::GimpImagePipe,
             _ if is_lzma(start) => Self::LempelZivMarkovChainAlgorithm,
             _ if is_unix_dump(start) => Self::UnixDump,
             _ if is_x_window_dump(start) => Self::XWindowDump,
@@ -95,11 +99,61 @@ fn from_skippable_frames(mut bytes: &[u8]) -> Option<FileFormat> {
         .filter(|fmt| matches!(fmt, FileFormat::Lz4 | FileFormat::Zstandard))
 }
 
+/// Checks the first units of an H.264 stream, up to the parameters of the sequence of images.
+fn is_advanced_video_coding(mut bytes: &[u8]) -> bool {
+    // Each unit follows a mark, which can start with one more null byte.
+    while let [0, 0, 0, 1, unit @ ..] | [0, 0, 1, unit @ ..] = bytes {
+        match unit {
+            // A delimiter and messages can precede the parameters.
+            [0x06 | 0x09, ..] => {
+                bytes = unit
+                    .find(b"\0\0\x01")
+                    .map_or(&[], |position| &unit[position..]);
+            }
+            // The parameters start with the profile, some constraints and the level.
+            [0x27 | 0x47 | 0x67, profile, constraints, level, ..] => {
+                let profiles = [44, 66, 77, 83, 86, 88, 100, 110, 118, 122, 244];
+                return profiles.contains(profile)
+                    && constraints & 0x03 == 0
+                    && (9..=62).contains(level);
+            }
+            _ => break,
+        }
+    }
+    false
+}
+
 /// Checks the marks that start and end an ORC file, before the size of its last part.
 fn is_apache_orc(data: &mut Data<'_>) -> bool {
     data.start().starts_with(b"ORC")
         && data.len() > 7
         && data.end(4).is_some_and(|end| end.starts_with(b"ORC"))
+}
+
+/// Checks the first header of an ARC archive, and the mark that starts the next one.
+fn is_arc(data: &mut Data<'_>) -> bool {
+    // Mark that starts a header.
+    const MARK: u8 = 0x1A;
+
+    // Size of the name, which ends with a null byte.
+    const NAME_SIZE: usize = 13;
+
+    // The first compression method has a shorter header, without the original size.
+    let start = data.start();
+    let header_size = match start {
+        [MARK, 1, ..] => 25,
+        [MARK, 2..=11, ..] => 29,
+        _ => return false,
+    };
+    let Some((name, fields)) = start[2..].split_at_checked(NAME_SIZE) else {
+        return false;
+    };
+    let name = name.split(|&byte| byte == 0).next().unwrap_or_default();
+    (1..NAME_SIZE).contains(&name.len())
+        && name.iter().all(|&byte| byte > b' ')
+        && fields
+            .u32_le_at(0)
+            .is_some_and(|size| data.chunk_at(header_size + u64::from(size)) == Some([MARK]))
 }
 
 /// Checks the first frames of an AC-4 stream, which start with the same word.
@@ -238,6 +292,18 @@ fn is_dbase(data: &mut Data<'_>) -> bool {
     })
 }
 
+/// Checks the lines of text that start an image pipe of GIMP, before its brushes.
+fn is_gimp_image_pipe(bytes: &[u8]) -> bool {
+    // The second line gives the number of brushes, then parameters that start with the same number.
+    let parameters = bytes.split(|&byte| byte == b'\n').nth(1);
+    let digits = parameters.map(<[u8]>::trim_ascii_start).unwrap_or_default();
+    let size = digits
+        .iter()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    size > 0 && digits[size..].starts_with(b" ncells:")
+}
+
 /// Checks the header of LZMA data, which gives the parameters of the compression.
 fn is_lzma(bytes: &[u8]) -> bool {
     let (Some([properties]), Some(dictionary_size), Some(size)) =
@@ -361,6 +427,33 @@ fn is_stereolithography(data: &mut Data<'_>) -> bool {
     data.start()
         .u32_le_at(80)
         .is_some_and(|count| count > 0 && data.len() == 84 + 50 * u64::from(count))
+}
+
+/// Checks the header of a Super Nintendo ROM, whose position depends on the layout of the memory.
+fn is_super_nintendo_rom(data: &mut Data<'_>) -> bool {
+    // Size of the banks of the memory.
+    const BANK_SIZE: u64 = 0x8000;
+
+    // Size of the header that the copiers of cartridges add.
+    const COPIER_HEADER_SIZE: u64 = 512;
+
+    let start = data.len() % BANK_SIZE;
+    if start != 0 && start != COPIER_HEADER_SIZE {
+        return false;
+    }
+    [0x7FC0, 0xFFC0, 0x40_FFC0].into_iter().any(|offset| {
+        // The title is followed by the layout of the memory, the kind of cartridge, the logarithms
+        // of the sizes of the ROM and of the RAM, and the country.
+        data.chunk_at::<32>(start + offset).is_some_and(|header| {
+            header[..21]
+                .iter()
+                .all(|byte| matches!(byte, b' '..=b'~' | 0xA1..=0xDF))
+                && matches!(header[21], 0x20..=0x3F)
+                && header[23] <= 13
+                && header[24] <= 8
+                && header[25] <= 20
+        })
+    })
 }
 
 /// Checks the first two records of a spreadsheet in Symbolic Link, since other texts can start with

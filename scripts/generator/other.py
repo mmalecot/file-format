@@ -5,12 +5,15 @@ import hashlib
 import hmac
 import json
 import shutil
+from collections import Counter
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
+from archive import WINDOWS_DATE
 from ciphers import aes_encrypt
-from containers import CREATOR, DATE, XML, der, pack, zeros
+from compressed import huffman_codes
+from containers import CREATOR, DATE, XML, align, der, pack, zeros, zlib_stream
 from readers import MissingProgram, bun, command, every, python, xmllint
 from registry import Reader, fixture
 
@@ -653,26 +656,232 @@ for name, (first, code) in SCRIPTS.items():
     )
 
 
-# Palettes and tablatures
+# Resources and variables of programs
 
 
-# Loads a palette in GIMP, whose profile holds nothing else but the interpreter of scripts
-PALETTE = """
-mkdir palettes plug-ins && cp "$0" palettes &&
+@fixture(
+    "other/windows_resource.res",
+    opens=every(
+        command("x86_64-w64-mingw32-windres", "-J", "res", "{}", output='0, "Hello"'),
+        shell(
+            "llvm-cvtres",
+            'llvm-cvtres /machine:x64 /out:copy.obj "$0" && llvm-readobj --coff-resources copy.obj',
+            output="Type: STRINGTABLE (ID 6)",
+        ),
+    ),
+)
+def windows_resource() -> bytes:
+    """A table of strings, whose first one is a word."""
+
+    def entry(kind: int, name: int, flags: int, language: int, data: bytes) -> bytes:
+        """Returns a resource, whose type and name are numbers."""
+        # Sizes of the data and of this header, type and name after the marks of numbers
+        header = pack("<IIHHHH", len(data), 32, 0xFFFF, kind, 0xFFFF, name)
+        # Version of the data, flags, language, version and characteristics of the resource
+        return header + pack("<IHHII", 0, flags, language, 0, 0) + align(data, 4)
+
+    # A table holds sixteen strings, each one after its length
+    strings = pack("<H", 5) + "Hello".encode("utf-16-le") + zeros(15 * 2)
+    # An empty entry tells the format from that of Windows 3. The table is movable, pure and
+    # discardable, and in American English.
+    return entry(0, 0, 0, 0, b"") + entry(6, 1, 0x1030, 0x409, strings)
+
+
+@fixture(
+    "other/idl_save.sav",
+    opens=python(
+        "from scipy.io import readsav; print(readsav(path))", "scipy", output="{'text': b'Hello'}"
+    ),
+)
+def idl_save() -> bytes:
+    """A variable with a text, in the layout of IDL 4, to which the next versions add records.
+
+    The format is private, and known from the specification of Craig Markwardt:
+    https://cow.physics.wisc.edu/~craigm/idl/savefmt/
+    """
+
+    def text(value: bytes = b"") -> bytes:
+        """Returns a text after its size."""
+        return pack(">I", len(value)) + align(value, 4)
+
+    # Unknown content, date, names of the user and of the computer
+    origin = zeros(1024) + text(b"Thu Jan  1 00:00:00 2026") + text() * 2
+    # Name, type (text) and flags, mark of the value, which repeats its size
+    variable = text(b"TEXT") + pack(">4I", 7, 0, 7, 5) + text(b"Hello")
+    data = b"SR\0\4"
+    for kind, content in (10, origin), (2, variable):
+        # Type of the record, position of the next one on 64 bits, the lowest ones first
+        data += pack(">4I", kind, len(data) + 16 + len(content), 0, 0) + content
+    # Mark of the end
+    return data + pack(">4I", 6, 0, 0, 0)
+
+
+# Traces of programs
+
+
+def prefetch(version: int) -> bytes:
+    """Returns the trace of a program that ran once, from the root of its volume.
+
+    Its format is private, and known from the documentation of libscca:
+    https://github.com/libyal/libscca/tree/main/documentation
+    """
+    new = version >= 30
+
+    def text(value: str) -> bytes:
+        """Returns a text followed by its end."""
+        return f"{value}\0".encode("utf-16-le")
+
+    program, device = "FIXTURE.EXE", "\\DEVICE\\HARDDISKVOLUME1"
+    # Windows 10 names a volume after its creation date and its serial number
+    volume = f"\\VOLUME{{{WINDOWS_DATE:016x}-{1:08x}}}" if new else device
+    path = f"{volume}\\{program}"
+    # Hash of the path from the device, which also ends the name of the file in Windows
+    hashed, number = text(f"{device}\\{program}"), 314159
+    for byte in hashed[:-2]:
+        number = (37 * number + byte) % 2**32
+
+    # Only file: first block and number of blocks, those to load before the next run, position and
+    # length of the name, flags (executable), reference in the file system (none)
+    files = pack("<6IQ", 0, 1, 1, 0, len(path), 0x200, 0)
+    # Only block: position, flags (executable), unknown field, last runs that used it and that
+    # loaded it before
+    blocks = pack("<I4B", 0, 2, 1, 1, 0)
+    if not new:
+        # Next block of the file (none)
+        blocks = pack("<i", -1) + blocks
+    names = text(path)
+    # Windows 10 also keeps the path that gives the hash, with two ends
+    origin = hashed + zeros(2) if new else b""
+    data = align(files + blocks + names + origin, 8)
+
+    # Sizes of what precedes these data and of the description of a volume
+    start, size = (296, 96) if new else (240, 104)
+    label = align(text(volume), 8)
+    place = size + len(label)
+    # Position and length of the name, creation date, serial number
+    volumes = pack("<IIQI", size, len(volume), WINDOWS_DATE, 1)
+    # Position and size of the references, position and number of the directories (none because the
+    # root does not count), number of files
+    volumes += pack("<5I", place, 24, place + 24, 0, 1)
+    # Kind and number of the references, unknown field, reference (none), padding
+    volumes = volumes.ljust(size, b"\0") + label + pack("<II24x", 3, 1)
+
+    # Positions of the files, of the blocks, of the names and of the volumes, with their numbers and
+    # their sizes
+    first = start + len(files + blocks)
+    fields = pack("<6I", start, 1, start + len(files), 1, first, len(names))
+    fields += pack("<3I", start + len(data), 1, len(volumes))
+    # Number of directories, unknown field, date of the last run, those of the previous ones (none)
+    fields += pack("<IIQ", 0, 1, WINDOWS_DATE) + zeros(64 if new else 16)
+    # Number of runs, unknown fields, position and size of the path that gives the hash
+    fields += pack("<5I", 1, 1, 0, first + len(names) if new else 0, len(origin))
+    # Version, signature, unknown field, size, name of the program, hash, no flag
+    header = pack("<I4sII", version, b"SCCA", 0x11, start + len(data + volumes))
+    header += text(program).ljust(60, b"\0") + pack("<II", number, 0)
+    return (header + fields).ljust(start, b"\0") + data + volumes
+
+
+def lzxpress_huffman(data: bytes) -> bytes:
+    """Returns data compressed with LZXPRESS and Huffman codes, from the document MS-XCA.
+
+    A repetition has at most 17 bytes, because longer ones need bytes in the middle of the codes.
+    """
+    symbols, at = [], 0
+    while at < len(data):
+        symbol, rest, size = data[at], "", 1
+        for length in range(3, min(17, len(data) - at) + 1):
+            start = data.rfind(data[at : at + length], 0, at + length - 1)
+            if start < 0:
+                break
+            # The symbol of a repetition holds its length and the size of its distance, whose bits
+            # follow it without the first one
+            distance = f"{at - start:b}"
+            symbol, rest = 256 | len(distance) - 1 << 4 | length - 3, distance[1:]
+            size = length
+        symbols.append((symbol, rest))
+        at += size
+    # End of the data
+    symbols.append((256, ""))
+
+    # Sizes in bits of the codes, which grow each time that the two rarest groups of symbols merge
+    sizes = [0] * 512
+    counts = Counter(symbol for symbol, _ in symbols)
+    groups = [(count, [symbol]) for symbol, count in counts.items()]
+    while len(groups) > 1:
+        (first, left), (second, right), *groups = sorted(groups)
+        for symbol in left + right:
+            sizes[symbol] += 1
+        groups.append((first + second, left + right))
+    table = bytes(low | high << 4 for low, high in zip(sizes[::2], sizes[1::2], strict=True))
+
+    codes, stream = huffman_codes(sizes), ""
+    for symbol, rest in symbols:
+        # Here a code starts from its most significant bit
+        code, size = codes[symbol]
+        stream += f"{code:0{size}b}"[::-1] + rest
+    # Words of 16 bits, then an empty one because a decoder reads the next word in advance
+    words = [int(stream[at : at + 16].ljust(16, "0"), 2) for at in range(0, len(stream), 16)]
+    return table + pack(f"<{len(words)}H2x", *words)
+
+
+def prefetched(version: int, volume: str) -> Reader:
+    """Returns a reader that looks for the runs of the program, for its files and its volumes."""
+    code = (
+        "import pyscca; file = pyscca.open(path); print(file.format_version,"
+        " file.executable_filename, file.run_count, file.get_last_run_time(0), *file.filenames,"
+        " *(volume.device_path for volume in file.volumes))"
+    )
+    runs = "FIXTURE.EXE 1 2026-01-01 00:00:00"
+    output = f"{version} {runs} {volume}\\FIXTURE.EXE {volume}\n"
+    return python(code, "libscca-python", output=output)
+
+
+@fixture("other/windows_prefetch_1.pf", opens=prefetched(23, r"\DEVICE\HARDDISKVOLUME1"))
+def windows_prefetch() -> bytes:
+    """The trace that Windows 7 keeps of a program."""
+    return prefetch(23)
+
+
+@fixture(
+    "other/windows_prefetch_2.pf",
+    opens=prefetched(30, r"\VOLUME{01dc7ab192810000-00000001}"),
+)
+def windows_prefetch_compressed() -> bytes:
+    """The trace that Windows 10 keeps of a program, which it compresses."""
+    data = prefetch(30)
+    # Method (LZXPRESS with Huffman codes), size
+    return b"MAM\4" + pack("<I", len(data)) + lzxpress_huffman(data)
+
+
+# Palettes, gradients and scores
+
+
+def gimp(kind: str, queries: str, output: str) -> Reader:
+    """Returns a reader that loads a resource in GIMP, which the queries call `item`.
+
+    The profile of the program holds nothing else but the interpreter of scripts.
+    """
+    code = f"""
+mkdir {kind}s plug-ins && cp "$0" {kind}s &&
     ln -s /usr/lib/gimp/3.0/plug-ins/script-fu plug-ins || exit
-printf '(%s-path "%s")' palette "$PWD/palettes" plug-in "$PWD/plug-ins" > gimprc
+printf '(%s-path "%s")' {kind} "$PWD/{kind}s" plug-in "$PWD/plug-ins" > gimprc
 export HOME="$PWD" GIMP3_DIRECTORY="$PWD"
 gimp-console -i -f --quit --batch-interpreter plug-in-script-fu-eval -b '
-(let* ((palette (car (gimp-palette-get-by-name "Fixture"))) (port (open-output-string)))
-  (write (list (gimp-palette-get-columns palette) (gimp-palette-get-entry-name palette 0)
-               (gimp-palette-get-entry-color palette 0)) port)
+(let* ((item (car (gimp-{kind}-get-by-name "Fixture"))) (port (open-output-string)))
+  (write (list {queries}) port)
   (gimp-message (get-output-string port)))'
 """
+    return shell("gimp-console", code, output)
 
 
 @fixture(
     "other/gimp_palette.gpl",
-    opens=shell("gimp-console", PALETTE, '((1) ("Red") ((255 0 0)))'),
+    opens=gimp(
+        "palette",
+        "(gimp-palette-get-columns item) (gimp-palette-get-entry-name item 0)"
+        " (gimp-palette-get-entry-color item 0)",
+        '((1) ("Red") ((255 0 0)))',
+    ),
 )
 def gimp_palette() -> bytes:
     """A palette of one color, on one column."""
@@ -682,6 +891,29 @@ Name: Fixture
 Columns: 1
 #
 255   0   0\tRed
+"""
+
+
+@fixture(
+    "other/gimp_gradient.ggr",
+    opens=gimp(
+        "gradient",
+        "(gimp-gradient-get-number-of-segments item)"
+        " (gimp-gradient-segment-get-left-color item 0)"
+        " (gimp-gradient-segment-get-right-color item 0)",
+        "((1) ((255 0 0 255)) ((0 0 255 255)))",
+    ),
+)
+def gimp_gradient() -> bytes:
+    """A gradient of one segment, from red to blue."""
+    # Start, middle and end of the segment, both colors with their opacity, then the blending
+    # (linear), the model of the colors (RGB) and the kinds of both colors (fixed)
+    return b"""\
+GIMP Gradient
+Name: Fixture
+1
+0.000000 0.500000 1.000000 1.000000 0.000000 0.000000 1.000000 0.000000 0.000000 1.000000 1.000000\
+ 0 0 0 0
 """
 
 
@@ -774,6 +1006,177 @@ for index, version in enumerate(("3.00", "4.06", "5.10"), 1):
     fixture(path, opens=every(reader, bun(TABLATURE, "Fixture 120 Guitar 1 60")))(
         partial(guitar_pro, version)
     )
+
+
+def converted(code: str, output: str) -> Reader:
+    """Returns a reader that runs JavaScript, which converts a score to MusicXML as `score`.
+
+    It prints its title, its instruments, then the pitches and the durations of its notes.
+    """
+    fields = "work-title|credit-words|part-name|step|octave|type"
+    code += f"""
+const fields = score.matchAll(/<(?:{fields})(?: [^>]*)?>([^<]*)/g);
+console.log(...Array.from(fields, ([, value]) => value));
+"""
+    return bun(code, output)
+
+
+# Opens a score with MuseScore, whose package mistakes its own files for URLs when it can fetch
+MUSESCORE = """
+globalThis.fetch = undefined;
+const { default: MuseScore } = await import("webmscore@1.2.1");
+await MuseScore.ready;
+const file = await MuseScore.load("ptb", await Bun.file(path).bytes());
+const score = await file.saveXml();
+"""
+
+# Prints the title of a score, then the string and the fret of its only note, with ptabtools
+PTABTOOLS = """
+commit=8c8b63ab1b50701ac799a442c0ea365c57e61f3d
+curl -fsSO "https://raw.githubusercontent.com/jelmer/ptabtools/$commit/{ptb.c,ptb.h,dlinklist.h}"
+cat > main.c <<END
+#include <stdint.h>
+#include <stdio.h>
+#include "ptb.h"
+int main(int count, char **names) {
+    ptb_set_asserts_fatal(1);
+    struct ptbf *file = ptb_read_file(names[1]);
+    struct ptb_linedata *note = file->instrument->sections->staffs->positions[0]->linedatas;
+    printf("%s %d ", file->hdr.class_info.song.title, note->detailed.string);
+    printf("%d", note->detailed.fret);
+}
+END
+cc -w -D HAVE_STDINT_H -D HAVE_UNISTD_H main.c ptb.c && ./a.out "$0"
+"""
+
+
+@fixture(
+    "other/power_tab.ptb",
+    opens=every(
+        converted(MUSESCORE, "Fixture Guitar Bass C 4 whole"),
+        shell("cc", PTABTOOLS, "Fixture 1 1"),
+    ),
+)
+def power_tab() -> bytes:
+    """A tablature of a note of four beats, for Power Tab Editor 1.7.
+
+    Its format is private, and known from Power Tab Editor 2 and from ptabtools. It has a score for
+    the guitars and another for the basses, each one with at least an instrument.
+    """
+    # Classes of the objects, in the order in which they appear
+    classes = ["CGuitar", "CGuitarIn", "CSection", "CStaff", "CPosition", "CLineData"]
+    empty = zeros(2)
+
+    def string(value: str = "") -> bytes:
+        """Returns a text after its size."""
+        return bytes([len(value)]) + value.encode()
+
+    def item(kind: str, content: bytes, known: bool = False) -> bytes:
+        """Returns a list of one object, after its class: a name at first, then a number."""
+        # Classes and objects share their numbers, and here an object follows each new class
+        number = pack("<H", 0x8001 + 2 * classes.index(kind))
+        name = pack("<HHH", 0xFFFF, 1, len(kind)) + kind.encode()
+        return pack("<H", 1) + (number if known else name) + content
+
+    def score(name: str, instrument: int, strings: bytes, notes: bytes = b"") -> bytes:
+        """Returns the score of the guitar, or that of the bass, which has no note."""
+        bass, count = not notes, len(strings)
+        one = partial(item, known=bass)
+        # Number, name, instrument, volume, balance (center), effects (none), capo
+        player = b"\0" + string(name) + bytes([instrument, 104, 64, 0, 0, 0, 0, 0])
+        # Tuning: name, notation (with sharps), number of strings, their notes from the highest one
+        player += string("Standard") + bytes([1, count]) + strings
+        # Section, staff and position from which it plays, not for the rhythms but for the notes
+        start = pack("<H4B", 0, 0, 0, 0, 1)
+        # Place in the page, type of the last bar, spaces between the notes and around the staff
+        section = pack("<4I5B", 50, 20, 800, 89 + 9 * count, 0, 20, 0, 0, 0)
+        # First bar: position, type, key (C), signature (4/4), pulses, no rehearsal sign
+        section += pack("<3BI3B", 0, 0, 0x10, 0x1A118000, 4, 0x7F, 0)
+        # Clef and number of strings, spaces, notes of both voices
+        staff = bytes([bass << 4 | count, 9, 9, 17, 0]) + (notes or empty) + empty
+        # Directions, chords, rhythms, staves, other bars
+        section += empty * 3 + one("CStaff", staff) + empty
+        # Instruments, diagrams, texts, starts, tempos, dynamics, endings, sections
+        parts = one("CGuitar", player), empty * 2, one("CGuitarIn", start), empty * 3
+        return b"".join(parts) + one("CSection", section)
+
+    # String (second one) and fret, no effect
+    note = item("CLineData", bytes([1 << 5 | 1]) + zeros(3))
+    # Position, no beam, no effect, duration (whole note)
+    notes = item("CPosition", pack("<BHIB", 0, 0, 1 << 24, 0) + note)
+    # Signature, version (1.7), kind (song), content (guitar)
+    data = b"ptab" + pack("<HBB", 4, 0, 1)
+    # Title, artist, release (none), author (known)
+    data += string("Fixture") + string() + b"\3\0"
+    # Composer, lyricist, arranger, transcribers and copyright, lyrics, remarks on both scores
+    data += string() * 9
+    data += score("Guitar", 25, bytes([64, 59, 55, 50, 45, 40]), notes)
+    data += score("Bass", 33, bytes([43, 38, 33, 28]))
+    # Fonts of the chords, of the notes and of the lyrics: name, size, weight, effects, color
+    data += (string("Arial") + pack("<II3BI", 8, 400, 0, 0, 0, 0)) * 3
+    # Space between the strings, duration of the fades at the start and at the end
+    return data + pack("<III", 9, 0, 0)
+
+
+# Reads a score with the converter of Notably, https://github.com/zz85/nwc-viewer
+NOTABLY = """
+const commit = "fa7d8f9c9cc1363dc30b188092d5643836cc6d0f";
+const site = `https://raw.githubusercontent.com/zz85/nwc-viewer/${commit}/lib/nwc2xml`;
+const names = ["constants", "index", "nwctxt-parser", "objects", "parser", "reader", "writer"];
+for (const name of names) await Bun.write(`${name}.js`, await fetch(`${site}/${name}.js`));
+const { convertNWCToMusicXML } = await import(`${process.cwd()}/index.js`);
+const score = convertNWCToMusicXML(await Bun.file(path).bytes());
+"""
+
+noteworthy = every(
+    python(
+        "from music21 import converter; score = converter.parse(path); [note] = score['Note'];"
+        "print(score.metadata.title, note.nameWithOctave, note.quarterLength)",
+        "music21",
+        output="Fixture C4 4.0",
+    ),
+    converted(NOTABLY, "Fixture Piano C 4 whole"),
+)
+
+
+@fixture("other/noteworthy_composer_1.nwc", opens=noteworthy)
+def noteworthy_composer() -> bytes:
+    """A score of a note of four beats, for NoteWorthy Composer 1.75.
+
+    Its format is private, and known from nwc2xml, https://github.com/mzealey/nwc2xml
+    """
+    # Signatures, version, unknown field
+    data = b"[NoteWorthy ArtWare]\0\0\0[NoteWorthy Composer]\0" + pack("<HI", 0x14B, 2)
+    # Name of the user, mark of the license, unknown fields
+    data += b"N/A\0A\0" + zeros(8) + pack("<H", 16)
+    # Title, author, two copyrights, comment
+    data += b"Fixture\0" + zeros(4)
+    # Last system (not extended), notes (not spaced), unknown field, bars (without number, from 1)
+    data += b"NN_\0F2\0" + pack("<BBH", 0, 0, 1)
+    # Margins, which are the same on all pages, unknown field
+    data += b" ".join([b"1.00000000"] * 4) + b"\0" + pack("<BH", 0, 8)
+    # Staves that are shown, without layers, height of a staff
+    data += pack("<I28xBH", 1, 0, 16)
+    # Fonts: name, style, size, unknown field, character set
+    data += (b"Arial\0" + pack("<BBBB", 0, 8, 0, 0)) * 12
+    # Title page, labels of the staves (none), number of the first page, number of staves
+    data += pack("<BBHH", 255, 0, 1, 1)
+    # Name and group of the staff; last bar, channel and instrument, which are the first ones
+    data += b"Piano\0Standard\0" + zeros(13)
+    # Kind (standard), limits and lines, no layer, transposition, volume, balance (center), color
+    data += pack("<HhhBHHHHB", 0, -12, 12, 5, 0, 0, 127, 64, 0)
+    # Place and number of the lyrics, unknown field, number of objects, which counts two more
+    data += pack("<4H", 0, 0, 0, 2 + 2)
+    # Clef: type, visibility, key (G), octave
+    data += pack("<HBHH", 0, 0, 0, 0)
+    # Note: type, visibility, duration (whole), no effect, lines below the middle one, no accidental
+    return data + pack("<HBB5xbB", 8, 0, 0, 6, 5)
+
+
+@fixture("other/noteworthy_composer_2.nwc", opens=noteworthy)
+def noteworthy_composer_compressed() -> bytes:
+    """The same score, compressed."""
+    return b"[NWZ]\0" + zlib_stream(noteworthy_composer())
 
 
 # Keys and signatures of Ed25519, from RFC 8032

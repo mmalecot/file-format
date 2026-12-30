@@ -395,6 +395,7 @@ impl FileFormat {
                 }
             }
             Some([b'L', b'E' | b'X', ..]) => Self::LinearExecutable,
+            Some([b'N', b'E', ..]) if holds_only_fonts(data, offset) => Self::WindowsFont,
             Some([b'N', b'E', ..]) => Self::NewExecutable,
             // A text can start with the two letters of the signature.
             _ => return None,
@@ -1185,6 +1186,19 @@ impl FileFormat {
             _ => return None,
         })
     }
+}
+
+/// Checks if a New Executable has no code, and if its resources start with a directory of fonts.
+#[cfg(feature = "reader-exe")]
+fn holds_only_fonts(data: &mut Data<'_>, offset: u64) -> bool {
+    // Type of the directory of fonts, among the resources.
+    const FONT_DIRECTORY: u16 = 0x8007;
+
+    // The position of the resources is relative to the header, and an alignment precedes them.
+    let mut field = |offset: u64| data.chunk_at(offset).map(u16::from_le_bytes);
+    field(offset + 0x1C) == Some(0)
+        && field(offset + 0x24)
+            .is_some_and(|table| field(offset + u64::from(table) + 2) == Some(FONT_DIRECTORY))
 }
 
 /// Reads a GUID as the number that its text form spells, without the hyphens.

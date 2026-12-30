@@ -51,6 +51,15 @@ const JSON_MEMBERS: [&str; 33] = [
     "type",
 ];
 
+/// Records of the Protein Data Bank that can precede the atoms.
+const PROTEIN_DATA_BANK_RECORDS: [&str; 47] = [
+    "AUTHOR", "CAVEAT", "CISPEP", "COMPND", "CRYST1", "DBREF", "DBREF1", "DBREF2", "EXPDTA",
+    "FORMUL", "HEADER", "HELIX", "HET", "HETNAM", "HETSYN", "HYDBND", "JRNL", "KEYWDS", "LINK",
+    "MDLTYP", "MODEL", "MODRES", "MTRIX1", "MTRIX2", "MTRIX3", "NUMMDL", "OBSLTE", "ORIGX1",
+    "ORIGX2", "ORIGX3", "REMARK", "REVDAT", "SCALE1", "SCALE2", "SCALE3", "SEQADV", "SEQRES",
+    "SHEET", "SITE", "SLTBRG", "SOURCE", "SPLIT", "SPRSDE", "SSBOND", "TITLE", "TURN", "USER",
+];
+
 /// Size from which random data always have a control character.
 const RANDOM_LIMIT: usize = 64;
 
@@ -362,6 +371,8 @@ impl FileFormat {
                 Some(Self::XBitmap)
             } else if check(is_wavefront_object(text))? {
                 Some(Self::WavefrontObject)
+            } else if check(is_protein_data_bank(text))? {
+                Some(Self::ProteinDataBank)
             } else if check(is_internet_message(text))? {
                 Some(Self::InternetMessageFormat)
             } else {
@@ -886,6 +897,26 @@ fn is_internet_message(text: &str) -> Option<bool> {
     } else {
         Some(false)
     }
+}
+
+/// Checks if the lines of a text are records of the Protein Data Bank, up to an atom.
+///
+/// Returns `None` if there are only other records.
+fn is_protein_data_bank(text: &str) -> Option<bool> {
+    for line in text.lines() {
+        let record = line.get(..6).unwrap_or(line).trim_end();
+        if matches!(record, "ATOM" | "HETATM") {
+            // Checks the coordinates, whose columns have a fixed size.
+            return Some([30..38, 38..46, 46..54].into_iter().all(|columns| {
+                line.get(columns)
+                    .is_some_and(|value| value.trim().parse::<f64>().is_ok())
+            }));
+        }
+        if !PROTEIN_DATA_BANK_RECORDS.contains(&record) {
+            return Some(false);
+        }
+    }
+    None
 }
 
 /// Checks if a line gives the beginning and the end of a subtitle, as in SubRip Text.

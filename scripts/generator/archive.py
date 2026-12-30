@@ -59,6 +59,23 @@ def among(files: Callable[[bytes], dict[str, bytes]], reader: Reader) -> Reader:
     return read
 
 
+def debian(code: str, *packages: str, output: str) -> Reader:
+    """Returns a reader that runs Python code next to programs that Debian compiles.
+
+    `packages` are the paths of their packages in its archive, up to the version.
+    """
+    fetch = f"""
+import os, subprocess
+from pathlib import Path
+from urllib.request import urlretrieve
+site = "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main"
+for package in {packages}:
+    urlretrieve(f"{{site}}/{{package}}_amd64.deb", "package.deb")
+    subprocess.run(["dpkg-deb", "--extract", "package.deb", "."], check=True)
+"""
+    return python(fetch + code, output=output)
+
+
 @fixture(
     "archive/ace.ace",
     opens=python(
@@ -95,6 +112,26 @@ def alz() -> bytes:
     # Method (stored), check, sizes
     entry += pack("<BxIBB", 0, CRC32, SIZE, SIZE) + NAME
     return b"ALZ\1" + pack("<I", 10) + entry + TEXT + b"CLZ\1" + zeros(8) + b"CLZ\2"
+
+
+@fixture(
+    "archive/arc.arc",
+    # The program of the authors of the format, which refuses long paths
+    opens=debian(
+        """
+Path("copy.arc").symlink_to(path)
+subprocess.run(["usr/bin/arc", "p", "copy.arc"], check=True)
+""",
+        "a/arc/arc_5.21q-16",
+        output="Hello",
+    ),
+)
+def arc() -> bytes:
+    """A stored file."""
+    # Mark, method (stored), name, size once compressed, date, time, check, size
+    header = pack("<BB13sIHHHI", 0x1A, 2, NAME, SIZE, DOS_DATE >> 16, 0, crc16(TEXT), SIZE)
+    # An entry without a method ends the archive
+    return header + TEXT + b"\x1a\0"
 
 
 @fixture("archive/archived_by_robert_jung.arj", opens=seven_zip("hello.txt"))
@@ -685,22 +722,17 @@ def unix_dump(order: str) -> bytes:
     return dump
 
 
-# Restores a dump with the program of Linux, as Debian compiles it, and checks its sums
-restored = python(
+# Restores a dump with the program of Linux and checks its sums
+restored = debian(
     """
-import os, subprocess
-from pathlib import Path
-from urllib.request import urlretrieve
-site = "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main"
-for package in "d/dump/dump_0.4b56-1", "libs/libselinux/libselinux1_3.8.1-1":
-    urlretrieve(f"{site}/{package}_amd64.deb", "package.deb")
-    subprocess.run(["dpkg-deb", "--extract", "package.deb", "."], check=True)
 environment = os.environ | {"LD_LIBRARY_PATH": os.path.abspath("usr/lib/x86_64-linux-gnu")}
 command = ["usr/sbin/restore", "-x", "-a", "-o", "-f", path]
 process = subprocess.run(command, env=environment, capture_output=True, text=True, check=True)
 assert "Checksum error" not in process.stderr
 print(Path("hello.txt").read_text())
 """,
+    "d/dump/dump_0.4b56-1",
+    "libs/libselinux/libselinux1_3.8.1-1",
     output="Hello",
 )
 

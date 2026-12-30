@@ -285,6 +285,98 @@ def visualization_toolkit() -> bytes:
     return f"{header}POINTS 3 float\n{points}POLYGONS 1 4\n3 0 1 2\n".encode()
 
 
+def cloud(encoding: str) -> bytes:
+    """Returns the header of a cloud of one point, in version 0.7 of the format."""
+    # Fields of a point with their sizes in bytes, their types and their numbers of values, sizes of
+    # the cloud, position and rotation of the sensor, number of points
+    return f"""\
+VERSION 0.7
+FIELDS x y z
+SIZE 4 4 4
+TYPE F F F
+COUNT 1 1 1
+WIDTH 1
+HEIGHT 1
+VIEWPOINT 0 0 0 1 0 0 0
+POINTS 1
+DATA {encoding}
+""".encode()
+
+
+PCD = python(
+    "from pypcd4 import PointCloud; cloud = PointCloud.from_path(path);"
+    " print(cloud.metadata.version, cloud.fields, cloud.numpy().tolist())",
+    "pypcd4",
+    output="0.7 ('x', 'y', 'z') [[1.0, 2.0, 3.0]]",
+)
+
+
+@fixture("model/point_cloud_data_1.pcd", opens=PCD)
+def point_cloud_data_ascii() -> bytes:
+    """A point, after the comment that the Point Cloud Library writes."""
+    return b"# .PCD v0.7 - Point Cloud Data file format\n" + cloud("ascii") + b"1 2 3\n"
+
+
+@fixture("model/point_cloud_data_2.pcd", opens=PCD)
+def point_cloud_data_binary() -> bytes:
+    """The same point, without this comment, which PDAL does not write."""
+    return cloud("binary") + pack("<3f", 1, 2, 3)
+
+
+# Atoms of glycine, without its hydrogens as usual, and their coordinates in angstroms
+GLYCINE = {
+    "N": (-0.527, 1.372, 0.0),
+    "CA": (0.0, 0.0, 0.0),
+    "C": (1.53, 0.0, 0.0),
+    "O": (2.117, 1.104, 0.0),
+    "OXT": (2.117, -1.104, 0.0),
+}
+
+
+def glycine(information: dict[str, str]) -> Reader:
+    """Returns a reader that looks for the information of a header, then for these atoms."""
+    code = (
+        "import gemmi; file = gemmi.read_pdb(path); (residue,) = file[0][0];"
+        " print(dict(file.info), residue.name, {atom.name: (*atom.pos,) for atom in residue})"
+    )
+    return python(code, "gemmi", output=f"{information} GLY {GLYCINE}")
+
+
+def protein_data_bank(*header: str) -> bytes:
+    """Returns the atoms of glycine after a possible header, in lines of 80 characters."""
+    lines = [*header]
+    for number, (name, (x, y, z)) in enumerate(GLYCINE.items(), 1):
+        # Number, name, residue, chain, number of the residue, coordinates
+        line = f"ATOM  {number:5}  {name:3} GLY A   1    {x:8.3f}{y:8.3f}{z:8.3f}"
+        # Occupancy, temperature factor, element
+        lines.append(f"{line}{1:6.2f}{0:6.2f}{name[0]:>12}")
+    # End of the chain, with the number that follows and its last residue
+    lines += [f"TER   {len(GLYCINE) + 1:5}      GLY A   1", "END"]
+    return "".join(f"{line:80}\n" for line in lines).encode()
+
+
+@fixture(
+    "model/protein_data_bank_1.pdb",
+    opens=glycine(
+        {
+            "_entry.id": "1ABC",
+            "_pdbx_database_status.recvd_initial_deposition_date": "2026-01-01",
+            "_struct_keywords.pdbx_keywords": "PEPTIDE",
+        }
+    ),
+)
+def protein_data_bank_with_header() -> bytes:
+    """Glycine, after the first line of an entry of the bank."""
+    # Classification, date, identifier, which the bank has not assigned
+    return protein_data_bank(f"HEADER    {'PEPTIDE':40}01-JAN-26   1ABC")
+
+
+@fixture("model/protein_data_bank_2.pdb", opens=glycine({}))
+def protein_data_bank_without_header() -> bytes:
+    """Glycine alone, as many programs export a molecule."""
+    return protein_data_bank()
+
+
 @fixture(
     "model/chemical_markup_language.cml",
     opens=python(

@@ -1,0 +1,8 @@
+HEADER    PEPTIDE                                 01-JAN-26   1ABC              
+ATOM      1  N   GLY A   1      -0.527   1.372   0.000  1.00  0.00           N  
+ATOM      2  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C  
+ATOM      3  C   GLY A   1       1.530   0.000   0.000  1.00  0.00           C  
+ATOM      4  O   GLY A   1       2.117   1.104   0.000  1.00  0.00           O  
+ATOM      5  OXT GLY A   1       2.117  -1.104   0.000  1.00  0.00           O  
+TER       6      GLY A   1                                                      
+END                                                                             

@@ -5,6 +5,7 @@ import struct
 from itertools import accumulate
 
 from containers import DATE, align, pack, zeros
+from executable import with_stub
 from readers import command, every, python
 from registry import Reader, fixture
 
@@ -294,6 +295,52 @@ versionMinor = 0;
 """
 
 
+@fixture(
+    "font/spline_font_database.sfd",
+    opens=python(
+        "from sfdLib.parser import SFDParser; from ufoLib2 import Font; font = Font();"
+        "SFDParser(path, font).parse(); print(font.info.familyName, font['A'].getBounds(font))",
+        *("sfdlib", "ufolib2"),
+        output="Fixture BoundingBox(xMin=0.0, yMin=0.0, xMax=500.0, yMax=500.0)",
+    ),
+)
+def spline_font_database() -> bytes:
+    """A triangle for the letter A."""
+    return b"""\
+SplineFontDB: 3.2
+FontName: Fixture
+FullName: Fixture
+FamilyName: Fixture
+Weight: Regular
+Version: 1.0
+ItalicAngle: 0
+UnderlinePosition: 0
+UnderlineWidth: 0
+Ascent: 800
+Descent: 200
+LayerCount: 2
+Layer: 0 0 "Back" 1
+Layer: 1 0 "Fore" 0
+Encoding: ISO8859-1
+BeginChars: 256 1
+
+StartChar: A
+Encoding: 65 65 0
+Width: 500
+LayerCount: 2
+Fore
+SplineSet
+0 0 m 1
+ 250 500 l 1
+ 500 0 l 1
+ 0 0 l 1
+EndSplineSet
+EndChar
+EndChars
+EndSplineFont
+"""
+
+
 def bmfont(package: str) -> Reader:
     """Returns a reader that parses a bitmap font with a package of npm."""
     return command(
@@ -553,6 +600,53 @@ def portable_compiled_format() -> bytes:
         directory += pack("<I", kind) + order + pack("<II", len(data), position)
         body += data
     return b"\1fcp" + pack("<I", len(tables)) + directory + body
+
+
+@fixture("font/windows_font.fon", opens=dotted)
+def windows_font() -> bytes:
+    """A pixel for the letter A, in a library for Windows 3 that has no code."""
+    name = b"Fixture\0"
+    # Version, size, copyright, type (bitmap), point size, resolutions, ascent, leadings
+    font = pack("<HI60s7H", 0x200, 128 + len(name), b"Fixture", 0, 1, 72, 72, 1, 0, 0)
+    # Italic, underlined, struck out, weight, character set, width, height, family (constant
+    # width), average and largest widths
+    font += pack("<3BHBHHBHH", 0, 0, 0, 400, 0, 1, 1, 48, 1, 1)
+    # First, last, default and breaking characters, bytes of a row, no device, position of the name
+    font += pack("<4BHII", 65, 65, 0, 0, 2, 0, 128)
+    # Directory: number of fonts, number of the only one, start of its header, no device, name
+    directory = align(pack("<HH", 1, 1) + font + zeros(4 + 1) + name, 16)
+    # No address, position of the rows, reserved field, then the widths and the positions of the
+    # letter and of the blank character that ends any font, and their only row
+    font += pack("<IIx4H", 0, 126, 1, 126, 1, 127) + b"\x80\0" + name
+    # FreeType always reads the 148 bytes of the header of the version 3
+    font = align(font.ljust(148, b"\0"), 16)
+
+    module, key = b"\7FIXTURE" + zeros(3), b"\7FONTDIR\0"
+    # Aspect ratio in percent, resolutions, then what the user sees
+    text = b"FONTRES 100,72,72 : Fixture"
+    description = bytes([len(text)]) + text + zeros(3)
+    # Tables that follow the header: resources, name of the library, entries (none), description
+    names = 64 + 2 + 2 * 20 + 2 + len(key)
+    entries = names + len(module)
+    end = len(with_stub(b"")) + entries + 2
+    # Signature, linker, entries and their size, checksum, flags (library for the interface), no
+    # data, heap, stack or start
+    header = b"NE\6\1" + pack("<HHIH14x", entries, 2, 0, 0x8300)
+    # No segment, no module, size of the description
+    header += pack("<HHH", 0, 0, len(description))
+    # Offsets of the tables, no movable entry, sectors of 16 bytes
+    header += pack("<HHHHHIHHH", 64, 64, names, entries, entries, end, 0, 4, 0)
+    # System (Windows) and its version
+    header += b"\2\0" + zeros(6) + pack("<H", 0x300)
+    # Sectors, then each type of resource and its only one: sector, size, flags, position of its
+    # name in this table or its number
+    table, start = pack("<H", 4), end + len(description) + 15 >> 4
+    for kind, data, flags, identifier in (7, directory, 0x50, 44), (8, font, 0x1030, 0x8001):
+        size = len(data) // 16
+        table += pack("<HHI4HI", 0x8000 | kind, 1, 0, start, size, flags, identifier, 0)
+        start += size
+    tables = table + zeros(2) + key + module + zeros(2) + description
+    return align(with_stub(header + tables), 16) + directory + font
 
 
 @fixture(

@@ -37,6 +37,7 @@ from containers import (
 )
 from document import pdf
 from office import open_office, star_drawing, star_office
+from other import shell
 from readers import (
     MissingProgram,
     Refused,
@@ -860,6 +861,17 @@ def gimp_brush() -> bytes:
     return header + name + b"\x80"
 
 
+# GIMP shows the opposite of the opacity of a brush
+@fixture("image/gimp_image_pipe.gih", opens=gimp("(127)"))
+def gimp_image_pipe() -> bytes:
+    """Two brushes of one gray pixel, which take turns."""
+    # Number and size of the cells, space between the prints, then the only dimension of the pipe:
+    # number of brushes, choice of the next one
+    options = "ncells:2 cellwidth:1 cellheight:1 step:10 dim:1 cols:1 rows:1 placement:constant"
+    options += " rank0:2 sel0:incremental"
+    return f"Fixture\n2 {options}\n".encode() + gimp_brush() * 2
+
+
 @fixture("image/gimp_pattern.pat", opens=gimp("(128)"))
 def gimp_pattern() -> bytes:
     """One gray pixel."""
@@ -925,6 +937,57 @@ def windows_animated_cursor() -> bytes:
     return riff(b"ACON", header, frames)
 
 
+# Builds deark, which extracts the icon of an array before it converts it
+deark = python(
+    """
+import os, subprocess, tarfile
+from urllib.request import urlopen
+from PIL import Image
+site = "https://github.com/jsummers/deark/archive/refs/tags"
+with urlopen(f"{site}/v1.7.3.tar.gz") as source:
+    tarfile.open(fileobj=source, mode="r|gz").extractall(filter="data")
+build = ["make", "-j4", "-C", "deark-1.7.3", "CFLAGS=-std=c99 -w"]
+subprocess.run(build, check=True, capture_output=True)
+icon = "output.000.os2.ico"
+subprocess.run(["deark-1.7.3/deark", path], check=True)
+if os.path.exists(icon):
+    subprocess.run(["deark-1.7.3/deark", icon], check=True)
+print(Image.open("output.000.png").convert("RGBA").getpixel((0, 0)))
+""",
+    "pillow",
+    output="(128, 128, 128, 255)\n",
+)
+
+
+def os2_icon(array: bytes) -> bytes:
+    """Returns an icon of one gray pixel for OS/2, after the header of an array if it is in one."""
+
+    def header(offset: int, height: int, depth: int) -> bytes:
+        """Returns the header of a bitmap, whose pixels are at the given offset."""
+        # Size of both parts, active point, offset, size of the second part, width, height, planes,
+        # depth
+        return b"CI" + pack("<IHHIIHHHH", 26, 0, 0, offset, 12, 1, height, 1, depth)
+
+    # Bitmap of the masks, one above the other, with its colors, then that of the colors
+    start = len(array) + 26 + 6 + 26
+    icon = array + header(start, 2, 1) + b"\0\0\0\xff\xff\xff" + header(start + 8, 1, 24)
+    # Null masks, for an opaque pixel, then its color, by lines of 4 bytes
+    return icon + zeros(8) + b"\x80\x80\x80\0"
+
+
+@fixture("image/os2_icon_1.ico", opens=deark)
+def os2_icon_in_an_array() -> bytes:
+    """One gray pixel, in an array that can hold an icon for each kind of screen."""
+    # Size with the header of the first bitmap, offset of the next icon (none), screen (any)
+    return os2_icon(b"BA" + pack("<IIHH", 40, 0, 0, 0))
+
+
+@fixture("image/os2_icon_2.ico", opens=deark)
+def os2_icon_alone() -> bytes:
+    """One gray pixel."""
+    return os2_icon(b"")
+
+
 # Formats for photographs
 
 
@@ -950,6 +1013,81 @@ def kodak_photo_cd() -> bytes:
     for offset, width in ((8192, 192), (47104, 384), (196608, 768)):
         data = data.ljust(offset, b"\0") + image(width, width * 2 // 3)
     return data
+
+
+@fixture(
+    "image/multi_resolution_seamless_image_database.sid",
+    incomplete="the coefficients of its wavelet, whose coding LizardTech keeps secret",
+)
+def multi_resolution_seamless_image_database() -> bytes:
+    """One black pixel in the second generation of the format, whose only band is empty.
+
+    LizardTech does not document its format either: this layout is what the known files share.
+    """
+    # Version, channels, levels of the wavelet, width, height, then the offset of the only band
+    header = b"msid\1\0\1" + pack(">5I", 1, 0, 1, 1, 33)
+    # Offset of the metadata, then the band: unused field, no block
+    header += pack(">HI", 0xFFD0, 41) + pack(">HHI", 0xFFAC, 0, 0)
+    # Metadata (none): version, reserved field, end, then the end of the file
+    return header + pack(">HHHHH", 0xFFD1, 1, 0, 0xFFD2, 0xFFA1)
+
+
+# Counts the gray pixels of an image with the library of its format, in its last public version
+libecwj2 = shell(
+    "cc",
+    """
+site=https://github.com/rouault/libecwj2-3.3-builds/releases/download/v1
+curl -fsSL "$site/install-libecwj2-3.3-ubuntu-20.04.tar.gz" | tar -xz --strip-components=2
+cat > main.c <<END
+#include <stdio.h>
+#include <NCSECWClient.h>
+int main(int count, char **names) {
+    NCSFileView *view;
+    NCSFileViewFileInfo *file;
+    UINT32 band = 0;
+    UINT8 line[128], *lines = line;
+    int gray = 0;
+    NCSecwInit();
+    if (NCScbmOpenFileView(names[1], &view, NULL)) return 1;
+    NCScbmGetViewFileInfo(view, &file);
+    printf("%d %d %d %s ", file->nSizeX, file->nSizeY, file->nBands, file->szDatum);
+    NCScbmSetFileView(view, 1, &band, 0, 0, 127, 127, 128, 128);
+    for (int y = 0; y < 128; y++) {
+        if (NCScbmReadViewLineBIL(view, &lines)) return 1;
+        for (int x = 0; x < 128; x++) gray += line[x] == 128;
+    }
+    printf("%d", gray);
+}
+END
+cc -w -I include main.c -L lib -lNCSEcw -lNCSCnet -lNCSUtil && LD_LIBRARY_PATH=lib ./a.out "$0"
+""",
+    f"128 128 1 RAW {128 * 128}",
+)
+
+
+@fixture("image/enhanced_compression_wavelet.ecw", opens=libecwj2)
+def enhanced_compression_wavelet() -> bytes:
+    """One gray picture of 128 by 128 pixels, the smallest size that its library compresses.
+
+    The format is closed, and known from the source code of this library, published until 2006. A
+    black picture would be smaller, but the library shows any missing one as black.
+    """
+    # Version, blocks (apart for each level), colors (gray), number of levels, bands of each one
+    header = b"e\2\1\1\1\4"
+    # Width, height, channels, scale, size of the blocks, compression rate (none), unit (meter)
+    header += pack(">IIHHHHHB", 128, 128, 1, 1, 64, 64, 1, 1)
+    # Size of a pixel, position, datum and projection (none)
+    header += pack("<4d", 1, 1, 0, 0) + b"RAW".ljust(16, b"\0") * 2
+    # Number of the only level, width, height, quantizer
+    header += pack(">BIII", 0, 64, 64, 1)
+    # First band of the only block: kind (Huffman codes), size of the tree, its only value, which
+    # thus takes no bit
+    average = b"\2" + pack("<HBH", 1, 0x80, 128)
+    # Positions of the other bands, which are null
+    size = len(average)
+    block = pack(">III", size, size + 1, size + 2) + average + b"\5" * 3
+    # Size of the table of the blocks, its kind (raw), position of the block and of the end
+    return header + pack(">IB", 17, 1) + pack("<QQ", 0, len(block)) + block
 
 
 def property_set(class_id: str, *properties: tuple[int, int, bytes]) -> bytes:
@@ -1357,6 +1495,60 @@ def khronos_texture2() -> bytes:
     return b"\xabKTX 20\xbb\r\n\x1a\n" + header + description + b"\x80"
 
 
+# Reads a texture with the PowerVR SDK, https://github.com/powervr-graphics/Native_SDK, and prints
+# its channels with their bits, its size and its pixels. The sources lack a standard header.
+powervr = shell(
+    "c++",
+    """
+site=https://raw.githubusercontent.com/powervr-graphics/Native_SDK/R26.3-v5.18/framework/PVRCore
+files=Errors.h,Log.h,stream/FileStream.h,stream/Stream.h,strings/StringFunctions.h
+files=$files,texture/MetaData.h,texture/PixelFormat.h,texture/Texture.h,texture/Texture.cpp
+files=$files,texture/TextureHeader.h,texture/TextureHeader.cpp,textureio/FileDefinesDDS.h
+files=$files,textureio/FileDefinesPVR.h,textureio/TextureReaderPVR.h,textureio/TextureReaderPVR.cpp
+curl -fsSZ --create-dirs -o "PVRCore/#1" "$site/{$files}"
+cat > main.cpp <<END
+#include "PVRCore/stream/FileStream.h"
+#include "PVRCore/texture/Texture.cpp"
+#include "PVRCore/texture/TextureHeader.cpp"
+#include "PVRCore/textureio/TextureReaderPVR.cpp"
+using namespace pvr;
+int main(int count, char **names) {
+    if (!assetReaders::isPVR(FileStream(names[1], "r"))) return 1;
+    Texture texture = assetReaders::readPVR(FileStream(names[1], "r"));
+    PixelFormat format = texture.getPixelFormat();
+    for (int index = 0; index < 4; index++)
+        printf("%c%d ", format.getChannelContent(index), format.getChannelBits(index));
+    printf("%d %d", texture.getWidth(), texture.getHeight());
+    for (int index = 0; index < texture.getDataSize(); index++)
+        printf(" %d", texture.getDataPointer()[index]);
+}
+END
+c++ -w -include cstdint -I . main.cpp && ./a.out "$0"
+""",
+    "r8 g8 b8 a8 1 1 128 128 128 255",
+)
+
+
+@fixture("image/powervr_texture_1.pvr", opens=powervr)
+def powervr_texture3() -> bytes:
+    """One gray pixel, in the version 3 of the format."""
+    # No flag, channels, bits of each one, colors (linear), type of the values (normalized bytes)
+    header = b"PVR\3" + pack("<I4s4BII", 0, b"rgba", 8, 8, 8, 8, 0, 0)
+    # Height, width, depth, surfaces, faces, levels, no metadata
+    return header + pack("<7I", 1, 1, 1, 1, 1, 1, 0) + b"\x80\x80\x80\xff"
+
+
+@fixture("image/powervr_texture_2.pvr", opens=powervr)
+def powervr_texture2() -> bytes:
+    """One gray pixel, in the version 2, which adds a signature to the end of the header."""
+    # Size of the header, height, width, smaller levels (none), format (red, green, blue, opacity)
+    header = pack("<5I", 52, 1, 1, 0, 0x12)
+    # Size of a surface, bits per pixel, masks of the red, green, blue and opacity
+    header += pack("<6I", 4, 32, 0xFF, 0xFF00, 0xFF0000, 0xFF000000)
+    # Signature, surfaces
+    return header + pack("<4sI", b"PVR!", 1) + b"\x80\x80\x80\xff"
+
+
 @fixture("image/basis_universal.basis", opens=command("basisu", "-unpack", "{}"))
 def basis_universal() -> bytes:
     """One pixel, in a block of 4 by 4 pixels that have the same gray."""
@@ -1437,6 +1629,29 @@ def scalable_vector_graphics() -> bytes:
 def scalable_vector_graphics_with_declaration() -> bytes:
     """A black square, after an XML declaration."""
     return f"{XML}{SVG}\n".encode()
+
+
+@fixture(
+    "image/haiku_vector_icon_format.hvif",
+    opens=bun(
+        'import { hvif, svg } from "haikon-js@1.0.0-beta";'
+        "const icon = hvif.parse(new Uint8Array(await Bun.file(path).arrayBuffer()));"
+        "const drawing = svg.renderIcon(icon, 0).toSVGString();"
+        'console.log(...drawing.match(/ d="(.*?)".*fill:(.*?);/).slice(1));',
+        # The parser counts 102 units where the format has one
+        f"M 0 0 L {64 * 102} 0 {32 * 102} {64 * 102} Z #808080\n",
+    ),
+)
+def haiku_vector_icon_format() -> bytes:
+    """A gray triangle, as wide and as high as the 64 units of an icon."""
+    # Number of styles, kind of the only one (gray without opacity), its color
+    style = bytes([1, 5, 128])
+    # Number of paths, flags of the only one (closed, no curve), points, whose coordinates start
+    # from -32
+    path = bytes([1, 1 << 1 | 1 << 3, 3]) + bytes([32, 32, 96, 32, 64, 96])
+    # Number of shapes, kind of the only one, its style, number of paths, the only one, no option
+    shape = bytes([1, 10, 0, 1, 0, 0])
+    return b"ncif" + style + path + shape
 
 
 def windows_metafile(placeable: bool) -> bytes:

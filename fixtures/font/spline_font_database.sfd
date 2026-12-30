@@ -1,0 +1,31 @@
+SplineFontDB: 3.2
+FontName: Fixture
+FullName: Fixture
+FamilyName: Fixture
+Weight: Regular
+Version: 1.0
+ItalicAngle: 0
+UnderlinePosition: 0
+UnderlineWidth: 0
+Ascent: 800
+Descent: 200
+LayerCount: 2
+Layer: 0 0 "Back" 1
+Layer: 1 0 "Fore" 0
+Encoding: ISO8859-1
+BeginChars: 256 1
+
+StartChar: A
+Encoding: 65 65 0
+Width: 500
+LayerCount: 2
+Fore
+SplineSet
+0 0 m 1
+ 250 500 l 1
+ 500 0 l 1
+ 0 0 l 1
+EndSplineSet
+EndChar
+EndChars
+EndSplineFont

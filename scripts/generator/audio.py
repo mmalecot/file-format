@@ -26,7 +26,7 @@ from containers import (
     varint,
     zeros,
 )
-from readers import command, every, python
+from readers import bun, command, every, python
 from registry import Reader, fixture
 
 NAME = b"Fixture"
@@ -655,6 +655,29 @@ def shorten() -> bytes:
     return b"ajkg\2" + align(bits(*fields, code(4, 2)), 4)
 
 
+@fixture("audio/toms_lossless_audio_kompressor.tak", opens=decoded(1))
+def toms_lossless_audio_kompressor() -> bytes:
+    """One silent sample of 16 bits at 8 kHz, as a frame compresses nothing under 16 samples.
+
+    The module `takStream.pas` of the official SDK describes the container.
+    """
+
+    def checked(data: bytes) -> bytes:
+        return data + crc(data, 24, 0x864CFB, 0xB704CE).to_bytes(3, "little")
+
+    # Codec (mono or stereo), profile, longest frames (94 ms), samples of the file
+    fields = [(2, 6), (0, 4), (0, 4), (1, 35)]
+    # Kind (PCM), samples per second from 6 kHz, bits per sample from 8, mono, no extension
+    fields += [(0, 3), (8000 - 6000, 18), (16 - 8, 5), (0, 4), (0, 1)]
+    stream = checked(bits(*fields, order="little"))
+    # Kind and size of the metadata: description of the stream, end
+    metadata = pack("<BHx", 1, len(stream)) + stream + zeros(4)
+    # Synchronization, last frame, description of the stream, no metadata, number, samples less one
+    header = [(0xA0FF, 16), (1, 1), (1, 1), (0, 1), (0, 21), (0, 14), (0, 2), *fields, (0, 6)]
+    # Sample
+    return b"tBaK" + metadata + checked(bits(*header, order="little")) + checked(zeros(2))
+
+
 @fixture("audio/quite_ok_audio.qoa", opens=decoded(1))
 def quite_ok_audio() -> bytes:
     """One silent sample at 8 kHz."""
@@ -1240,14 +1263,14 @@ def snes_spc700_sound_file() -> bytes:
     return header.ljust(256, b"\0") + memory + registers + zeros(64 + 64)
 
 
+def store(value: int, register: int) -> bytes:
+    """Returns the instructions of a 6502 that write a value in a register."""
+    return pack("<BBBH", 0xA9, value, 0x8D, register)
+
+
 @fixture("audio/nes_sound_format.nsf", opens=emulated)
 def nes_sound_format() -> bytes:
     """A program that plays a square wave."""
-
-    def store(value: int, register: int) -> bytes:
-        """Returns the instructions that write a value in a register."""
-        return pack("<BBBH", 0xA9, value, 0x8D, register)
-
     # First voice, shape and full volume, pitch (440 Hz) and start of the note, then the return
     code = store(1, 0x4015) + store(0xBF, 0x4000) + store(253, 0x4002) + store(0, 0x4003) + b"\x60"
     start = 0x8000
@@ -1259,6 +1282,53 @@ def nes_sound_format() -> bytes:
     # Microseconds by frame for NTSC, no bank, the same for PAL, NTSC only, no other sound chip
     header += pack("<H8xHBB4x", 16_666, 20_000, 0, 0)
     return header + code
+
+
+def sid_player(kind: str) -> Reader:
+    """Returns a reader that plays a second of a tune of a kind and counts its periods."""
+    return bun(
+        'import { SidAudioEngine } from "libsidplayfp-wasm@1.3.0";'
+        "const player = new SidAudioEngine({ stereo: false });"
+        "await player.loadSidBuffer(new Uint8Array(await Bun.file(path).arrayBuffer()));"
+        "const sound = await player.renderSeconds(1);"
+        "const periods = sound.filter((value, index) => sound[index - 1] < 0 && value >= 0);"
+        "const { format, infoStrings } = player.getTuneInfo();"
+        "console.log(format, infoStrings[0], periods.length);",
+        f"({kind}) Fixture 436\n",
+    )
+
+
+def sid_tune(identifier: bytes, played: bool) -> bytes:
+    """Returns a program for the Commodore 64 that plays a triangle wave at 436 Hz.
+
+    `played` tells whether the player calls a part of the program for each frame.
+    """
+    start = 0x1000
+    # Full volume, constant envelope, high byte of the pitch, start of the wave, then the return
+    code = store(0x0F, 0xD418) + store(0xF0, 0xD406) + store(0x1D, 0xD401) + store(0x11, 0xD404)
+    code += b"\x60"
+    # Version, offset of the program, which starts with its own address, address of what starts the
+    # song and of what each frame calls, which is only the return
+    header = identifier + pack(">HHHHH", 2, 124, 0, start, (start + len(code) - 1) * played)
+    # Songs, first one, frames of the screen as the clock
+    header += pack(">HHI", 1, 1, 0)
+    # Title, unknown author and copyright
+    header += b"".join(text.ljust(32, b"\0") for text in (NAME, b"<?>", b"<?>"))
+    # Flags (PAL, first version of the chip), no free memory to announce, no other chip
+    header += pack(">HBBBB", 1 << 2 | 1 << 4, 0, 0, 0, 0)
+    return header + pack("<H", start) + code
+
+
+@fixture("audio/sid_tune_1.sid", opens=sid_player("PSID"))
+def sid_tune_for_players() -> bytes:
+    """A note, for the players that only emulate what a tune needs."""
+    return sid_tune(b"PSID", True)
+
+
+@fixture("audio/sid_tune_2.sid", opens=sid_player("RSID"))
+def sid_tune_for_the_computer() -> bytes:
+    """A note, for the computer itself or its complete emulators."""
+    return sid_tune(b"RSID", False)
 
 
 def module(channels: int, identifier: bytes) -> bytes:
@@ -1400,3 +1470,74 @@ def soundfont2() -> bytes:
         b"pdta": b"".join(riff_chunk(kind, data) for kind, data in records.items()),
     }
     return riff(b"sfbk", *(riff_chunk(b"LIST", kind + data) for kind, data in lists.items()))
+
+
+@fixture(
+    "audio/supercollider_synth_definition.scsyndef",
+    opens=python(
+        "from supriya.ugens import decompile_synthdefs;"
+        "(definition,) = decompile_synthdefs(open(path, 'rb').read());"
+        "print(*str(definition).split())",
+        "supriya",
+        output="name: Fixture ugens: - SinOsc.ar: frequency: 440.0 phase: 0.0"
+        " - Out.ar: bus: 0.0 source[0]: SinOsc.ar[0]\n",
+    ),
+)
+def supercollider_synth_definition() -> bytes:
+    """A sine wave at 440 Hz, which goes to the first output, in the version 2 of the format."""
+
+    def text(value: bytes) -> bytes:
+        return bytes([len(value)]) + value
+
+    def unit(name: bytes, inputs: list[tuple[int, int]], outputs: int) -> bytes:
+        """Returns a unit whose inputs are outputs of other ones, or constants of the unit -1."""
+        # Rate (audio), numbers of inputs and outputs, no option, then the rate of each output
+        header = text(name) + pack(">BIIH", 2, len(inputs), outputs, 0)
+        return header + b"".join(pack(">ii", *item) for item in inputs) + b"\2" * outputs
+
+    # Number of constants and their values, no parameter and none of their names, number of units
+    definition = text(NAME) + pack(">IffIII", 2, 440, 0, 0, 0, 2)
+    # Pitch and phase of the wave, then first output and signal
+    definition += unit(b"SinOsc", [(-1, 0), (-1, 1)], 1) + unit(b"Out", [(-1, 1), (0, 0)], 0)
+    # Version, number of definitions, then no variant
+    return b"SCgf" + pack(">IH", 2, 1) + definition + zeros(2)
+
+
+@fixture(
+    "audio/downloadable_sounds.dls",
+    opens=python(
+        "import fluidsynth; synth = fluidsynth.Synth(samplerate=8000.0); bank = synth.sfload(path);"
+        "synth.program_select(0, bank, 0, 0); synth.noteon(0, 83, 127);"
+        "print(synth.sfpreset_name(bank, 0, 0), synth.get_samples(800).max() > 1000)",
+        "pyfluidsynth",
+        output="Fixture True\n",
+    ),
+)
+def downloadable_sounds() -> bytes:
+    """An instrument that repeats a period of a triangle wave."""
+
+    def list_(kind: bytes, *chunks: bytes) -> bytes:
+        return riff_chunk(b"LIST", kind + b"".join(chunks))
+
+    # Lowest and highest keys, velocities, no option, no exclusive group
+    region = riff_chunk(b"rgnh", pack("<6H", 0, 127, 0, 127, 0, 0))
+    # No option, no phase group, first channel, number of the wave
+    region += riff_chunk(b"wlnk", pack("<HHII", 0, 0, 1, 0))
+    # Number of regions, bank, program
+    instrument = riff_chunk(b"insh", pack("<III", 1, 0, 0))
+    instrument += list_(b"lrgn", list_(b"rgn ", region))
+    instrument += list_(b"INFO", riff_chunk(b"INAM", NAME + b"\0"))
+    # Size, key of the original pitch (B5), no correction, no gain, no option, one loop
+    pitch = pack("<IHhiII", 20, 83, 0, 0, 0, 1)
+    # Its size, type (forward), start and length
+    pitch += pack("<IIII", 16, 0, 0, len(TRIANGLE))
+    samples = bytes(128 + 32 * sample for sample in TRIANGLE)
+    wave = wave_format() + riff_chunk(b"data", samples) + riff_chunk(b"wsmp", pitch)
+    # Number of instruments, then the size of the header and the number of waves, their positions
+    return riff(
+        b"DLS ",
+        riff_chunk(b"colh", pack("<I", 1)),
+        list_(b"lins", list_(b"ins ", instrument)),
+        riff_chunk(b"ptbl", pack("<III", 8, 1, 0)),
+        list_(b"wvpl", list_(b"wave", wave)),
+    )

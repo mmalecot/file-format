@@ -348,6 +348,31 @@ def mpeg1_elementary_stream() -> bytes:
     return mpeg_video(1)
 
 
+@fixture("video/advanced_video_coding.h264", opens=decoded("h264", "h264|16|16|1"))
+def advanced_video_coding() -> bytes:
+    """One gray picture of 16 by 16 pixels, in an H.264 stream without any container.
+
+    The codes 1, 010, 011 and 00100 stand for the numbers from 0 to 3.
+    """
+    # Kind (parameters of the sequence), constrained baseline profile, level 1. Then identifier,
+    # bits of the picture numbers minus 4, order (that of the stream), no reference, no gap, width
+    # and height minus 1 in macroblocks, whole pictures, no option, end
+    sequence = b"\x67\x42\xc0\x0a" + bits(
+        (1, 1), (1, 1), (0b011, 3), (1, 1), (0, 1), (1, 1), (1, 1), (1, 1), (0, 3), (1, 1)
+    )
+    # Kind (parameters of the picture), its identifier and that of the sequence, codes of variable
+    # size, one group of slices, one reference in each list, no weight, default quantizers, no
+    # option, end
+    picture = b"\x68" + bits((0b11, 2), (0, 2), (0b111, 3), (0, 3), (0b111, 3), (0, 3), (1, 1))
+    # First macroblock, type (intra), parameters, number, identifier, no option, same quantizer
+    slice_ = [(1, 1), (0b011, 3), (1, 1), (0, 4), (1, 1), (0, 2), (1, 1)]
+    # Macroblock whose luminance and chrominance are the average of the neighbors, which is gray
+    # without any, same quantizer, no coefficient, end
+    slice_ += [(0b00100, 5), (1, 1), (1, 1), (1, 1), (1, 1)]
+    # One more null byte comes before the parameters
+    return b"\0\0\0\1" + sequence + b"\0\0\0\1" + picture + b"\0\0\1\x65" + bits(*slice_)
+
+
 def transport_packets(count: int) -> list[bytes]:
     """Returns the packets of a transport stream of one MPEG-2 picture, null ones being the last."""
     program, video = 0x100, 0x1011

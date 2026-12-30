@@ -135,6 +135,7 @@ declaration, and a [Plain Text (TXT)](`FileFormat::PlainText`) as
   * [Linear Executable (LE)](`FileFormat::LinearExecutable`)
   * [New Executable (NE)](`FileFormat::NewExecutable`)
   * [Portable Executable (PE)](`FileFormat::PortableExecutable`)
+  * [Windows Font (FON)](`FileFormat::WindowsFont`)
 - `reader-gzip` - Enables [gzip (GZ)](`FileFormat::Gzip`) based file formats detection.
   * [Blender (BLEND)](`FileFormat::Blender`)
   * [Gnumeric](`FileFormat::Gnumeric`)
@@ -198,6 +199,7 @@ declaration, and a [Plain Text (TXT)](`FileFormat::PlainText`) as
   * [Drawing Interchange Format ASCII (DXF)](`FileFormat::DrawingInterchangeFormatAscii`)
   * [Internet Message Format (EML)](`FileFormat::InternetMessageFormat`)
   * [LRC](`FileFormat::Lrc`)
+  * [Protein Data Bank (PDB)](`FileFormat::ProteinDataBank`)
   * [SubRip Text (SRT)](`FileFormat::SubripText`)
   * [Wavefront Object (OBJ)](`FileFormat::WavefrontObject`)
   * [X BitMap (XBM)](`FileFormat::XBitmap`)

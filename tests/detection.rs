@@ -30,6 +30,25 @@ fn zip_archive(files: &[(&str, &str)]) -> Vec<u8> {
 }
 
 #[test]
+fn test_advanced_video_coding_units() {
+    // A delimiter and a message can precede the parameters
+    let parameters = b"\0\0\0\x01\x67\x64\0\x1E\xAC";
+    let units = [
+        b"\0\0\0\x01\x09\x10\0\0\x01\x06\x05\x01\0\x80",
+        parameters.as_slice(),
+    ]
+    .concat();
+    for data in [parameters, units.as_slice()] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::AdvancedVideoCoding);
+    }
+
+    // An image without parameters can not be decoded
+    let fmt = FileFormat::from_bytes(b"\0\0\0\x01\x41\x9A\x23\x6E\x8A");
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
+}
+
+#[test]
 fn test_apache_orc_in_text() {
     // The end of the file holds the signature too
     let fmt = FileFormat::from_bytes("ORCID: 0000-0002-1825-0097\n");
@@ -63,6 +82,18 @@ fn test_apple_quicktime_padding_atoms_in_text() {
 fn test_apple_quicktime_preview_atom_in_text() {
     let fmt = FileFormat::from_bytes("A hypnotic tale");
     assert_ne!(fmt, FileFormat::AppleQuicktime);
+}
+
+#[test]
+fn test_arc_first_method() {
+    // The first method has a shorter header
+    let header = b"\x1A\x01hello.txt\0\0\0\0\x05\0\0\0\0\0\0\0\0\0";
+    let fmt = FileFormat::from_bytes([header, b"Hello\x1A\0".as_slice()].concat());
+    assert_eq!(fmt, FileFormat::Arc);
+
+    // Another header or the end must follow the file
+    let fmt = FileFormat::from_bytes([header, b"Hello, world".as_slice()].concat());
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
 }
 
 #[test]
@@ -647,6 +678,16 @@ fn test_musicxml_zip_in_other_containers() {
     assert_eq!(fmt, FileFormat::OpenWordProcessorMarkupLanguage);
 }
 
+#[cfg(feature = "reader-exe")]
+#[test]
+fn test_new_executable_with_fonts() {
+    // A program can hold fonts too, but also has segments of code
+    let mut data = std::fs::read("fixtures/font/windows_font.fon").unwrap();
+    let header = usize::from(data[60]);
+    data[header + 0x1C] = 1;
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::NewExecutable);
+}
+
 #[cfg(feature = "reader-zip")]
 #[test]
 fn test_numpy_array_zip_with_other_files() {
@@ -838,6 +879,21 @@ fn test_portable_document_format_after_other_data() {
     assert_ne!(fmt, FileFormat::PortableDocumentFormat);
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_protein_data_bank_in_text() {
+    // The names of the records are also words
+    for text in [
+        "ATOM\n",
+        "ATOM is a syndication format\n",
+        "LINK\nSOURCE\nTITLE\n",
+        "TITLE\n\nText\n",
+    ] {
+        let fmt = FileFormat::from_bytes(text);
+        assert_eq!(fmt, FileFormat::PlainText, "{text}");
+    }
+}
+
 #[test]
 fn test_python_pickle_and_bytecode_versions() {
     for (data, fmt) in [
@@ -945,6 +1001,13 @@ fn test_subrip_text_other_numbers() {
     }
     let fmt = FileFormat::from_bytes("1\n2 --> 3\n");
     assert_eq!(fmt, FileFormat::PlainText);
+}
+
+#[test]
+fn test_super_nintendo_entertainment_system_rom_after_copier_header() {
+    let rom = std::fs::read("fixtures/rom/super_nintendo_entertainment_system_rom_1.sfc").unwrap();
+    let fmt = FileFormat::from_bytes([vec![0; 512], rom].concat());
+    assert_eq!(fmt, FileFormat::SuperNintendoEntertainmentSystemRom);
 }
 
 #[test]

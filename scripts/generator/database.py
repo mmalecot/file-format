@@ -317,12 +317,44 @@ def windows_registry_hive() -> bytes:
     return (header + pack("<I", checksum)).ljust(4096, b"\0") + block
 
 
+# Date in seconds since 1960, and mask of the page numbers of a SAS file, which is drawn at random
+SAS_DATE = DATE + 315_619_200
+SAS_MASK = 0xFEDCBA98
+
+
+def sas_file(kind: str, windows: bool, *pages: bytes) -> bytes:
+    """Returns a file in the 32-bit format of SAS 9, whose pages start with room for their number.
+
+    Numbers of 64 bits are aligned on 8 bytes for Windows, but only on 4 bytes for Unix.
+    """
+    # Identifier and character set (UTF-8, or none for a catalog)
+    identifier, characters = {"DATA": ("60", "14"), "CATALOG": ("63", "00")}[kind]
+    # Alignment (32 bits), byte order (little-endian), system
+    system = "2222003333010232" if windows else "2222003222010231"
+    header = bytes.fromhex(
+        f"{'00' * 12}c2ea81{identifier}b31411cfbd92080009c7318c181f1011{system}"
+        # Constants, among which the character set
+        f"04000000000000{characters}00000301181f1011{system}"
+        f"04{'33012333' if windows else '32012222'}00{characters * 2}00100301{'00' * 8}"
+    )
+    header += b"SAS FILE" + b"FIXTURE".ljust(32) + zeros(32) + kind.ljust(8).encode()
+    # Creation, modification, offsets from the universal time, sizes of the header and of a page
+    header += zeros(4 * windows) + pack("<4d", SAS_DATE, SAS_DATE, 0, 0)
+    header += pack("<3I8x", 1024, len(pages[0]), len(pages))
+    header += b"9.0401M5" + (b"X64_10PRO" if windows else b"Linux").ljust(64, b"\0")
+    # Lowest bits of the creation date, which mask the three passwords (none)
+    date = pack("<d", SAS_DATE)[:4]
+    header += date + bytes(a ^ b for a, b in zip(date, b"LNoe", strict=True)) * 3
+    # Mask of the page numbers, creation
+    header += pack("<16xI4xd", SAS_MASK, SAS_DATE)
+    numbered = (pack("<I", SAS_MASK ^ rank) + page[4:] for rank, page in enumerate(pages, 1))
+    return header.ljust(1024, b"\0") + b"".join(numbered)
+
+
 @fixture("database/sas_data_set.sas7bdat", opens=statistics("sas7bdat"))
 def sas_data_set() -> bytes:
     """A row with a text, in the 32-bit format of SAS 9."""
-    page_size, row, mask = 2048, b"Hello", 0xFEDCBA98
-    # The dates are in seconds since 1960
-    date = DATE + 315_619_200
+    page_size, row = 2048, b"Hello"
     # Rows that fit in this page, then in one without description: each one also takes one bit in
     # a list of the deleted ones
     first, others = 188, 8 * (page_size - 24) // (8 * len(row) + 1)
@@ -341,7 +373,7 @@ def sas_data_set() -> bytes:
     # one, no index, formats of the columns, size of their names
     size = pack("<3I4x9I", 0xF7F7F7F7, 651, 10, 0x4223011, len(row), 1, 0, 0, 1, 0, 0, 4)
     # Size of the page, rows that it can have, unused field, number of the page
-    size += pack("<I4xIq148xI40x", page_size, first, -1, mask ^ 1)
+    size += pack("<I4xIq148xI40x", page_size, first, -1, SAS_MASK ^ 1)
     # Page and position of the second and last parts, of the first and last rows, of a format
     size += pack("<10I40x", 1, 2, 1, 7, 1, 9, 1, 9, 1, 7)
     # Character set, label, type of the table, compression, comment, procedure
@@ -375,23 +407,81 @@ def sas_data_set() -> bytes:
         pointers += pack("<IIBB2x", offset, len(part), 0, part[0] in (0xFC, 0xFD, 0xFF))
     pointers += pack("<IIBB2x", offset, 0, 1, 0)
     free = offset - 24 - len(pointers) - len(row) - 1
-    # Number, unused bytes, type (description and rows), blocks, parts of the description
-    page = pack("<I8xIHHH2x", mask ^ 1, free, 0x200, 9, 8) + pointers + row
-    page = page.ljust(offset, b"\0") + b"".join(reversed(parts))
+    # Unused bytes, type (description and rows), blocks, parts of the description
+    page = pack("<12xIHHH2x", free, 0x200, 9, 8) + pointers + row
+    return sas_file("DATA", False, page.ljust(offset, b"\0") + b"".join(reversed(parts)))
 
-    # Alignment (32 bits), byte order (little-endian), system (Unix)
-    system = bytes.fromhex("2222003222010231")
-    header = zeros(12) + bytes.fromhex("c2ea8160b31411cfbd92080009c7318c181f1011") + system
-    # Constants, among which the character set
-    header += bytes.fromhex("040000000000001400000301181f1011") + system
-    header += bytes.fromhex("043201222200141400100301") + zeros(8)
-    header += b"SAS FILE" + b"FIXTURE".ljust(32) + zeros(32) + b"DATA    "
-    # Creation, modification, offsets from the universal time, size of the header, of a page, pages
-    header += pack("<4d3I8x", date, date, 0, 0, 1024, page_size, 1)
-    header += b"9.0401M5" + b"Linux".ljust(64, b"\0")
-    # End of the creation date, no passwords, mask of the page numbers, creation
-    header += zeros(4) + b"LNoe" * 3 + pack("<16xI4xd", mask, date)
-    return header.ljust(1024, b"\0") + page
+
+@fixture(
+    "database/sas_catalog.sas7bcat",
+    opens=python(
+        "import pyreadstat; catalog = pyreadstat.read_sas7bcat(path)[1];"
+        "print(catalog.table_name, catalog.value_labels)",
+        *("pandas", "pyreadstat"),
+        output="FIXTURE {'FIXTURE.': {42.0: 'Hello'}}",
+    ),
+)
+def sas_catalog() -> bytes:
+    """A format that shows the number 42 as a text.
+
+    The layout comes from ReadStat and, for all that it ignores, from what the files of SAS have in
+    common: pages of 4,096 bytes, for the directory, the descriptions of the entries, the map of the
+    pages and the entries.
+    """
+    size, start, text, tolerance = 4096, 864, b"Hello", 1e-12
+    pages, descriptions = [], b""
+
+    def entry(room: int, flags: int, records: dict[int, bytes], *details: bytes) -> None:
+        """Adds an entry, made of records by type, on a page of its own, and its description."""
+        nonlocal descriptions
+        page, sizes = len(pages) + 3, [len(content) for content in records.values()]
+        data = b"".join(pack("<HI", kind, len(records[kind])) + records[kind] for kind in records)
+        # No next part, size, then page, position and room of this part
+        pages.append((pack("<22xHIHH", len(data), page, 16, room) + data).ljust(size, b"\0"))
+        # Signature, page, position, creation, modification
+        descriptions += pack("<4sII4xdd", b"XLSR", page, 16, SAS_DATE, SAS_DATE)
+        # Flags, number of the records, their size, that of the longest one, size of the page
+        descriptions += pack("<5I2x", flags, len(sizes), sum(sizes), max(sizes), size)
+        # Attributes, page and position of the last part, letter, numbers of pages, comment
+        attributes, letter, comment = details
+        descriptions += pack("<18s4xII31x", attributes.ljust(18), page, 16)
+        descriptions += pack("<9sII44x40s", letter.ljust(9), 1, 1, comment)
+
+    # Map of the pages, with a bit for each one that has room, except for the last one
+    entry(size - 16, 20, {106: zeros(256)}, b"", b"\0", b"")
+    # Name, date, type (numbers), lowest, highest and usual widths, size of the label, numbers of
+    # the values and of the labels, tolerance
+    widths = 1, 40, len(text), len(text)
+    settings = pack("<2x8s6xd5H2xII4xd", b"FIXTURE ", SAS_DATE, 1, *widths, 1, 1, tolerance)
+    # Constant, sizes of all the labels and of all the values, largest sizes of both ends of a value
+    # and of a label, constants
+    settings += pack("<2xH8xII16x5H18x", 4, 16, 48, 16, 16, len(text), 1, 0x200)
+    # Type (number), rank of the label, then both ends without and with the tolerance, which are in
+    # big-endian order and have the opposite sign
+    value = pack("<I4xI4x", 1, 0) + pack(">4d", -42, -42, tolerance - 42, -tolerance - 42)
+    # Constant, size, label
+    label = pack("<HH", 6, len(text)) + text + b"\0"
+    # The largest sizes come again as text, and the room is a multiple of 255 bytes
+    attributes = f"O{16:04X}{16:04X}{len(text):04X}{0:04X}".encode()
+    entry(255, 0, {3: settings, 4: value, 5: label}, attributes, b"F", b" " * 40)
+
+    # Kind, name, page and position of the description, flag of the system, size of the name
+    names = [(b"SYSRESR ", b"PGBITMAP", start, 16), (b"FORMAT  ", b"FIXTURE", start + 216, 0)]
+    directory = b"".join(
+        pack("<8s32sIHBB4x", kind, name, 2, position, flag, len(name))
+        for kind, name, position, flag in names
+    )
+    # Constant, size of the page, number of names with one more and without, free bytes
+    free = size - 28 - len(directory)
+    header = pack("<12xI4H4x", 1, size, len(names) + 1, len(names), free)
+    # Signature, end of the last page, size of a page, their number, free bytes of the last one
+    index = pack("<16x4s264xI4x3I", b"XLCH", 16 + 255, size, 4, size - 16 - 255)
+    # Constant, page and end of the descriptions, constant, size of a comment, number of formats,
+    # twice
+    index += pack("<3I8xI2xHII", 1, 2, start + len(descriptions), 1, 40, 1, 1)
+    first = header.ljust(size - len(directory), b"\0") + directory
+    second = (index.ljust(start, b"\0") + descriptions).ljust(size, b"\0")
+    return sas_file("CATALOG", True, first, second, *pages)
 
 
 @fixture("database/sas_transport_file.xpt", opens=statistics("xport"))
