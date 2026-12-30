@@ -4,6 +4,7 @@ use crate::{
     FileFormat, Kind,
     formats::{self, FORMATS},
 };
+use std::ffi::OsStr;
 
 /// File formats by extension.
 static EXTENSIONS: Lists = Lists::new(formats::EXTENSIONS);
@@ -54,10 +55,22 @@ impl FileFormat {
     /// // Case-insensitive and leading dot is stripped.
     /// assert_eq!(FileFormat::from_extension(".JPG"), FileFormat::from_extension("jpg"));
     ///```
-    pub fn from_extension(extension: &str) -> &'static [Self] {
-        let extension = extension.strip_prefix('.').unwrap_or(extension);
-        EXTENSIONS.find(extension.as_bytes(), |fmt| {
-            fmt.extension().eq_ignore_ascii_case(extension)
+    ///
+    /// Retrieves the file formats from the extension of a path:
+    ///
+    /// ```
+    /// use file_format::FileFormat;
+    /// use std::path::Path;
+    ///
+    /// let extension = Path::new("photo.jpg").extension().unwrap_or_default();
+    /// let formats = FileFormat::from_extension(extension);
+    /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
+    ///```
+    pub fn from_extension<S: AsRef<OsStr>>(extension: S) -> &'static [Self] {
+        let extension = extension.as_ref().as_encoded_bytes();
+        let extension = extension.strip_prefix(b".").unwrap_or(extension);
+        EXTENSIONS.find(extension, |fmt| {
+            fmt.extension().as_bytes().eq_ignore_ascii_case(extension)
         })
     }
 
