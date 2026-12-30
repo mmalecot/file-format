@@ -32,6 +32,7 @@ impl FileFormat {
     /// assert!(formats.contains(&FileFormat::PortableNetworkGraphics));
     /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
     ///```
+    #[must_use]
     pub fn from_kind(kind: Kind) -> &'static [Self] {
         KINDS.find(&[kind as u8], |fmt| fmt.kind() == kind)
     }
@@ -66,6 +67,7 @@ impl FileFormat {
     /// let formats = FileFormat::from_extension(extension);
     /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
     ///```
+    #[must_use]
     pub fn from_extension<S: AsRef<OsStr>>(extension: S) -> &'static [Self] {
         let extension = extension.as_ref().as_encoded_bytes();
         let extension = extension.strip_prefix(b".").unwrap_or(extension);
@@ -96,6 +98,7 @@ impl FileFormat {
     ///     FileFormat::from_media_type("image/jpeg")
     /// );
     ///```
+    #[must_use]
     pub fn from_media_type(media_type: &str) -> &'static [Self] {
         MEDIA_TYPES.find(media_type.as_bytes(), |fmt| {
             fmt.media_type().eq_ignore_ascii_case(media_type)

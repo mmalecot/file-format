@@ -360,6 +360,7 @@ impl FileFormat {
     /// assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
     ///```
     #[inline]
+    #[must_use]
     pub fn from_bytes<B: AsRef<[u8]>>(bytes: B) -> Self {
         Self::from(bytes.as_ref())
     }

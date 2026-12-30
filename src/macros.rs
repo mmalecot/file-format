@@ -56,6 +56,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Mpeg12AudioLayer3;
             /// assert_eq!(fmt.name(), "MPEG-1/2 Audio Layer 3");
             ///```
+            #[must_use]
             pub const fn name(&self) -> &'static str {
                 match self {
                     $(
@@ -81,6 +82,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::MusicalInstrumentDigitalInterface;
             /// assert_eq!(fmt.short_name(), Some("MIDI"));
             ///```
+            #[must_use]
             pub const fn short_name(&self) -> Option<&'static str> {
                 match self {
                     $(
@@ -106,6 +108,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Zstandard;
             /// assert_eq!(fmt.media_type(), "application/zstd");
             ///```
+            #[must_use]
             pub const fn media_type(&self) -> &'static str {
                 match self {
                     $(
@@ -137,6 +140,7 @@ macro_rules! formats {
             /// let extension = FileFormat::from_bytes(b"\xFF\xD8\xFF").extension();
             /// assert_eq!(format!("photo.{extension}"), "photo.jpg");
             ///```
+            #[must_use]
             pub const fn extension(&self) -> &'static str {
                 match self {
                     $(
@@ -157,6 +161,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Zip;
             /// assert_eq!(fmt.kind(), Kind::Archive);
             ///```
+            #[must_use]
             pub const fn kind(&self) -> crate::Kind {
                 match self {
                     $(
