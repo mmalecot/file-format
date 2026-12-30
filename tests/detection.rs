@@ -203,6 +203,10 @@ fn test_extensible_markup_language_without_declaration() {
         ),
         ("\u{FEFF}<svg/>", FileFormat::ScalableVectorGraphics),
         (
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"><path d=\"M0 0\"/></svg>\0",
+            FileFormat::ScalableVectorGraphics,
+        ),
+        (
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24",
             FileFormat::ScalableVectorGraphics,
         ),
@@ -819,6 +823,7 @@ fn test_subrip_text_other_numbers() {
     for data in [
         "\r\n\r\n53\r\n00:00:02,000 --> 00:00:04,500 X1:10 X2:20\r\nText\r\n",
         "7\n0:00:02.0 --> 0:00:04.5\nText\n",
+        "1\n00:02,000 --> 00:04,500\nText\n",
         "\u{FEFF}1\n00:00:02,000-->00:00:04,500\nText\n",
     ] {
         assert_eq!(FileFormat::from_bytes(data), FileFormat::SubripText);

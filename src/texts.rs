@@ -832,12 +832,13 @@ fn is_drawing_interchange_format(text: &str) -> Option<bool> {
 /// Checks if a line gives the beginning and the end of a subtitle, as in SubRip Text.
 fn is_subrip_timing(line: &str) -> bool {
     let is_time = |text: &str| {
-        text.matches(':').count() == 2
+        matches!(text.matches(':').count(), 1 | 2)
             && text
                 .bytes()
                 .all(|byte| byte.is_ascii_digit() || b",.:".contains(&byte))
     };
-    // The spaces around the arrow can be missing, and a position can follow the times.
+    // The hours and the spaces around the arrow can be missing, and a position can follow the
+    // times.
     line.split_once("-->").is_some_and(|(start, end)| {
         is_time(start.trim_end()) && end.split_whitespace().next().is_some_and(is_time)
     })
@@ -1088,7 +1089,7 @@ fn is_extended_ascii(bytes: &[u8]) -> bool {
 /// null one that ends the strings of C.
 fn trim_end(bytes: &[u8]) -> &[u8] {
     let bytes = match bytes {
-        [text @ .., b'\n', 0] if text.len() >= RANDOM_LIMIT => &bytes[..bytes.len() - 1],
+        [text @ .., b'\n' | b'>', 0] if text.len() >= RANDOM_LIMIT => &bytes[..bytes.len() - 1],
         _ => bytes,
     };
     let end = bytes.iter().rposition(|&byte| byte != 0x1A);
