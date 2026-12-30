@@ -50,7 +50,9 @@
 //!
 //! The most widely recognized abbreviation for the format, with the casing that is dominant in
 //! common usage. Generally uppercase when it is an acronym (`"JPEG"`, `"PNG"`, `"MKV"`), unless the
-//! prevailing convention differs (`"zstd"`, `"Avro"`).
+//! prevailing convention differs (`"zstd"`, `"Avro"`). Without an acronym, it is the extension in
+//! uppercase (`"BLEND"`, `"VOX"`), or in lowercase when hardly anyone writes it otherwise (`"tar"`,
+//! `"deb"`).
 //!
 //! **Uniqueness is not guaranteed.** Multiple formats may share the same short name. If a format
 //! has no abbreviation distinct from its name, the field is omitted.
@@ -326,7 +328,7 @@ formats! {
 
     format = AppleIconImage
     name = "Apple Icon Image"
-    short_name = "ICNS"
+    short_name = "icns"
     media_type = "image/x-icns"
     extension = "icns"
     kind = Image
@@ -664,7 +666,7 @@ formats! {
 
     format = Bittorrent
     name = "BitTorrent"
-    short_name = "Torrent"
+    short_name = "torrent"
     media_type = "application/x-bittorrent"
     extension = "torrent"
     kind = Metadata
@@ -934,7 +936,7 @@ formats! {
 
     format = DebianPackage
     name = "Debian Package"
-    short_name = "DEB"
+    short_name = "deb"
     media_type = "application/vnd.debian.binary-package"
     extension = "deb"
     kind = Package
@@ -955,7 +957,7 @@ formats! {
 
     format = DesignWebFormatXps
     name = "Design Web Format XPS"
-    short_name = "DWFX"
+    short_name = "DWFx"
     media_type = "model/vnd.dwfx+xps"
     extension = "dwfx"
     kind = Model
@@ -1031,7 +1033,6 @@ formats! {
 
     format = DrawIo
     name = "draw.io"
-    short_name = "DRAWIO"
     media_type = "application/vnd.jgraph.mxfile"
     extension = "drawio"
     kind = Diagram
@@ -1811,6 +1812,7 @@ formats! {
 
     format = JupyterNotebook
     name = "Jupyter Notebook"
+    short_name = "ipynb"
     media_type = "application/vnd.jupyter"
     extension = "ipynb"
     kind = Document
@@ -1880,7 +1882,6 @@ formats! {
 
     format = Latex
     name = "LaTeX"
-    short_name = "TeX"
     media_type = "text/x-tex"
     extension = "tex"
     kind = Document
@@ -1942,7 +1943,7 @@ formats! {
 
     format = LongRangeZip
     name = "Long Range ZIP"
-    short_name = "LRZIP"
+    short_name = "lrzip"
     media_type = "application/x-lrzip"
     extension = "lrz"
     kind = Compressed
@@ -2458,7 +2459,7 @@ formats! {
 
     format = MsDosBatch
     name = "MS-DOS Batch"
-    short_name = "Batch"
+    short_name = "BAT"
     media_type = "text/x-msdos-batch"
     extension = "bat"
     kind = Other
@@ -2540,7 +2541,7 @@ formats! {
 
     format = NeogeoPocketColorRom
     name = "NEOGEO Pocket Color ROM"
-    short_name = "NGC"
+    short_name = "NGPC"
     media_type = "application/x-neo-geo-pocket-rom"
     extension = "ngc"
     kind = Rom
@@ -2554,7 +2555,7 @@ formats! {
 
     format = NetworkCommonDataForm
     name = "Network Common Data Form"
-    short_name = "NetCDF"
+    short_name = "netCDF"
     media_type = "application/x-netcdf"
     extension = "nc"
     kind = Other
@@ -2575,7 +2576,7 @@ formats! {
 
     format = Nintendo64Rom
     name = "Nintendo 64 ROM"
-    short_name = "Z64"
+    short_name = "N64"
     media_type = "application/x-n64-rom"
     extension = "z64"
     kind = Rom
@@ -2994,7 +2995,7 @@ formats! {
 
     format = OptimizedDalvikExecutable
     name = "Optimized Dalvik Executable"
-    short_name = "DEY"
+    short_name = "ODEX"
     media_type = "application/vnd.android.dey"
     extension = "dey"
     kind = Executable
@@ -3015,14 +3016,14 @@ formats! {
 
     format = PcapCapture
     name = "PCAP Capture"
-    short_name = "PCAP"
+    short_name = "pcap"
     media_type = "application/vnd.tcpdump.pcap"
     extension = "pcap"
     kind = Other
 
     format = PcapNowGenericCapture
     name = "PCAP Now Generic Capture"
-    short_name = "PCAPNG"
+    short_name = "pcapng"
     media_type = "application/x-pcapng"
     extension = "pcapng"
     kind = Other
@@ -3036,7 +3037,7 @@ formats! {
 
     format = PemCertificateSigningRequest
     name = "PEM Certificate Signing Request"
-    short_name = "PEM"
+    short_name = "CSR"
     media_type = "application/x-pem-file"
     extension = "csr"
     kind = Other
@@ -3112,6 +3113,7 @@ formats! {
 
     format = PhantomCine
     name = "Phantom Cine"
+    short_name = "Cine"
     media_type = "video/x-cine"
     extension = "cine"
     kind = Video
@@ -3292,14 +3294,14 @@ formats! {
 
     format = PropertyListBinary
     name = "Property List Binary"
-    short_name = "PLIST"
+    short_name = "plist"
     media_type = "application/x-bplist"
     extension = "plist"
     kind = Other
 
     format = PropertyListXml
     name = "Property List XML"
-    short_name = "PLIST"
+    short_name = "plist"
     media_type = "application/x-plist"
     extension = "plist"
     kind = Other
@@ -3333,7 +3335,7 @@ formats! {
 
     format = QemuCopyOnWrite
     name = "QEMU Copy On Write"
-    short_name = "QCOW"
+    short_name = "qcow"
     media_type = "application/x-qemu-disk"
     extension = "qcow"
     kind = Disk
@@ -3596,7 +3598,6 @@ formats! {
 
     format = SiliconGraphicsMovie
     name = "Silicon Graphics Movie"
-    short_name = "SGI"
     media_type = "video/x-sgi-movie"
     extension = "movie"
     kind = Video
@@ -3878,7 +3879,7 @@ formats! {
 
     format = TapeArchive
     name = "Tape Archive"
-    short_name = "TAR"
+    short_name = "tar"
     media_type = "application/x-tar"
     extension = "tar"
     kind = Archive
@@ -3891,14 +3892,14 @@ formats! {
 
     format = ThirdGenerationPartnershipProject
     name = "3rd Generation Partnership Project"
-    short_name = "3GPP"
+    short_name = "3GP"
     media_type = "video/3gpp"
     extension = "3gp"
     kind = Video
 
     format = ThirdGenerationPartnershipProject2
     name = "3rd Generation Partnership Project 2"
-    short_name = "3GPP2"
+    short_name = "3G2"
     media_type = "video/3gpp2"
     extension = "3g2"
     kind = Video
@@ -4342,7 +4343,6 @@ formats! {
 
     format = XFile
     name = "X File"
-    short_name = "X"
     media_type = "application/directx"
     extension = "x"
     kind = Model

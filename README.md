@@ -127,7 +127,7 @@ Binary Data (BIN).
 - Squashfs
 - StuffIt (SIT)
 - StuffIt X (SITX)
-- Tape Archive (TAR)
+- Tape Archive (tar)
 - Web ARChive (WARC)
 - Windows Imaging Format (WIM)
 - ZIP
@@ -219,7 +219,7 @@ Binary Data (BIN).
 - LZ4
 - Lempel-Ziv Finite State Entropy (LZFSE)
 - Lempel-Ziv-Markov chain algorithm (LZMA)
-- Long Range ZIP (LRZIP)
+- Long Range ZIP (lrzip)
 - Snappy
 - UNIX compress
 - XZ
@@ -252,7 +252,7 @@ Binary Data (BIN).
 - Microsoft Visio 2013 Drawing (VSDX)
 - Microsoft Visio Drawing (VSD)
 - StarChart (SDS)
-- draw.io (DRAWIO)
+- draw.io
 
 ### Disk
 
@@ -261,7 +261,7 @@ Binary Data (BIN).
 - ISO 9660 (ISO)
 - Microsoft Virtual Hard Disk (VHD)
 - Microsoft Virtual Hard Disk 2 (VHDX)
-- QEMU Copy On Write (QCOW)
+- QEMU Copy On Write (qcow)
 - Virtual Machine Disk (VMDK)
 - VirtualBox Virtual Disk Image (VDI)
 
@@ -277,8 +277,8 @@ Binary Data (BIN).
 - Hangul Word Processor (HWP)
 - InDesign Interchange (INX)
 - InDesign Markup Language (IDML)
-- Jupyter Notebook
-- LaTeX (TeX)
+- Jupyter Notebook (ipynb)
+- LaTeX
 - Lotus Word Pro (LWP)
 - Microsoft Publisher Document (PUB)
 - Microsoft Word Document (DOC)
@@ -329,7 +329,7 @@ Binary Data (BIN).
 - New Executable (NE)
 - Nintendo Relocatable Object (NRO)
 - Nintendo Shared Object (NSO)
-- Optimized Dalvik Executable (DEY)
+- Optimized Dalvik Executable (ODEX)
 - Portable Executable (PE)
 - Program Database (PDB)
 - Python Bytecode (PYC)
@@ -398,7 +398,7 @@ Binary Data (BIN).
 - Adobe Illustrator Artwork (AI)
 - Adobe Photoshop Document (PSD)
 - Animated Portable Network Graphics (APNG)
-- Apple Icon Image (ICNS)
+- Apple Icon Image (icns)
 - Basis Universal (Basis)
 - Better Portable Graphics (BPG)
 - Blizzard Picture (BLP)
@@ -503,7 +503,7 @@ Binary Data (BIN).
 ### Metadata
 
 - Android Binary XML (AXML)
-- BitTorrent (Torrent)
+- BitTorrent (torrent)
 - CD Audio (CDA)
 - ID3v2 (ID3)
 - Meta Information Encapsulation (MIE)
@@ -533,7 +533,7 @@ Binary Data (BIN).
 - Cinema 4D (C4D)
 - Collaborative Design Activity (COLLADA)
 - Design Web Format (DWF)
-- Design Web Format XPS (DWFX)
+- Design Web Format XPS (DWFx)
 - Drawing Interchange Format ASCII (DXF)
 - Drawing Interchange Format Binary (DXF)
 - E57
@@ -580,7 +580,7 @@ Binary Data (BIN).
 - Universal Scene Description ZIP (USDZ)
 - Virtual Reality Modeling Language (VRML)
 - Wavefront Object (OBJ)
-- X File (X)
+- X File
 - openNURBS (3DM)
 - quick3D (Q3O)
 
@@ -619,18 +619,18 @@ Binary Data (BIN).
 - Lua Script
 - MATLAB MAT-File (MAT)
 - MPEG-4 Part 14 (MP4)
-- MS-DOS Batch (Batch)
+- MS-DOS Batch (BAT)
 - Microsoft Compiled HTML Help (CHM)
 - Microsoft Project Plan (MPP)
 - Microsoft Visual Studio Solution (SLN)
 - MusicXML
 - MusicXML ZIP (MXL)
-- Network Common Data Form (NetCDF)
+- Network Common Data Form (netCDF)
 - Ogg Multiplex Profile (OGX)
-- PCAP Capture (PCAP)
-- PCAP Now Generic Capture (PCAPNG)
+- PCAP Capture (pcap)
+- PCAP Now Generic Capture (pcapng)
 - PEM Certificate (PEM)
-- PEM Certificate Signing Request (PEM)
+- PEM Certificate Signing Request (CSR)
 - PEM Private Key (PEM)
 - PEM Public Key (PEM)
 - PGP Message (PGP)
@@ -641,8 +641,8 @@ Binary Data (BIN).
 - Perl Script
 - Personal Storage Table (PST)
 - Plain Text (TXT)
-- Property List Binary (PLIST)
-- Property List XML (PLIST)
+- Property List Binary (plist)
+- Property List XML (plist)
 - Python Pickle (Pickle)
 - Python Script
 - RealMedia (RM)
@@ -672,7 +672,7 @@ Binary Data (BIN).
 - Android App Bundle (AAB)
 - Android Package (APK)
 - AppImage
-- Debian Package (DEB)
+- Debian Package (deb)
 - Enterprise Application Archive (EAR)
 - Google Chrome Extension (CRX)
 - Java Archive (JAR)
@@ -721,9 +721,9 @@ Binary Data (BIN).
 - Game Boy ROM (GB)
 - Game Gear ROM (GG)
 - Mega Drive ROM (MD)
-- NEOGEO Pocket Color ROM (NGC)
+- NEOGEO Pocket Color ROM (NGPC)
 - NEOGEO Pocket ROM (NGP)
-- Nintendo 64 ROM (Z64)
+- Nintendo 64 ROM (N64)
 - Nintendo DS ROM (NDS)
 - Nintendo Entertainment System ROM (NES)
 - Nintendo Switch ROM (XCI)
@@ -766,8 +766,8 @@ Binary Data (BIN).
 
 ### Video
 
-- 3rd Generation Partnership Project (3GPP)
-- 3rd Generation Partnership Project 2 (3GPP2)
+- 3rd Generation Partnership Project (3GP)
+- 3rd Generation Partnership Project 2 (3G2)
 - 4X Movie (4XM)
 - Actions Media Video (AMV)
 - Apple QuickTime (MOV)
@@ -798,10 +798,10 @@ Binary Data (BIN).
 - NuppelVideo (NUV)
 - Ogg Media (OGM)
 - Ogg Theora (Theora)
-- Phantom Cine
+- Phantom Cine (Cine)
 - REDCODE RAW (R3D)
 - RealVideo (RV)
-- Silicon Graphics Movie (SGI)
+- Silicon Graphics Movie
 - Smacker Video (SMK)
 - Sony Movie (MQV)
 - Vector Quantized Animation (VQA)

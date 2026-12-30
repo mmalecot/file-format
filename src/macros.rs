@@ -34,6 +34,7 @@ macro_rules! formats {
         /// [`media_type`](Self::media_type), [`extension`](Self::extension), and
         /// [`kind`](Self::kind).
         #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+        #[expect(unused_attributes, reason = "some short names are the same as the extension")]
         #[non_exhaustive]
         pub enum FileFormat {
             $(

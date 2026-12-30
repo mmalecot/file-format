@@ -138,7 +138,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
 - `reader-hdf5` - Enables [Hierarchical Data Format 5 (HDF5)](`FileFormat::HierarchicalDataFormat5`)
   based file formats detection.
   * [Bathymetric Attributed Grid (BAG)](`FileFormat::BathymetricAttributedGrid`)
-  * [Network Common Data Form (NetCDF)](`FileFormat::NetworkCommonDataForm`)
+  * [Network Common Data Form (netCDF)](`FileFormat::NetworkCommonDataForm`)
 - `reader-html` - Enables [HyperText Markup Language (HTML)](`FileFormat::HypertextMarkupLanguage`)
   detection for the documents that start with neither a document type nor their root element.
 - `reader-id3v2` - Enables [ID3v2 (ID3)](`FileFormat::Id3v2`) based file formats detection.
@@ -160,7 +160,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
   * [GeoJSON](`FileFormat::Geojson`)
   * [JSON Feed](`FileFormat::JsonFeed`)
   * [JSON Lines (JSONL)](`FileFormat::JsonLines`)
-  * [Jupyter Notebook](`FileFormat::JupyterNotebook`)
+  * [Jupyter Notebook (ipynb)](`FileFormat::JupyterNotebook`)
   * [TopoJSON](`FileFormat::Topojson`)
 - `reader-mp4` - Enables [MPEG-4 Part 14 (MP4)](`FileFormat::Mpeg4Part14`) based file formats
   detection.
@@ -221,7 +221,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
   * [OpenDocument Spreadsheet Flat XML (FODS)](`FileFormat::OpendocumentSpreadsheetFlatXml`)
   * [OpenDocument Text Flat XML (FODT)](`FileFormat::OpendocumentTextFlatXml`)
   * [OpenStreetMap XML (OSM)](`FileFormat::OpenstreetmapXml`)
-  * [Property List XML (PLIST)](`FileFormat::PropertyListXml`)
+  * [Property List XML (plist)](`FileFormat::PropertyListXml`)
   * [Really Simple Syndication (RSS)](`FileFormat::ReallySimpleSyndication`)
   * [Scalable Vector Graphics (SVG)](`FileFormat::ScalableVectorGraphics`)
   * [Simple Object Access Protocol (SOAP)](`FileFormat::SimpleObjectAccessProtocol`)
@@ -238,7 +238,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
   * [XML Schema Definition (XSD)](`FileFormat::XmlSchemaDefinition`)
   * [XML Shareable Playlist Format (XSPF)](`FileFormat::XmlShareablePlaylistFormat`)
   * [XSL Transformations (XSLT)](`FileFormat::XslTransformations`)
-  * [draw.io (DRAWIO)](`FileFormat::DrawIo`)
+  * [draw.io](`FileFormat::DrawIo`)
 - `reader-zip` - Enables [ZIP](`FileFormat::Zip`)-based file formats detection.
   * [3D Manufacturing Format (3MF)](`FileFormat::ThreeDimensionalManufacturingFormat`)
   * [Additive Manufacturing File Format (AMF)](`FileFormat::AdditiveManufacturingFileFormat`)
@@ -252,7 +252,7 @@ reader, an [Office Open XML Document (DOCX)](`FileFormat::OfficeOpenXmlDocument`
   * [Autodesk 123D (123DX)](`FileFormat::Autodesk123d`)
   * [Circuit Diagram Document (CDDX)](`FileFormat::CircuitDiagramDocument`)
   * [CorelDRAW Drawing (CDR)](`FileFormat::CoreldrawDrawing`)
-  * [Design Web Format XPS (DWFX)](`FileFormat::DesignWebFormatXps`)
+  * [Design Web Format XPS (DWFx)](`FileFormat::DesignWebFormatXps`)
   * [Electronic Publication (EPUB)](`FileFormat::ElectronicPublication`)
   * [Enterprise Application Archive (EAR)](`FileFormat::EnterpriseApplicationArchive`)
   * [FictionBook ZIP (FBZ)](`FileFormat::FictionbookZip`)

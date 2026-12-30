@@ -17,7 +17,8 @@
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 - Change the short name of `OpenXmlPaperSpecification` from "OXPS" to "OpenXPS"
 - Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
-- Drop the short names of `Ar`, `SevenZ` and `Xcf`, which are now their names
+- Drop the short names of `Ar`, `DrawIo`, `Latex`, `SevenZ`, `SiliconGraphicsMovie` and `Xcf`, which
+  have no abbreviation of their own
 - Enable `reader` feature by default (use `default-features = false` to only check the signatures)
 - Rename `AdaptableScalableTextureCompression` to `AdaptiveScalableTextureCompression`
 - Rename `AdditiveManufacturingFormat` to `AdditiveManufacturingFileFormat`
@@ -90,7 +91,7 @@
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Autodesk Alias (WIRE) detection for version 9 and older
 - Improve AV1 Image File Format (AVIF) detection for the files with a minimal header
-- Improve BitTorrent (Torrent) detection for files without tracker
+- Improve BitTorrent (torrent) detection for files without tracker
 - Improve Blender (BLEND) detection for compressed files when using `reader-gzip` feature
 - Improve Cineon (CIN) detection for files in little-endian order
 - Improve Common Object File Format (COFF) detection for ARM64
@@ -139,7 +140,7 @@
 - Improve MP3 URL (M3U) and SHOUTcast Playlist (PLS) detection for other beginnings
 - Improve MPEG-2 Transport Stream (TS) detection for packets of 204 bytes
 - Improve MPEG-4 Part 14 (MP4) detection for streaming files and other brands
-- Improve MS-DOS Batch (Batch) detection for other letter cases
+- Improve MS-DOS Batch (BAT) detection for other letter cases
 - Improve Nikon Electronic Format (NEF) and Sony Alpha Raw (ARW) detection for other cameras when
   using `reader-tiff` feature
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
@@ -147,8 +148,8 @@
   feature
 - Improve OpenDocument detection for packages without media type when using `reader-zip` feature
 - Improve Panasonic RAW (RW2) detection for older cameras
-- Improve PCAP Capture (PCAP) detection for captures in nanoseconds
-- Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
+- Improve PCAP Capture (pcap) detection for captures in nanoseconds
+- Improve PEM Certificate Signing Request (CSR) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
 - Improve Plain Text (TXT) detection for the output of programs and for texts in UTF-16 or in old
   encodings when using `reader-txt` feature
@@ -165,7 +166,7 @@
   feature
 - Improve SubRip Text (SRT) detection when the first subtitle has the number 0 or follows a blank
   line
-- Improve Tape Archive (TAR) detection for archives older than the POSIX standard
+- Improve Tape Archive (tar) detection for archives older than the POSIX standard
 - Improve Ultimate Soundtracker Module (MOD) detection for modules made by other trackers
 - Improve Ultimate Soundtracker Module (MOD) detection for modules with 15 samples
 - Improve Universal Scene Description ASCII (USDA) detection for later versions
@@ -209,7 +210,7 @@
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus RAW Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
-- Fix PCAP Now Generic Capture (PCAPNG) signature
+- Fix PCAP Now Generic Capture (pcapng) signature
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as bzip2
@@ -219,11 +220,17 @@
 - Fix plain text detected as Monkey's Audio (APE)
 - Fix plain text detected as MPEG-2 Transport Stream (TS) and BDAV MPEG-2 Transport Stream (M2TS)
 - Fix plain text detected as MTV
-- Fix plain text detected as Silicon Graphics Movie (SGI)
+- Fix plain text detected as Silicon Graphics Movie
 - Fix plain text detected as TrueType (TTF)
 - Fix plain text detected as zoo
 - Fix printer files of WordPerfect detected as Corel Presentations (SHW)
 - Fix raw photos of other cameras detected as Sony Alpha Raw (ARW)
+- Fix the short names of 3rd Generation Partnership Project (3GP), 3rd Generation Partnership
+  Project 2 (3G2), Apple Icon Image (icns), BitTorrent (torrent), Debian Package (deb), Design Web
+  Format XPS (DWFx), Long Range ZIP (lrzip), MS-DOS Batch (BAT), NEOGEO Pocket Color ROM (NGPC),
+  Nintendo 64 ROM (N64), Optimized Dalvik Executable (ODEX), PCAP Capture (pcap), PCAP Now Generic
+  Capture (pcapng), PEM Certificate Signing Request (CSR), QEMU Copy On Write (qcow) and Tape
+  Archive (tar)
 - Fix the spelling of the names of AU, Canon RAW (CRW), Canon RAW 2 (CR2), Canon RAW 3 (CR3),
   Dynamic-Link Library (DLL), eXtensible ARchive (XAR), Fujifilm RAW (RAF), Mozilla ARchive (MAR),
   MPEG-1/2 Audio Layer II (MP2), MPEG-1/2 Audio Layer III (MP3), Olympus RAW Format (ORF), Panasonic
@@ -327,7 +334,7 @@
 - JPEG XS Codestream (JXSC)
 - JSON Lines (JSONL)
 - Jupiter Tessellation (JT)
-- Jupyter Notebook
+- Jupyter Notebook (ipynb)
 - KeePass Database (KDBX)
 - Kodak Digital Camera (KDC)
 - Kodak Digital Camera Raw (DCR)
@@ -355,7 +362,7 @@
 - Multi-Picture Format (MPO)
 - MultiTracker Module (MTM)
 - National Imagery Transmission Format (NITF)
-- Network Common Data Form (NetCDF)
+- Network Common Data Form (netCDF)
 - Nintendo Relocatable Object (NRO)
 - Nullsoft Video (NSV)
 - NuppelVideo (NUV)
@@ -373,7 +380,7 @@
 - OpenStreetMap XML (OSM)
 - PaintShop Pro Image (PSP)
 - Pentax Electronic File (PEF)
-- Phantom Cine
+- Phantom Cine (Cine)
 - PlayStation VAG (VAG)
 - PMTiles
 - Poly Tracker Module (PTM)
@@ -385,8 +392,8 @@
 - Printer Font Metrics (PFM)
 - Program Database (PDB)
 - Progressive Graphics File (PGF)
-- Property List Binary (PLIST)
-- Property List XML (PLIST)
+- Property List Binary (plist)
+- Property List XML (plist)
 - Protracker Studio Module (PSM)
 - Python Bytecode (PYC)
 - Python Pickle (Pickle)
@@ -426,7 +433,7 @@
 - Wavefront Object (OBJ)
 - Web ARChive (WARC)
 - X BitMap (XBM)
-- X File (X)
+- X File
 - XML Schema Definition (XSD)
 - xWMA
 
