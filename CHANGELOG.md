@@ -325,6 +325,7 @@
 
 ## New formats support
 
+- 3D XML (3DXML)
 - 4X Movie (4XM)
 - AC3D
 - Adobe Font Metrics (AFM)
@@ -358,6 +359,7 @@
 - BSB Nautical Chart (KAP)
 - Caligari trueSpace (COB)
 - ChemDraw Exchange (CDX)
+- Chemical Markup Language (CML)
 - Common Data Format (CDF)
 - Computer Graphics Metafile (CGM)
 - Core Audio Format (CAF)
@@ -389,6 +391,7 @@
 - Flexible File Format (3F)
 - Fourth Extended File System (ext4)
 - Galaxy Music System Module (J2B)
+- GDAL Virtual Format (VRT)
 - General Digital Music (GDM)
 - GeoJSON
 - GeoPackage (GPKG)
@@ -451,7 +454,11 @@
 - Moflex
 - Multi-Picture Format (MPO)
 - MultiTracker Module (MTM)
+- MuseScore (MSCX)
+- MuseScore ZIP (MSCZ)
+- Music Encoding Initiative (MEI)
 - National Imagery Transmission Format (NITF)
+- Navigation Control File (NCX)
 - Nearly Raw Raster Data (NRRD)
 - NES Sound Format (NSF)
 - Network Common Data Form (netCDF)
@@ -460,6 +467,7 @@
 - NuGet Package (NUPKG)
 - Nullsoft Video (NSV)
 - NumPy Array (NPY)
+- NumPy Array ZIP (NPZ)
 - NuppelVideo (NUV)
 - NUT
 - Object File Format (OFF)
@@ -497,6 +505,8 @@
 - Protracker Studio Module (PSM)
 - Python Bytecode (PYC)
 - Python Pickle (Pickle)
+- QGIS Project (QGS)
+- QGIS Project ZIP (QGZ)
 - Quake II Model (MD2)
 - Quake III Model (MD3)
 - Quake Model (MDL)

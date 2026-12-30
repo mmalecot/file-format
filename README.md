@@ -397,6 +397,7 @@ Data (BIN).
 - Bathymetric Attributed Grid (BAG)
 - FlatGeobuf (FGB)
 - Flexible and Interoperable Data Transfer (FIT)
+- GDAL Virtual Format (VRT)
 - GPS Exchange Format (GPX)
 - GRIB
 - GeoJSON
@@ -413,6 +414,8 @@ Data (BIN).
 - OpenStreetMap Protocolbuffer Binary Format (PBF)
 - OpenStreetMap XML (OSM)
 - PMTiles
+- QGIS Project (QGS)
+- QGIS Project ZIP (QGZ)
 - Shapefile (SHP)
 - TopoJSON
 - Training Center XML (TCX)
@@ -543,6 +546,7 @@ Data (BIN).
 - Extensible Metadata Platform (XMP)
 - ID3v2 (ID3)
 - Meta Information Encapsulation (MIE)
+- Navigation Control File (NCX)
 - Program Database (PDB)
 - TASTy
 - Windows Shortcut (LNK)
@@ -552,6 +556,7 @@ Data (BIN).
 
 - 3D Manufacturing Format (3MF)
 - 3D Studio (3DS)
+- 3D XML (3DXML)
 - 3ds Max (MAX)
 - AC3D
 - ASCII Scene Export (ASE)
@@ -567,6 +572,7 @@ Data (BIN).
 - Blender (BLEND)
 - Blitz3D (B3D)
 - Caligari trueSpace (COB)
+- Chemical Markup Language (CML)
 - Cinema 4D (C4D)
 - Collaborative Design Activity (COLLADA)
 - Design Web Format (DWF)
@@ -658,10 +664,14 @@ Data (BIN).
 - MS-DOS Batch (BAT)
 - Microsoft Project Plan (MPP)
 - Microsoft Visual Studio Solution (SLN)
+- MuseScore (MSCX)
+- MuseScore ZIP (MSCZ)
+- Music Encoding Initiative (MEI)
 - MusicXML
 - MusicXML ZIP (MXL)
 - Network Common Data Form (netCDF)
 - NumPy Array (NPY)
+- NumPy Array ZIP (NPZ)
 - Ogg Multiplex Profile (OGX)
 - Outlook Item (MSG)
 - PCAP Capture (pcap)

@@ -374,6 +374,7 @@ impl FileFormat {
     fn from_root(root: &Root<'_>) -> Option<Self> {
         let namespace = root.namespace();
         let holds = |value| root.attributes.iter().any(|(_, other)| *other == value);
+        let contains = |tag| root.content.is_some_and(|content| content.contains(tag));
         Some(match root.local_name() {
             "abiword" | "awml" if root.attribute("template") == Some("true") => {
                 Self::AbiwordTemplate
@@ -387,6 +388,9 @@ impl FileFormat {
             {
                 Self::Atom
             }
+            "cml" => Self::ChemicalMarkupLanguage,
+            "molecule" if contains("<atomArray") => Self::ChemicalMarkupLanguage,
+            _ if namespace.starts_with("http://www.xml-cml.org/") => Self::ChemicalMarkupLanguage,
             "COLLADA" => Self::CollaborativeDesignActivity,
             "mxfile" | "mxGraphModel" => Self::DrawIo,
             "X3D" => Self::Extensible3d,
@@ -396,6 +400,7 @@ impl FileFormat {
                 Self::XslTransformations
             }
             "FictionBook" => Self::Fictionbook,
+            "OGRVRTDataSource" | "VRTDataset" => Self::GdalVirtualFormat,
             "CityModel" | "FeatureCollection"
                 if root
                     .attributes
@@ -419,7 +424,12 @@ impl FileFormat {
             "kml" => Self::KeyholeMarkupLanguage,
             "math" => Self::MathematicalMarkupLanguage,
             "MPD" => Self::MpegDashMediaPresentationDescription,
+            "museScore" if contains("<Score") || contains("<programVersion") => Self::Musescore,
+            _ if namespace == "http://www.music-encoding.org/ns/mei" => {
+                Self::MusicEncodingInitiative
+            }
             "score-partwise" | "score-timewise" => Self::Musicxml,
+            "ncx" => Self::NavigationControlFile,
             "document" if namespace == "urn:oasis:names:tc:opendocument:xmlns:office:1.0" => {
                 match root.attribute("office:mimetype")? {
                     "application/vnd.oasis.opendocument.graphics" => {
@@ -437,6 +447,7 @@ impl FileFormat {
             }
             "osm" => Self::OpenstreetmapXml,
             "plist" => Self::PropertyListXml,
+            "qgis" if root.attribute("projectname").is_some() => Self::QgisProject,
             "rss" => Self::ReallySimpleSyndication,
             "SVG" | "svg" => Self::ScalableVectorGraphics,
             "Envelope"
@@ -450,6 +461,7 @@ impl FileFormat {
             }
             "smil" if root.prolog.contains("<?wpl ") => Self::WindowsMediaPlaylist,
             "smil" => Self::SynchronizedMultimediaIntegrationLanguage,
+            "Model_3dxml" => Self::ThreeDimensionalXml,
             "map" if root.attribute("orientation").is_some() => Self::TileMapXml,
             "tileset" => Self::TileSetXml,
             "tt" if namespace.starts_with("http://www.w3.org/ns/ttml") => {

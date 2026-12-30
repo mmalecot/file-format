@@ -212,6 +212,45 @@ for index, order in enumerate((0x10, 0x18), 1):
 
 
 @fixture(
+    "metadata/navigation_control_file.ncx",
+    opens=python(
+        """
+from urllib.request import urlopen
+from epub.ncx import parse_toc
+from lxml import etree
+grammar = etree.DTD(urlopen("https://dl.daisy.org/standards/z3986/2005/ncx-2005-1.dtd"))
+contents = parse_toc(open(path).read())
+(chapter,) = contents.nav_map.nav_point
+((label, _, _),) = chapter.labels
+print(grammar.validate(etree.parse(path)), contents.title, label, chapter.src)
+""",
+        *("epub", "lxml"),
+        output="True Fixture Hello chapter.xhtml",
+    ),
+)
+def navigation_control_file() -> bytes:
+    """The table of contents of a book of one chapter, from ANSI/NISO Z39.86."""
+    # The standard requires these four properties, the last two being 0 without printed pages
+    return f"""\
+{XML}<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta name="dtb:uid" content="fixture"/>
+    <meta name="dtb:depth" content="1"/>
+    <meta name="dtb:totalPageCount" content="0"/>
+    <meta name="dtb:maxPageNumber" content="0"/>
+  </head>
+  <docTitle><text>Fixture</text></docTitle>
+  <navMap>
+    <navPoint id="chapter" playOrder="1">
+      <navLabel><text>Hello</text></navLabel>
+      <content src="chapter.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>
+""".encode()
+
+
+@fixture(
     "metadata/tasty.tasty",
     opens=command("scalac", "-decompile", "-color:never", "{}", output="trait tasty"),
 )

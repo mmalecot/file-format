@@ -1136,6 +1136,14 @@ formats! {
         signatures: [b"VjCD0100"],
     ),
 
+    ChemicalMarkupLanguage: (
+        name: "Chemical Markup Language",
+        short_name: "CML",
+        media_type: "chemical/x-cml",
+        extension: "cml",
+        kind: Model,
+    ),
+
     Cinema4d: (
         name: "Cinema 4D",
         short_name: "C4D",
@@ -2071,6 +2079,14 @@ formats! {
             { 32752: b"TMR SEGA", 32767: b"\x7E" },
             { 32752: b"TMR SEGA", 32767: b"\x7F" },
         ],
+    ),
+
+    GdalVirtualFormat: (
+        name: "GDAL Virtual Format",
+        short_name: "VRT",
+        media_type: "application/x-gdal-vrt+xml",
+        extension: "vrt",
+        kind: Geospatial,
     ),
 
     GeneralDigitalMusic: (
@@ -3938,6 +3954,30 @@ formats! {
         ],
     ),
 
+    Musescore: (
+        name: "MuseScore",
+        short_name: "MSCX",
+        media_type: "application/x-musescore+xml",
+        extension: "mscx",
+        kind: Other,
+    ),
+
+    MusescoreZip: (
+        name: "MuseScore ZIP",
+        short_name: "MSCZ",
+        media_type: "application/x-musescore",
+        extension: "mscz",
+        kind: Other,
+    ),
+
+    MusicEncodingInitiative: (
+        name: "Music Encoding Initiative",
+        short_name: "MEI",
+        media_type: "application/x-mei+xml",
+        extension: "mei",
+        kind: Other,
+    ),
+
     MusicalInstrumentDigitalInterface: (
         name: "Musical Instrument Digital Interface",
         short_name: "MIDI",
@@ -3972,6 +4012,14 @@ formats! {
             b"NITF0",
             b"NSIF0",
         ],
+    ),
+
+    NavigationControlFile: (
+        name: "Navigation Control File",
+        short_name: "NCX",
+        media_type: "application/x-dtbncx+xml",
+        extension: "ncx",
+        kind: Metadata,
     ),
 
     NearlyRawRasterData: (
@@ -4195,6 +4243,14 @@ formats! {
         extension: "npy",
         kind: Other,
         signatures: [b"\x93NUMPY"],
+    ),
+
+    NumpyArrayZip: (
+        name: "NumPy Array ZIP",
+        short_name: "NPZ",
+        media_type: "application/x-npz",
+        extension: "npz",
+        kind: Other,
     ),
 
     Nuppelvideo: (
@@ -5286,6 +5342,22 @@ formats! {
         signatures: [b"QFI\xFB"],
     ),
 
+    QgisProject: (
+        name: "QGIS Project",
+        short_name: "QGS",
+        media_type: "application/x-qgis-project",
+        extension: "qgs",
+        kind: Geospatial,
+    ),
+
+    QgisProjectZip: (
+        name: "QGIS Project ZIP",
+        short_name: "QGZ",
+        media_type: "application/x-qgis-project-container",
+        extension: "qgz",
+        kind: Geospatial,
+    ),
+
     Quake2Model: (
         name: "Quake II Model",
         short_name: "MD2",
@@ -6253,6 +6325,14 @@ formats! {
             { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"\x02", 8: b"\x0A", 16: b"==" },
             { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"==" },
         ],
+    ),
+
+    ThreeDimensionalXml: (
+        name: "3D XML",
+        short_name: "3DXML",
+        media_type: "model/x-3dxml",
+        extension: "3dxml",
+        kind: Model,
     ),
 
     ThreeDsMax: (

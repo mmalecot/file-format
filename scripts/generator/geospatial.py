@@ -695,6 +695,79 @@ Point {LONGITUDE} {LATITUDE}
 """.encode()
 
 
+@fixture(
+    "geospatial/gdal_virtual_format_1.vrt",
+    opens=python(
+        "import rasterio; map = rasterio.open(path);"
+        "print(map.driver, map.crs, map.read().tolist(), map.lnglat())",
+        "rasterio",
+        output=f"VRT EPSG:4326 [[[42]]] ({LONGITUDE}, {LATITUDE})",
+    ),
+)
+def gdal_virtual_format() -> bytes:
+    """The gray pixel of the PNG fixture, whose value it changes from 0 to 42."""
+    return f"""\
+<VRTDataset rasterXSize="1" rasterYSize="1">
+  <SRS>EPSG:4326</SRS>
+  <GeoTransform>{LONGITUDE - 0.5}, 1, 0, {LATITUDE + 0.5}, 0, -1</GeoTransform>
+  <VRTRasterBand dataType="Byte" band="1">
+    <ComplexSource>
+      <SourceFilename relativeToVRT="1">../image/portable_network_graphics.png</SourceFilename>
+      <ScaleOffset>42</ScaleOffset>
+    </ComplexSource>
+  </VRTRasterBand>
+</VRTDataset>
+""".encode()
+
+
+@fixture("geospatial/gdal_virtual_format_2.vrt", opens=located)
+def gdal_virtual_format_of_vectors() -> bytes:
+    """A point, written as GeoJSON in place of the name of a file."""
+    return f"""\
+<OGRVRTDataSource>
+  <OGRVRTLayer name="fixture">
+    <SrcDataSource>{json.dumps(POINT)}</SrcDataSource>
+    <SrcLayer>OGRGeoJSON</SrcLayer>
+  </OGRVRTLayer>
+</OGRVRTDataSource>
+""".encode()
+
+
+# Opens a project with QGIS, whose image of 800 MB should be pulled before: a reader has 3 minutes
+titled = command(
+    *("docker", "run", "--rm", "--network", "none", "--volume", "{}:{}:ro"),
+    *("--env", "QT_QPA_PLATFORM=offscreen", "qgis/qgis:3.44.17", "python3", "-c"),
+    """
+import sys
+from qgis.core import QgsApplication, QgsProject
+application = QgsApplication([], False)
+application.initQgis()
+project = QgsProject.instance()
+print(project.read(sys.argv[1]), project.title(), len(project.mapLayers()))
+application.exitQgis()
+""",
+    "{}",
+    output="True Fixture 0\n",
+)
+
+
+@fixture("geospatial/qgis_project.qgs", opens=titled)
+def qgis_project() -> bytes:
+    """A project with a title and no layer."""
+    return b"""\
+<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
+<qgis projectname="Fixture" version="3.44.17-Solothurn">
+  <title>Fixture</title>
+</qgis>
+"""
+
+
+@fixture("geospatial/qgis_project_zip.qgz", opens=titled)
+def qgis_project_zip() -> bytes:
+    """The same project."""
+    return zip_file({"fixture.qgs": qgis_project()})
+
+
 def training_center_xml() -> str:
     """Returns an activity with a single position."""
     position = (

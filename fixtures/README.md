@@ -3,7 +3,7 @@
 Complete and minimal files, made by the [generator](../scripts/generator) from the specifications of
 their formats. Nothing in them is copied from existing files.
 
-868 of the 891 fixtures are opened by a program that is independent of this crate.
+879 of the 902 fixtures are opened by a program that is independent of this crate.
 
 ## Unconfirmed
 

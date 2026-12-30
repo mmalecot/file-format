@@ -73,6 +73,18 @@ fn test_bzip2_in_text() {
     );
 }
 
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_chemical_markup_language_molecule() {
+    for xml in [
+        "<molecule><atomArray><atom/></atomArray></molecule>",
+        r#"<molecule xmlns="http://www.xml-cml.org/schema"/>"#,
+    ] {
+        let fmt = FileFormat::from_bytes(xml);
+        assert_eq!(fmt, FileFormat::ChemicalMarkupLanguage, "{xml}");
+    }
+}
+
 #[test]
 fn test_common_object_file_format_in_other_data() {
     // Nodes of a TIN of ArcInfo, whose first bytes are the ones of an object for Itanium
@@ -168,10 +180,12 @@ fn test_extensible_markup_language_long_comment() {
 #[cfg(feature = "reader-xml")]
 #[test]
 fn test_extensible_markup_language_other_roots() {
-    // FreeMind map and description of a SOAP service
+    // FreeMind map, styles of MuseScore and of a QGIS layer, and description of a SOAP service
     for xml in [
         r#"<map version="1.0.1"><node TEXT="Hello"/></map>"#,
         r#"<?xml version="1.0"?><map version="1.0.1"><node TEXT="Hello"/></map>"#,
+        r#"<?xml version="1.0"?><museScore version="4.60"><Style></Style></museScore>"#,
+        r#"<?xml version="1.0"?><qgis version="3.40" styleCategories="Fields"><flags/></qgis>"#,
         concat!(
             r#"<?xml version="1.0"?><definitions xmlns="http://schemas.xmlsoap.org/wsdl/" "#,
             r#"xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"><binding name="a" type="b">"#,
@@ -631,6 +645,15 @@ fn test_musicxml_zip_in_other_containers() {
     assert_eq!(fmt, FileFormat::Zip);
     let fmt = FileFormat::from_bytes(archive("application/hwp+zip"));
     assert_eq!(fmt, FileFormat::OpenWordProcessorMarkupLanguage);
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_numpy_array_zip_with_other_files() {
+    let fmt = FileFormat::from_bytes(zip_archive(&[("x.npy", ""), ("group/y.npy", "")]));
+    assert_eq!(fmt, FileFormat::NumpyArrayZip);
+    let fmt = FileFormat::from_bytes(zip_archive(&[("x.npy", ""), ("labels.txt", "")]));
+    assert_eq!(fmt, FileFormat::Zip);
 }
 
 #[test]

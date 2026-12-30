@@ -1,0 +1,10 @@
+<VRTDataset rasterXSize="1" rasterYSize="1">
+  <SRS>EPSG:4326</SRS>
+  <GeoTransform>22.0, 1, 0, 45.5, 0, -1</GeoTransform>
+  <VRTRasterBand dataType="Byte" band="1">
+    <ComplexSource>
+      <SourceFilename relativeToVRT="1">../image/portable_network_graphics.png</SourceFilename>
+      <ScaleOffset>42</ScaleOffset>
+    </ComplexSource>
+  </VRTRasterBand>
+</VRTDataset>

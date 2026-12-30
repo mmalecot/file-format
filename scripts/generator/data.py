@@ -33,7 +33,7 @@ from containers import (
 )
 from other import armor, der_certificate, notes, rows
 from package import message
-from readers import command, every, python, seven_zip
+from readers import bun, command, every, python, seven_zip
 from registry import Reader, fixture
 
 # Plain data and generic containers
@@ -841,13 +841,26 @@ def matlab_mat_file_7_3() -> bytes:
         "import numpy; print(repr(numpy.load(path)))", "numpy", output="array([42], dtype=int32)"
     ),
 )
-def numpy_array() -> bytes:
+def numpy_array(number: int = 42) -> bytes:
     """An array of one number."""
     # Type (32-bit integers, little-endian), order of the values, dimensions, then spaces, so that
     # the values start at a multiple of 64 bytes
     header = b"{'descr': '<i4', 'fortran_order': False, 'shape': (1,), }".ljust(117) + b"\n"
     # Signature, version, size of the header
-    return b"\x93NUMPY" + pack("<BBH", 1, 0, len(header)) + header + pack("<i", 42)
+    return b"\x93NUMPY" + pack("<BBH", 1, 0, len(header)) + header + pack("<i", number)
+
+
+@fixture(
+    "other/numpy_array_zip.npz",
+    opens=python(
+        "import numpy; arrays = numpy.load(path); print({name: arrays[name] for name in arrays})",
+        "numpy",
+        output="{'arr_0': array([1], dtype=int32), 'arr_1': array([42], dtype=int32)}",
+    ),
+)
+def numpy_array_zip() -> bytes:
+    """Two arrays of one number, under the names that NumPy gives by default."""
+    return zip_file({"arr_0.npy": numpy_array(1), "arr_1.npy": numpy_array()})
 
 
 @fixture(
@@ -1838,13 +1851,18 @@ def wordperfect_macro() -> bytes:
     return header + index + description + "Hello\0".encode("utf-16-le")
 
 
-def musicxml_zip(name: str, media_type: str = "") -> bytes:
-    """A whole note."""
+def score_zip(name: str, content: bytes, media_type: str = "") -> bytes:
+    """Returns the archive of a score, whose container gives its name."""
     kind = f' media-type="{media_type}+xml"' if media_type else ""
     root = f'<rootfile full-path="{name}"{kind}/>'
     container = f"{XML}<container><rootfiles>{root}</rootfiles></container>"
     entries = {"mimetype": media_type} if media_type else {}
-    return zip_file(entries | {"META-INF/container.xml": container, name: XML + notes()})
+    return zip_file(entries | {"META-INF/container.xml": container, name: content})
+
+
+def musicxml_zip(name: str, media_type: str = "") -> bytes:
+    """A whole note."""
+    return score_zip(name, (XML + notes()).encode(), media_type)
 
 
 # The media type came with MusicXML 3.1, but MuseScore and others still write files without it
@@ -1860,6 +1878,107 @@ for index, arguments in enumerate(
             output='oct="4" pname="c"',
         ),
     )(partial(musicxml_zip, *arguments))
+
+
+# Opens a score with MuseScore 4, compiled for browsers. Without `fetch`, it reads its own files
+# from the disk.
+engraved = bun(
+    """
+globalThis.fetch = undefined;
+const { default: MuseScore } = await import("webmscore@1.2.1");
+await MuseScore.ready;
+const data = new Uint8Array(await Bun.file(path).arrayBuffer());
+const score = await MuseScore.load(path.split(".").at(-1), data);
+const [, step, octave] = (await score.saveXml()).match(/<step>(.)<\\/step>\\s*<octave>(.)/);
+console.log(await score.title(), step, octave);
+""",
+    "Fixture C 4\n",
+)
+
+
+@fixture("other/musescore.mscx", opens=engraved)
+def musescore() -> bytes:
+    """A title and a whole note, for MuseScore 4."""
+    return f"""\
+{XML}<museScore version="4.00">
+  <programVersion>4.0.0</programVersion>
+  <Score>
+    <Division>480</Division>
+    <metaTag name="workTitle">Fixture</metaTag>
+    <Part>
+      <Staff id="1"/>
+      <Instrument id="piano">
+        <Channel><program value="0"/></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Chord>
+            <durationType>whole</durationType>
+            <Note><pitch>60</pitch><tpc>14</tpc></Note>
+          </Chord>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>
+""".encode()
+
+
+@fixture("other/musescore_zip.mscz", opens=every(engraved, seven_zip("fixture.mscx")))
+def musescore_zip() -> bytes:
+    """The same score."""
+    return score_zip("fixture.mscx", musescore())
+
+
+@fixture(
+    "other/music_encoding_initiative.mei",
+    opens=python(
+        """
+from urllib.request import urlopen
+import verovio
+from lxml import etree
+schema = etree.RelaxNG(etree.parse(urlopen("https://music-encoding.org/schema/5.1/mei-all.rng")))
+tool = verovio.toolkit()
+tool.loadFile(path)
+score = etree.fromstring(tool.getMEI().encode())
+title, note = score.findtext(".//{*}title"), score.find(".//{*}note")
+print(schema.validate(etree.parse(path)), title, note.get("pname"), note.get("oct"))
+""",
+        *("lxml", "verovio"),
+        output="True Fixture c 4\n",
+    ),
+)
+def music_encoding_initiative() -> bytes:
+    """A title and a whole note, in version 5.1 of the format."""
+    return f"""\
+{XML}<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1">
+  <meiHead>
+    <fileDesc>
+      <titleStmt><title>Fixture</title></titleStmt>
+      <pubStmt/>
+    </fileDesc>
+  </meiHead>
+  <music>
+    <body>
+      <mdiv>
+        <score>
+          <scoreDef>
+            <staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp>
+          </scoreDef>
+          <section>
+            <measure n="1">
+              <staff n="1"><layer n="1"><note pname="c" oct="4" dur="1"/></layer></staff>
+            </measure>
+          </section>
+        </score>
+      </mdiv>
+    </body>
+  </music>
+</mei>
+""".encode()
 
 
 # Mails

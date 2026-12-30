@@ -1,0 +1,6 @@
+<OGRVRTDataSource>
+  <OGRVRTLayer name="fixture">
+    <SrcDataSource>{"type": "Point", "coordinates": [22.5, 45.0]}</SrcDataSource>
+    <SrcLayer>OGRGeoJSON</SrcLayer>
+  </OGRVRTLayer>
+</OGRVRTDataSource>

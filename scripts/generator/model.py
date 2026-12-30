@@ -285,6 +285,34 @@ def visualization_toolkit() -> bytes:
     return f"{header}POINTS 3 float\n{points}POLYGONS 1 4\n3 0 1 2\n".encode()
 
 
+@fixture(
+    "model/chemical_markup_language.cml",
+    opens=python(
+        "from openbabel import pybel; (molecule,) = pybel.readfile('cml', path);"
+        " print(molecule.title, molecule.formula, *(atom.coords for atom in molecule))",
+        "openbabel-wheel",
+        output="Fixture H2O (0.0, 0.0, 0.0) (0.757, 0.586, 0.0) (-0.757, 0.586, 0.0)",
+    ),
+)
+def chemical_markup_language() -> bytes:
+    """A molecule of water."""
+    return f"""\
+{XML}<cml xmlns="http://www.xml-cml.org/schema">
+  <molecule title="Fixture">
+    <atomArray>
+      <atom id="a1" elementType="O" x3="0" y3="0" z3="0"/>
+      <atom id="a2" elementType="H" x3="0.757" y3="0.586" z3="0"/>
+      <atom id="a3" elementType="H" x3="-0.757" y3="0.586" z3="0"/>
+    </atomArray>
+    <bondArray>
+      <bond atomRefs2="a1 a2" order="1"/>
+      <bond atomRefs2="a1 a3" order="1"/>
+    </bondArray>
+  </molecule>
+</cml>
+""".encode()
+
+
 # Tags of a drawing of AutoCAD R12 that holds the triangle, whose last corner is there twice
 DXF_TAGS = [
     *((0, "SECTION"), (2, "HEADER"), (9, "$ACADVER"), (1, "AC1009"), (0, "ENDSEC")),
@@ -573,6 +601,46 @@ def threed_manufacturing_format() -> bytes:
     kind = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
     links = {"/3D/3dmodel.model": f"{schema}/2013/01/3dmodel"}
     return open_package({"3D/3dmodel.model": (kind, model)}, {"_rels/.rels": relationships(links)})
+
+
+@fixture(
+    "model/three_dimensional_xml.3dxml",
+    opens=python(
+        "import trimesh; mesh = trimesh.load(path).geometry['Fixture'];"
+        " print(mesh.vertices.tolist(), mesh.faces.tolist())",
+        *("lxml", "networkx", "trimesh"),
+        output=f"{VERTICES} [[0, 1, 2]]",
+    ),
+)
+def threed_xml() -> bytes:
+    """A part whose shape is the triangle, in version 4.3 of the format."""
+    manifest = (
+        f"{XML}<Manifest><Root>fixture.3dxml</Root><WithAuthoringData>false</WithAuthoringData>"
+        "<Date>2026-01-01</Date></Manifest>"
+    )
+    schemas = (
+        'xmlns="http://www.3ds.com/xsd/3DXML" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+    )
+    # Part, its shape, link between them
+    structure = (
+        '<Reference3D xsi:type="Reference3DType" id="1" name="Fixture"/>'
+        '<ReferenceRep xsi:type="ReferenceRepType" id="2" format="TESSELLATED" version="1.2"'
+        ' associatedFile="urn:3DXML:fixture.3DRep"/><InstanceRep xsi:type="InstanceRepType" id="3">'
+        "<IsAggregatedBy>1</IsAggregatedBy><IsInstanceOf>2</IsInstanceOf></InstanceRep>"
+    )
+    model = (
+        f"{XML}<Model_3dxml {schemas}><Header><SchemaVersion>4.3</SchemaVersion></Header>"
+        f'<ProductStructure root="1">{structure}</ProductStructure></Model_3dxml>'
+    )
+    points = ",".join(f"{x} {y} {z}" for x, y, z in TRIANGLE)
+    normals = ",".join(["0 0 1"] * 3)
+    shape = (
+        f'{XML}<XMLRepresentation {schemas} version="1.2"><Root xsi:type="BagRepType">'
+        '<Rep xsi:type="PolygonalRepType"><Faces><Face triangles="0 1 2"/></Faces><VertexBuffer>'
+        f"<Positions>{points}</Positions><Normals>{normals}</Normals></VertexBuffer></Rep></Root>"
+        "</XMLRepresentation>"
+    )
+    return zip_file({"Manifest.xml": manifest, "fixture.3dxml": model, "fixture.3DRep": shape})
 
 
 def studio_chunk(kind: int, *content: bytes, parent: bool = False) -> bytes:

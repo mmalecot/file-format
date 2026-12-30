@@ -1056,9 +1056,11 @@ impl FileFormat {
         let mut fmt = Self::Zip;
         let (mut has_container, mut has_media_type) = (false, false);
         let (mut has_package, mut has_score) = (false, false);
+        let mut has_only_arrays = true;
         let mut content_count = 0;
         for _ in 0..entry_count.min(ENTRY_LIMIT) {
             let (entry, filename) = ZipEntry::read(data, offset)?;
+            has_only_arrays &= filename.ends_with(b".npy");
             match ZipClue::from_filename(filename) {
                 Some(ZipClue::Format(fmt)) => return Some(fmt),
                 Some(ZipClue::DefaultFormat(default)) => fmt = default,
@@ -1085,6 +1087,8 @@ impl FileFormat {
             Self::ElectronicPublication
         } else if has_container && has_score && !has_media_type {
             Self::MusicxmlZip
+        } else if has_only_arrays && entry_count > 0 {
+            Self::NumpyArrayZip
         } else {
             fmt
         })
@@ -1336,6 +1340,7 @@ impl ZipClue {
             (None, b"install.rdf") => Self::Format(FileFormat::Xpinstall),
             (None, b"maindoc.xml") => Self::Content(ZipContent::KofficeXml),
             (None, b"mimetype") => Self::Content(ZipContent::MediaType),
+            (None, _) if name.ends_with(b".3dxml") => Self::Format(FileFormat::ThreeDimensionalXml),
             (None, _) if name.ends_with(b".amf") => {
                 Self::Format(FileFormat::AdditiveManufacturingFileFormat)
             }
@@ -1343,7 +1348,9 @@ impl ZipClue {
             (None, _) if name.ends_with(b".kml") => {
                 Self::Format(FileFormat::KeyholeMarkupLanguageZip)
             }
+            (None, _) if name.ends_with(b".mscx") => Self::Format(FileFormat::MusescoreZip),
             (None, _) if name.ends_with(b".nuspec") => Self::Format(FileFormat::NugetPackage),
+            (None, _) if name.ends_with(b".qgs") => Self::Format(FileFormat::QgisProjectZip),
             (None, _)
                 if name.ends_with(b".usd")
                     || name.ends_with(b".usda")
