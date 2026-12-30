@@ -316,6 +316,13 @@ impl FileFormat {
     /// Attempts to identify the file format of a text from its first lines, the last of which
     /// `is_cut` or not.
     fn from_lines(text: &str, is_cut: bool, can_extend: bool) -> Result<Option<Self>, TooShort> {
+        // The programs of Mac OS Classic end the lines with a carriage return alone.
+        let text = if !text.contains('\n') && text.contains('\r') {
+            Cow::Owned(text.replace('\r', "\n"))
+        } else {
+            Cow::Borrowed(text)
+        };
+
         // Leaves out the line that is cut, unless it is the only one.
         let end = text.rfind('\n').filter(|_| is_cut);
         let text = &text[..end.unwrap_or(text.len())];

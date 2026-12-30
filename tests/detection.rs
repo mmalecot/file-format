@@ -469,6 +469,30 @@ fn test_lempel_ziv_markov_chain_algorithm_sizes() {
 
 #[cfg(feature = "reader-txt")]
 #[test]
+fn test_lines_of_mac_os_classic() {
+    // A carriage return alone ends the lines, and the last one is cut in a long file
+    let entities = "0\r3DFACE\r8\rLayer\r".repeat(4_000);
+    for (data, fmt) in [
+        (
+            format!("999\rProgram\r  0\rSECTION\r  2\rENTITIES\r{entities}"),
+            FileFormat::DrawingInterchangeFormatAscii,
+        ),
+        (
+            "1\r00:00:02,000 --> 00:00:04,500\rText\r".into(),
+            FileFormat::SubripText,
+        ),
+        (
+            "# Cube\rv 1.0 -1.0 1.0\r".into(),
+            FileFormat::WavefrontObject,
+        ),
+        ("First line\rLast line\r".into(), FileFormat::PlainText),
+    ] {
+        assert_eq!(FileFormat::from_bytes(data), fmt);
+    }
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
 fn test_lrc_in_logs() {
     // The times of the lyrics have a fraction
     let fmt = FileFormat::from_bytes("[au: Author]\n[00:12.00][00:42.00]Text\n");

@@ -108,6 +108,8 @@
   using `reader-cfb` feature
 - Improve detection of text-based formats in UTF-16 or after a byte order mark when using
   `reader-txt` feature
+- Improve detection of text-based formats whose lines end with a carriage return, as on Mac OS
+  Classic, when using `reader-txt` feature
 - Improve detection of ZIP-based formats for archives of many files when using `reader-zip` feature
 - Improve detection of ZIP-based formats for truncated archives when using `reader-zip` feature
 - Improve Drawing Interchange Format ASCII (DXF) detection for drawings that start with comments, or
