@@ -146,7 +146,9 @@
 
 ## New formats support
 
+- GeoPackage (GPKG)
 - KeePass Database (KDBX)
+- MBTiles
 - PMTiles
 - SAS Data Set (SAS7BDAT)
 

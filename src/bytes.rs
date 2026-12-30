@@ -85,6 +85,14 @@ pub(crate) trait ReadData: Read {
         Ok(buf[0])
     }
 
+    /// Reads a `u16` value in big-endian byte order.
+    #[inline]
+    fn read_u16_be(&mut self) -> Result<u16> {
+        let mut buf = [0; 2];
+        self.read_exact(&mut buf)?;
+        Ok(u16::from_be_bytes(buf))
+    }
+
     /// Reads a `u16` value in little-endian byte order.
     #[inline]
     fn read_u16_le(&mut self) -> Result<u16> {

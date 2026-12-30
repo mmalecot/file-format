@@ -96,6 +96,17 @@ fn test_short_text_matching_signature() {
     assert_eq!(fmt, FileFormat::PlainText);
 }
 
+#[cfg(feature = "reader-sqlite3")]
+#[test]
+fn test_sqlite3_endless_schema() {
+    let mut data = vec![0; 512];
+    data[..18].copy_from_slice(b"SQLite format 3\0\x02\0");
+    // The interior page of the schema is its own child
+    data[100] = 0x05;
+    data[111] = 1;
+    assert_eq!(from_bytes_within_limit(&data), FileFormat::Sqlite3);
+}
+
 #[test]
 fn test_truncated_files() {
     // The data end before what the readers look for

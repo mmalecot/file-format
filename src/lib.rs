@@ -145,6 +145,7 @@ identification.
   * [RealAudio (RA)](`FileFormat::Realaudio`)
   * [RealVideo (RV)](`FileFormat::Realvideo`)
 - `reader-sqlite3` - Enables [SQLite 3](`FileFormat::Sqlite3`) based file formats detection.
+  * [MBTiles](`FileFormat::Mbtiles`)
   * [Sketch](`FileFormat::Sketch`)
 - `reader-txt` - Enables [Plain Text (TXT)](`FileFormat::PlainText`) detection when the file format
   is not recognized by its signature. Please note that this feature only detects files containing

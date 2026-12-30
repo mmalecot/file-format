@@ -296,9 +296,11 @@ identification.
 
 - Flexible and Interoperable Data Transfer (FIT)
 - GPS Exchange Format (GPX)
+- GeoPackage (GPKG)
 - Geography Markup Language (GML)
 - Keyhole Markup Language (KML)
 - Keyhole Markup Language ZIP (KMZ)
+- MBTiles
 - PMTiles
 - Shapefile (SHP)
 - Training Center XML (TCX)

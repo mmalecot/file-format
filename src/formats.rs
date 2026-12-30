@@ -997,6 +997,13 @@ formats! {
     extension = "gml"
     kind = Geospatial
 
+    format = Geopackage
+    name = "GeoPackage"
+    short_name = "GPKG"
+    media_type = "application/geopackage+sqlite3"
+    extension = "gpkg"
+    kind = Geospatial
+
     format = GettextMachineObject
     name = "gettext Machine Object"
     short_name = "MO"
@@ -1456,6 +1463,12 @@ formats! {
     media_type = "application/x-maya-binary"
     extension = "mb"
     kind = Model
+
+    format = Mbtiles
+    name = "MBTiles"
+    media_type = "application/x-mbtiles"
+    extension = "mbtiles"
+    kind = Geospatial
 
     format = MegaDriveRom
     name = "Mega Drive ROM"

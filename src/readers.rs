@@ -41,7 +41,7 @@ impl crate::FileFormat {
             #[cfg(feature = "reader-rm")]
             Self::Realmedia => Self::from_rm_reader(reader)?,
             #[cfg(feature = "reader-sqlite3")]
-            Self::Sqlite3 => Self::from_sqlite3_reader(reader)?,
+            Self::Sqlite3 => Self::from_sqlite3_reader(bytes, reader)?,
             #[cfg(feature = "reader-xml")]
             Self::Atom
             | Self::ExtensibleMarkupLanguage
@@ -1050,22 +1050,71 @@ impl crate::FileFormat {
         Ok(Self::SolidworksPart)
     }
 
-    /// Determines the file format from a SQLite 3 reader.
+    /// Determines the file format from an SQLite 3 reader.
+    ///
+    /// `bytes` is the beginning of the data.
     #[cfg(feature = "reader-sqlite3")]
-    pub(crate) fn from_sqlite3_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
+    pub(crate) fn from_sqlite3_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Result<Self> {
         // Marker for the Sketch file format.
         const SKETCH_MARKER: &[u8] = b"com.bohemiancoding.sketch3";
 
-        // Rewinds to the beginning of the stream plus the size of the SQLite 3 file format header.
-        reader.seek(SeekFrom::Start(100))?;
+        // Size of the header of the database, at the beginning of its first page.
+        const HEADER_SIZE: usize = 100;
 
-        // Creates and fills a buffer.
-        let mut buf = [0; 32_768];
-        let nread = reader.read(&mut buf)?;
+        // Maximum number of pages of the schema that can be processed by the reader.
+        const PAGE_LIMIT: usize = 8;
 
-        // Checks if the buffer holds the Sketch file format marker.
-        if buf[..nread].holds(SKETCH_MARKER) {
+        // Checks if the first pages hold the Sketch file format marker.
+        if bytes.holds(SKETCH_MARKER) {
             return Ok(Self::Sketch);
+        }
+
+        // Reads the size of the pages, where 1 stands for the only size that needs more bits.
+        reader.seek(SeekFrom::Start(16))?;
+        let page_size = match reader.read_u16_be()? {
+            1 => 65_536,
+            size => usize::from(size),
+        };
+
+        // Goes through the tree of the schema, whose root is the first page, looking for the tables
+        // or the views that MBTiles requires.
+        let mut page = vec![0; page_size];
+        let mut page_numbers = vec![1];
+        let (mut has_metadata, mut has_tiles) = (false, false);
+        for _ in 0..PAGE_LIMIT {
+            let Some(page_number) = page_numbers.pop() else {
+                break;
+            };
+            let page_offset = u64::from(page_number).saturating_sub(1) * page_size as u64;
+            reader.seek(SeekFrom::Start(page_offset))?;
+            reader.read_exact(&mut page)?;
+
+            // Reads the header of the page, which its last child ends in an interior page.
+            let start = if page_number == 1 { HEADER_SIZE } else { 0 };
+            let is_interior = page.get(start) == Some(&0x05);
+            let cell_count = page.u16_be_at(start + 3).unwrap_or_default();
+            let offsets = start + if is_interior { 12 } else { 8 };
+            if is_interior {
+                page_numbers.extend(page.u32_be_at(start + 8));
+            }
+
+            // Reads the cells, which give the other children or the objects of the schema.
+            for index in 0..usize::from(cell_count) {
+                let cell = page
+                    .u16_be_at(offsets + index * 2)
+                    .and_then(|offset| page.get(usize::from(offset)..))
+                    .unwrap_or_default();
+                if is_interior {
+                    page_numbers.extend(cell.u32_be_at(0));
+                } else {
+                    let name = read_sqlite3_object_name(cell).unwrap_or_default();
+                    has_metadata |= name == b"metadata";
+                    has_tiles |= name == b"tiles";
+                }
+            }
+            if has_metadata && has_tiles {
+                return Ok(Self::Mbtiles);
+            }
         }
 
         // Returns the default value.
@@ -1334,4 +1383,44 @@ impl crate::FileFormat {
             fmt
         })
     }
+}
+
+/// Reads the name of a table, or of another object, from a cell of the schema of an SQLite database.
+///
+/// Its characters are the ones of ASCII, whatever the encoding of the database.
+#[cfg(feature = "reader-sqlite3")]
+fn read_sqlite3_object_name(cell: &[u8]) -> Option<Vec<u8>> {
+    // Skips the size of the record and its identifier.
+    let (_, cell) = read_sqlite3_integer(cell)?;
+    let (_, record) = read_sqlite3_integer(cell)?;
+
+    // Reads the sizes of the header, of the type of the object and of its name.
+    let (header_size, header) = read_sqlite3_integer(record)?;
+    let (type_size, header) = read_sqlite3_integer(header)?;
+    let (name_size, _) = read_sqlite3_integer(header)?;
+    let text_size = |size: u64| usize::try_from(size.checked_sub(13)? / 2).ok();
+
+    // Reads the name, which follows the type.
+    let start = usize::try_from(header_size)
+        .ok()?
+        .checked_add(text_size(type_size)?)?;
+    let name = record.get(start..)?.get(..text_size(name_size)?)?;
+    Some(name.iter().copied().filter(|&byte| byte != 0).collect())
+}
+
+/// Reads a variable-length integer of SQLite, and returns it with the bytes that follow.
+#[cfg(feature = "reader-sqlite3")]
+fn read_sqlite3_integer(bytes: &[u8]) -> Option<(u64, &[u8])> {
+    let mut integer = 0;
+    for (index, &byte) in bytes.iter().enumerate().take(9) {
+        // The ninth byte has no continuation bit.
+        if index == 8 {
+            return Some((integer << 8 | u64::from(byte), &bytes[9..]));
+        }
+        integer = integer << 7 | u64::from(byte & 0x7F);
+        if byte < 0x80 {
+            return Some((integer, &bytes[index + 1..]));
+        }
+    }
+    None
 }

@@ -257,6 +257,11 @@ signatures! {
     value = b"<?wpl version=\"1.0\"?>"
 
     // 20 bytes
+    format = Geopackage
+    value = b"SQLite format 3\0", b"GPKG" offset = 68
+    value = b"SQLite format 3\0", b"GP10" offset = 68
+    value = b"SQLite format 3\0", b"GP11" offset = 68
+
     format = InterQuakeExport
     value = b"# Inter-Quake Export"
 
@@ -264,6 +269,9 @@ signatures! {
     value = b"#!/usr/local/bin/lua"
     value = b"#!/usr/bin/env lua"
     value = b"#!/usr/bin/lua"
+
+    format = Mbtiles
+    value = b"SQLite format 3\0", b"MPBX" offset = 68
 
     format = MicrosoftVisioDrawing
     value = b"Visio (TM) Drawing\r\n"
