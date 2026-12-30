@@ -637,6 +637,7 @@ Data (BIN).
 - Hierarchical Data Format 5 (HDF5)
 - HyperText Markup Language (HTML)
 - ICC Profile (ICC)
+- Internet Message Format (EML)
 - JSON Feed
 - JSON Lines (JSONL)
 - Java KeyStore (JKS)

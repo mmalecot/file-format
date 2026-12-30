@@ -385,6 +385,30 @@ fn test_hypertext_markup_language_without_document_type() {
     }
 }
 
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_internet_message_format_in_text() {
+    // A memo, a patch, settings, and a text whose first word precedes a colon
+    for text in [
+        "TO: Everyone\nFROM: Someone\nSUBJECT: Memo\n\nHello\n",
+        "From: A <a@example.org>\nDate: Thu, 1 Jan 2026 00:00:00 +0000\nSubject: Fix\n\n---\n",
+        "from: a@example.org\nname: value\n",
+        "To: a@example.org\nI wrote this mail.\nFrom: b@example.org\n",
+    ] {
+        assert_eq!(FileFormat::from_bytes(text), FileFormat::PlainText);
+    }
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
+fn test_internet_message_format_long_header() {
+    // The address of the author can be far, on another line than the name of its field
+    let fields = "Received: from example.org\r\n\tby example.com\r\n".repeat(200);
+    let data = format!("{fields}from: A long name\r\n <a@example.org>\r\n\r\nHello\r\n");
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::InternetMessageFormat);
+}
+
 #[cfg(feature = "reader-json")]
 #[test]
 fn test_javascript_object_notation_beginning() {

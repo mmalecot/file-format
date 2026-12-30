@@ -360,6 +360,8 @@ impl FileFormat {
                 Some(Self::XBitmap)
             } else if check(is_wavefront_object(text))? {
                 Some(Self::WavefrontObject)
+            } else if check(is_internet_message(text))? {
+                Some(Self::InternetMessageFormat)
             } else {
                 None
             },
@@ -826,6 +828,45 @@ fn is_drawing_interchange_format(text: &str) -> Option<bool> {
         if code != "999" {
             return Some(code == "0" && value == "SECTION");
         }
+    }
+}
+
+/// Checks if a text starts with the fields of a mail: one of them holds the address of the author,
+/// and another one is missing from the other texts that have the same syntax.
+///
+/// Returns `None` if only one of the two precedes the end of the text.
+fn is_internet_message(text: &str) -> Option<bool> {
+    // Fields for the recipients, and the ones that programs add.
+    const FIELDS: [&str; 7] = [
+        "Cc",
+        "Delivered-To",
+        "MIME-Version",
+        "Message-ID",
+        "Received",
+        "Return-Path",
+        "To",
+    ];
+
+    let mut name = "";
+    let (mut has_author, mut has_field) = (false, false);
+    for line in text.lines() {
+        // The other lines of a long field start with a space.
+        if name.is_empty() || !line.starts_with([' ', '\t']) {
+            (name, _) = line.split_once(':').unwrap_or_default();
+            if name.is_empty() || !name.bytes().all(|byte| byte.is_ascii_graphic()) {
+                return Some(false);
+            }
+        }
+        has_author |= name.eq_ignore_ascii_case("From") && line.contains('@');
+        has_field |= FIELDS.iter().any(|field| name.eq_ignore_ascii_case(field));
+        if has_author && has_field {
+            return Some(true);
+        }
+    }
+    if has_author || has_field {
+        None
+    } else {
+        Some(false)
     }
 }
 

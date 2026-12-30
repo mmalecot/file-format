@@ -1,0 +1,10 @@
+From: Sender <sender@example.org>
+To: Receiver <receiver@example.org>
+Subject: Fixture
+Date: Thu, 01 Jan 2026 00:00:00 +0000
+Message-ID: <1@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello

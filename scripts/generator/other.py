@@ -423,6 +423,31 @@ def vcard() -> bytes:
     return lines("BEGIN:VCARD", "VERSION:3.0", "N:Fixture;;;;", "FN:Fixture", "END:VCARD")
 
 
+@fixture(
+    "other/internet_message_format.eml",
+    opens=python(
+        "from email import message_from_binary_file; from email.policy import strict;"
+        "mail = message_from_binary_file(open(path, 'rb'), policy=strict);"
+        "print(mail['from'].addresses[0].addr_spec, mail['to'].addresses[0].addr_spec,"
+        "mail['subject'], mail['date'].datetime.year, mail.get_content())",
+        output="sender@example.org receiver@example.org Fixture 2026 Hello",
+    ),
+)
+def internet_message_format() -> bytes:
+    """A mail."""
+    return lines(
+        "From: Sender <sender@example.org>",
+        "To: Receiver <receiver@example.org>",
+        "Subject: Fixture",
+        "Date: Thu, 01 Jan 2026 00:00:00 +0000",
+        "Message-ID: <1@example.org>",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: 7bit",
+        *("", "Hello"),
+    )
+
+
 def parsed(output: str) -> Reader:
     """Returns a reader that parses a JSON text strictly and writes it on one line."""
     code = "console.log(JSON.stringify(JSON.parse(fs.readFileSync('{}'))))"

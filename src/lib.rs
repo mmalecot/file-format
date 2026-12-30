@@ -196,6 +196,7 @@ declaration, and a [Plain Text (TXT)](`FileFormat::PlainText`) as
   the file format is not recognized by its signature. Please note that plain text may be undetected
   when it is encoded neither in ASCII, nor in UTF-8, nor in UTF-16 after a byte order mark.
   * [Drawing Interchange Format ASCII (DXF)](`FileFormat::DrawingInterchangeFormatAscii`)
+  * [Internet Message Format (EML)](`FileFormat::InternetMessageFormat`)
   * [LRC](`FileFormat::Lrc`)
   * [SubRip Text (SRT)](`FileFormat::SubripText`)
   * [Wavefront Object (OBJ)](`FileFormat::WavefrontObject`)

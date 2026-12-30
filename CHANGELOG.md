@@ -401,6 +401,7 @@
 - InDesign Interchange (INX)
 - Intelligent Image Quality (IIQ)
 - Interleaved Bitmap (ILBM)
+- Internet Message Format (EML)
 - IVF
 - JavaScript Object Notation (JSON)
 - JPEG XS (JXS)

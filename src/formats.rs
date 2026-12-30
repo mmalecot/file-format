@@ -2511,6 +2511,14 @@ formats! {
         ],
     ),
 
+    InternetMessageFormat: (
+        name: "Internet Message Format",
+        short_name: "EML",
+        media_type: "message/rfc822",
+        extension: "eml",
+        kind: Other,
+    ),
+
     IosAppStorePackage: (
         name: "iOS App Store Package",
         short_name: "IPA",
