@@ -4,6 +4,9 @@
 //! patterns are matched first, reducing the risk of false positives. Each entry maps a byte
 //! sequence (with an optional offset) to a [`FileFormat`](crate::FileFormat) variant. The length of
 //! a sequence preceded by `not`, which the data must not hold there, does not count.
+//!
+//! The few signatures that are not in the first page of the data are matched after all the others,
+//! whatever their length, to spare reading other pages.
 
 signatures! {
     // 59 bytes

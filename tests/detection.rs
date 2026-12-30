@@ -2,6 +2,33 @@
 
 use file_format::FileFormat;
 
+/// Creates a ZIP archive that holds files without compression.
+#[cfg(feature = "reader-zip")]
+fn zip_archive(files: &[(&str, &str)]) -> Vec<u8> {
+    let mut local_headers = Vec::new();
+    let mut central_directory = Vec::new();
+    for (name, content) in files {
+        // Both headers share the sizes of the content, of the name and of the extra field
+        let sizes = [content.len(), content.len(), name.len()];
+        let sizes = sizes.map(|size| (size as u32).to_le_bytes()).concat();
+        let offset = (local_headers.len() as u32).to_le_bytes();
+        local_headers.extend([b"PK\x03\x04".as_slice(), &[0; 14], &sizes].concat());
+        local_headers.extend(name.bytes().chain(content.bytes()));
+        central_directory.extend([b"PK\x01\x02".as_slice(), &[0; 16], &sizes].concat());
+        central_directory.extend([&[0; 10], offset.as_slice(), name.as_bytes()].concat());
+    }
+    let count = (files.len() as u16).to_le_bytes();
+    let end = [
+        b"PK\x05\x06\0\0\0\0".as_slice(),
+        &count,
+        &count,
+        &(central_directory.len() as u32).to_le_bytes(),
+        &(local_headers.len() as u32).to_le_bytes(),
+        b"\0\0",
+    ];
+    [local_headers, central_directory, end.concat()].concat()
+}
+
 #[test]
 fn test_apache_orc_in_text() {
     // The end of the file holds the signature too
@@ -117,6 +144,15 @@ fn test_extensible_markup_language_document_type() {
     assert_eq!(fmt, FileFormat::ExtensibleMarkupLanguage);
     let fmt = FileFormat::from_bytes(data.replace("<note>", "<rss version='2.0'>"));
     assert_eq!(fmt, FileFormat::ReallySimpleSyndication);
+}
+
+#[cfg(feature = "reader-xml")]
+#[test]
+fn test_extensible_markup_language_long_comment() {
+    // The root element can be far from the declaration
+    let comment = "Comment ".repeat(2_000);
+    let fmt = FileFormat::from_bytes(format!("<?xml version=\"1.0\"?><!--{comment}--><svg/>"));
+    assert_eq!(fmt, FileFormat::ScalableVectorGraphics);
 }
 
 #[cfg(feature = "reader-xml")]
@@ -251,6 +287,16 @@ fn test_gl_transmission_format_in_other_json() {
     assert_eq!(fmt, FileFormat::JavascriptObjectNotation);
 }
 
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_gl_transmission_format_sorted_members() {
+    // Many accessors can precede the asset
+    let accessors = r#"{"bufferView": 0}, "#.repeat(1_000);
+    let data = format!(r#"{{"accessors": [{accessors}{{}}], "asset": {{"version": "2.0"}}}}"#);
+    let fmt = FileFormat::from_bytes(data);
+    assert_eq!(fmt, FileFormat::GlTransmissionFormat);
+}
+
 #[test]
 fn test_google_draco_in_text() {
     for text in ["DRACO", "DRACO\n", "DRACONIAN LAWS"] {
@@ -351,6 +397,10 @@ fn test_javascript_object_notation_in_text() {
         let fmt = FileFormat::from_bytes(data);
         assert_eq!(fmt, FileFormat::PlainText, "{data}");
     }
+
+    // Only the beginning of a long log can look like a document
+    let fmt = FileFormat::from_bytes(format!("[\n{}Error\n", "1,\n".repeat(5_000)));
+    assert_eq!(fmt, FileFormat::PlainText);
 }
 
 #[cfg(feature = "reader-json")]
@@ -368,9 +418,10 @@ fn test_javascript_object_notation_variants() {
         assert_eq!(fmt, FileFormat::JavascriptObjectNotation, "{data}");
     }
 
-    // The end of the data that the reader holds can cut any value
-    for size in 36_860..36_880 {
-        let data = format!("[[\"{}\", -12.5e3, {{\"a\": true}}]]", "a".repeat(size));
+    // The end of the first page, or of the longer beginning that is read next, can cut any value
+    for size in (4_040..4_100).chain(40_900..40_960) {
+        let text = "a".repeat(size);
+        let data = format!(r#"{{"id": "{text}", "name": -12.5e3, "type": {{"a": true}}}}"#);
         let fmt = FileFormat::from_bytes(data);
         assert_eq!(fmt, FileFormat::JavascriptObjectNotation);
     }
@@ -385,6 +436,12 @@ fn test_json_lines() {
     // The values are on their own lines
     let fmt = FileFormat::from_bytes("{\"a\": 1}{\"a\": 2}");
     assert_ne!(fmt, FileFormat::JsonLines);
+
+    // The first lines, or only the first one, can be long
+    let line = |size| format!("{{\"a\": \"{}\"}}\n", "b".repeat(size));
+    for data in [line(10_000).repeat(3), line(50_000) + &line(1).repeat(2)] {
+        assert_eq!(FileFormat::from_bytes(data), FileFormat::JsonLines);
+    }
 }
 
 #[test]
@@ -451,51 +508,16 @@ fn test_mpeg4_part14_large_box() {
 #[test]
 fn test_musicxml_zip_in_other_containers() {
     // An archive with the same files gives another media type
-    let archive = |media_type: &[u8]| {
-        let mut local_headers = Vec::new();
-        let mut central_directory = Vec::new();
-        for (name, data) in [
+    let archive = |media_type| {
+        zip_archive(&[
             ("mimetype", media_type),
-            ("META-INF/container.xml", b""),
-            ("version.xml", b""),
-        ] {
-            let [name_size, size] = [name.len(), data.len()].map(|size| [size as u8, 0, 0, 0]);
-            let offset = (local_headers.len() as u32).to_le_bytes();
-            local_headers.extend(
-                b"PK\x03\x04"
-                    .iter()
-                    .chain(&[0; 14])
-                    .chain(&size)
-                    .chain(&size),
-            );
-            local_headers.extend(
-                name_size
-                    .iter()
-                    .copied()
-                    .chain(name.bytes())
-                    .chain(data.to_vec()),
-            );
-            central_directory.extend(
-                b"PK\x01\x02"
-                    .iter()
-                    .chain(&[0; 16])
-                    .chain(&size)
-                    .chain(&size),
-            );
-            central_directory.extend(name_size.iter().chain(&[0; 10]).chain(&offset));
-            central_directory.extend(name.bytes());
-        }
-        let end = [
-            b"PK\x05\x06\0\0\0\0\x03\0\x03\0".as_slice(),
-            &(central_directory.len() as u32).to_le_bytes(),
-            &(local_headers.len() as u32).to_le_bytes(),
-            b"\0\0",
-        ];
-        [local_headers, central_directory, end.concat()].concat()
+            ("META-INF/container.xml", ""),
+            ("version.xml", ""),
+        ])
     };
-    let fmt = FileFormat::from_bytes(archive(b"application/x-unknown"));
+    let fmt = FileFormat::from_bytes(archive("application/x-unknown"));
     assert_eq!(fmt, FileFormat::Zip);
-    let fmt = FileFormat::from_bytes(archive(b"application/hwp+zip"));
+    let fmt = FileFormat::from_bytes(archive("application/hwp+zip"));
     assert_eq!(fmt, FileFormat::HangulWordProcessorXml);
 }
 
@@ -524,9 +546,25 @@ fn test_pcap_next_generation_dump_block_type_only() {
 
 #[cfg(feature = "reader-txt")]
 #[test]
+fn test_plain_text_before_other_data() {
+    // The end of the file tells that a long text precedes other data
+    let text = "Header\n".repeat(10_000);
+    let fmt = FileFormat::from_bytes([text.as_bytes(), &[0, 1, 2, 3]].concat());
+    assert_eq!(fmt, FileFormat::ArbitraryBinaryData);
+
+    // The documents of GNU Info end with a table that has control characters
+    let table = "Node: Introduction\x7F1234\n".repeat(500);
+    let fmt = FileFormat::from_bytes(format!("{text}\x1F\nTag Table:\n{table}"));
+    assert_eq!(fmt, FileFormat::PlainText);
+}
+
+#[cfg(feature = "reader-txt")]
+#[test]
 fn test_plain_text_control_characters() {
-    // Programs color their output with escape sequences, and MS-DOS ended texts with a character
-    for data in ["\x1B[31mRed\x1B[0m\n", "Text\r\n\x1A"] {
+    // Programs color their output with escape sequences, and MS-DOS ended texts with a character, as
+    // some programs in C do
+    let text = "Text\n".repeat(20) + "\0";
+    for data in ["\x1B[31mRed\x1B[0m\n", "Text\r\n\x1A", &text] {
         assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
     }
 
@@ -553,7 +591,7 @@ fn test_plain_text_control_characters() {
 #[cfg(feature = "reader-txt")]
 #[test]
 fn test_plain_text_cut_in_character() {
-    // The first text is cut by the end of the data, the second one by the limit of the reader
+    // The first text is cut by the end of the data, the second one by the end of the first page
     let long_text = format!("a{}", "é".repeat(40_000));
     for data in [b"a\xC3".as_slice(), long_text.as_bytes()] {
         assert_eq!(FileFormat::from_bytes(data), FileFormat::PlainText);
@@ -803,6 +841,20 @@ fn test_wavefront_object_in_text() {
         let fmt = FileFormat::from_bytes(data);
         assert_eq!(fmt, FileFormat::PlainText, "{data}");
     }
+}
+
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_web_application_archive_after_many_files() {
+    // The file that tells the format is the last one of a directory of several blocks
+    let names: Vec<_> = (0..2_000).map(|index| format!("a/{index}.class")).collect();
+    let mut files: Vec<_> = names.iter().map(|name| (name.as_str(), "")).collect();
+    files.extend([("META-INF/MANIFEST.MF", ""), ("WEB-INF/web.xml", "")]);
+    let fmt = FileFormat::from_reader(std::io::Cursor::new(zip_archive(&files))).unwrap();
+    assert_eq!(fmt, FileFormat::WebApplicationArchive);
+    files.pop();
+    let fmt = FileFormat::from_reader(std::io::Cursor::new(zip_archive(&files))).unwrap();
+    assert_eq!(fmt, FileFormat::JavaArchive);
 }
 
 #[test]

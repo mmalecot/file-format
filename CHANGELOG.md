@@ -169,7 +169,8 @@
 ## Internal changes
 
 - Improve compile time, several times shorter for release builds
-- Improve performance of the readers, up to three times faster for ZIP-based formats
+- Improve performance, about twice as fast with the readers, by reading only the pages of the
+  files that matter
 - Raise the minimum supported Rust version to 1.93
 
 ## New formats support

@@ -3,7 +3,11 @@
 //! Four bytes of the data lead to the few signatures that can match them. The index holds no
 //! pointer, so there is nothing to relocate when a program starts, and processes share its memory.
 
-use crate::{FileFormat, signatures::SIGNATURES};
+use crate::{
+    FileFormat,
+    data::{Data, PAGE_SIZE},
+    signatures::SIGNATURES,
+};
 
 /// Index of all the signatures.
 static INDEX: Index<{ SIGNATURES.len() }, { parts_size(SIGNATURES) }> = Index::new(SIGNATURES);
@@ -14,8 +18,11 @@ const KEY_OFFSETS: [usize; 4] = [0, 2, 4, 1080];
 /// Group of the signatures that hold none of these bytes.
 const OTHER_GROUP: usize = 256 * KEY_OFFSETS.len();
 
+/// Group of the signatures that the first page of the data does not hold.
+const FAR_GROUP: usize = OTHER_GROUP + 1;
+
 /// Number of groups.
-const GROUP_COUNT: usize = OTHER_GROUP + 1;
+const GROUP_COUNT: usize = FAR_GROUP + 1;
 
 /// Size of what precedes the value of a part: its offset, then its own size.
 const PART_HEADER_SIZE: usize = 3;
@@ -24,26 +31,17 @@ const PART_HEADER_SIZE: usize = 3;
 const NEGATION: u8 = 0x80;
 
 impl FileFormat {
-    /// Maximum number of bytes needed to match any known signature.
-    pub(crate) const SIGNATURE_MAX_LEN: usize = {
-        let (mut max, mut rank) = (0, 0);
-        while rank < SIGNATURES.len() {
-            let mut index = 0;
-            while index < SIGNATURES[rank].parts.len() {
-                let end = SIGNATURES[rank].parts[index].end();
-                if end > max {
-                    max = end;
-                }
-                index += 1;
-            }
-            rank += 1;
-        }
-        max
-    };
+    /// Attempts to identify the file format from the signatures that the first page of data can
+    /// hold.
+    pub(crate) fn from_signature(start: &[u8]) -> Option<Self> {
+        INDEX.find(start)
+    }
 
-    /// Attempts to identify the file format from the signatures.
-    pub(crate) fn from_signature(bytes: &[u8]) -> Option<Self> {
-        INDEX.find(bytes)
+    /// Attempts to identify the file format from the other signatures.
+    pub(crate) fn from_far_signature(data: &mut Data<'_>) -> Option<Self> {
+        // The size spares the reads after the end of the data.
+        data.len()?;
+        INDEX.find_far(data)
     }
 }
 
@@ -58,6 +56,13 @@ pub(crate) struct Signature {
 impl Signature {
     /// Returns the group that leads to the signature.
     const fn group(&self) -> usize {
+        let mut index = 0;
+        while index < self.parts.len() {
+            if self.parts[index].end() > PAGE_SIZE {
+                return FAR_GROUP;
+            }
+            index += 1;
+        }
         let mut key = 0;
         while key < KEY_OFFSETS.len() {
             let mut index = 0;
@@ -226,11 +231,11 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
         }
     }
 
-    /// Finds the file format of the first signature that matches data.
-    fn find(&self, bytes: &[u8]) -> Option<FileFormat> {
+    /// Finds the file format of the first signature that matches the first page of data.
+    fn find(&self, start: &[u8]) -> Option<FileFormat> {
         let keys = KEY_OFFSETS.iter().enumerate();
         let groups = keys
-            .filter_map(|(key, &offset)| Some(256 * key + usize::from(*bytes.get(offset)?)))
+            .filter_map(|(key, &offset)| Some(256 * key + usize::from(*start.get(offset)?)))
             .chain([OTHER_GROUP]);
         let mut found: Option<&Entry> = None;
         for group in groups {
@@ -241,15 +246,25 @@ impl<const COUNT: usize, const SIZE: usize> Index<COUNT, SIZE> {
                 .find(|entry| {
                     // Compares the end of the longest part first, unless the data end just after
                     // it.
-                    let end = bytes.get(usize::from(entry.offset)..);
+                    let end = start.get(usize::from(entry.offset)..);
                     end.and_then(<[u8]>::first_chunk)
                         .is_none_or(|end| u32::from_le_bytes(*end) & entry.mask == entry.value)
                         && self
                             .parts(entry)
-                            .all(|part| part.matches(bytes.get(part.offset..part.end())))
+                            .all(|part| part.matches(start.get(part.offset..part.end())))
                 })
                 .or(found);
         }
+        found.map(|entry| entry.fmt)
+    }
+
+    /// Finds the file format of the first signature that matches data after their first page.
+    fn find_far(&self, data: &mut Data<'_>) -> Option<FileFormat> {
+        let mut entries = self.group(FAR_GROUP).iter();
+        let found = entries.find(|entry| {
+            self.parts(entry)
+                .all(|part| part.matches(data.read(part.offset as u64, part.value.len())))
+        });
         found.map(|entry| entry.fmt)
     }
 

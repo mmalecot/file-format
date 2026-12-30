@@ -1,7 +1,10 @@
 //! Detection of the file formats based on text, from their content.
 
-use crate::FileFormat;
-use std::{borrow::Cow, io::*};
+use crate::{
+    FileFormat,
+    data::{Data, PAGE_SIZE, START_LIMIT},
+};
+use std::borrow::Cow;
 
 /// Elements that tell an HTML document without document type, as defined by the
 /// [MIME Sniffing Standard](https://mimesniff.spec.whatwg.org), which browsers follow.
@@ -9,6 +12,47 @@ const HTML_ELEMENTS: [&str; 14] = [
     "a", "b", "body", "br", "div", "font", "h1", "head", "iframe", "p", "script", "style", "table",
     "title",
 ];
+
+/// Names of the members that can precede, in the root of a JSON text, the ones that tell its
+/// format.
+const JSON_MEMBERS: [&str; 33] = [
+    "accessors",
+    "animations",
+    "arcs",
+    "asset",
+    "bbox",
+    "bufferViews",
+    "buffers",
+    "cameras",
+    "cells",
+    "coordinates",
+    "crs",
+    "extensions",
+    "extensionsRequired",
+    "extensionsUsed",
+    "extras",
+    "features",
+    "geometries",
+    "geometry",
+    "id",
+    "images",
+    "materials",
+    "meshes",
+    "metadata",
+    "name",
+    "nodes",
+    "objects",
+    "properties",
+    "samplers",
+    "scene",
+    "scenes",
+    "skins",
+    "textures",
+    "type",
+];
+
+/// Size from which random data always have a control character.
+const RANDOM_LIMIT: usize = 64;
 
 /// Statements of Wavefront Object that can precede its vertices.
 const WAVEFRONT_OBJECT_STATEMENTS: [&str; 41] = [
@@ -20,9 +64,7 @@ const WAVEFRONT_OBJECT_STATEMENTS: [&str; 41] = [
 
 impl FileFormat {
     /// Attempts to identify the file format of a text that has no signature.
-    ///
-    /// `bytes` is the beginning of the data, and `reader` gives access to their end.
-    pub(crate) fn from_text<R: Read + Seek>(bytes: &[u8], reader: R) -> Option<Self> {
+    pub(crate) fn from_text(data: &mut Data<'_>) -> Option<Self> {
         if cfg!(not(any(
             feature = "reader-html",
             feature = "reader-json",
@@ -31,36 +73,95 @@ impl FileFormat {
         ))) {
             return None;
         }
-        let (text, is_plain) = decode(bytes)?;
-        let is_cut = bytes.len() == Self::SIGNATURE_MAX_LEN;
+
+        // The first page is enough for most texts.
+        let start = data.start();
+        Self::from_text_start(start, start.len() == PAGE_SIZE, data)
+            .or_else(|TooShort| {
+                let start = data.read_large(0, START_LIMIT);
+                Self::from_text_start(&start, false, data)
+            })
+            .unwrap_or_default()
+    }
+
+    /// Attempts to identify the file format of a text from its beginning.
+    ///
+    /// `can_extend` tells if a longer beginning can be read when this one does not tell the format.
+    fn from_text_start(
+        bytes: &[u8],
+        can_extend: bool,
+        data: &mut Data<'_>,
+    ) -> Result<Option<Self>, TooShort> {
+        // Number of characters for each control one, which some texts hold.
+        const CONTROL_RATIO: usize = 32;
+
+        // Leaves out most of the other data, which the last page could not make a text.
+        let Some(text) = Text::decode(bytes) else {
+            return Ok(None);
+        };
+        let max_size = bytes.len() + if can_extend { PAGE_SIZE } else { 0 };
+        if text.control_count > max_size / CONTROL_RATIO {
+            return Ok(None);
+        }
 
         // Checks the signatures again when a byte order mark precedes the text.
         if matches!(
             bytes,
             [0xEF, 0xBB, 0xBF, ..] | [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]
-        ) && let Some(fmt) = Self::from_signature(text.as_bytes())
+        ) && let Some(fmt) = Self::from_signature(text.content.as_bytes())
         {
-            return Some(fmt);
+            return Ok(Some(fmt));
         }
-        Self::from_markup(&text, reader)
-            .or_else(|| Self::from_json(&text, is_cut))
-            .or_else(|| {
-                // The other data are only the ones of the formats to tell.
-                Some(Self::from_lines(&text)).filter(|&fmt| {
-                    cfg!(feature = "reader-txt") && (is_plain || fmt != Self::PlainText)
-                })
-            })
+        if let Some(fmt) = Self::from_markup(&text.content, can_extend, data)? {
+            return Ok(Some(fmt));
+        }
+
+        // Checks the last page too, since other data can start with a text. The byte order marks of
+        // UTF-16 are enough.
+        let (mut size, mut control_count) = (bytes.len(), text.control_count);
+        let mut is_plain = !matches!(text.encoding, Encoding::Unknown);
+        let is_utf16 = matches!(bytes, [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]);
+        let is_cut = data.len() > Some(bytes.len() as u64);
+        if is_cut && !is_utf16 {
+            let end = read_last_page(data);
+            let Some(count) = count_controls(end) else {
+                return Ok(None);
+            };
+            size += end.len();
+            control_count += count;
+            is_plain &= matches!(text.encoding, Encoding::Unicode) || is_extended_ascii(end);
+        }
+        if control_count > size / CONTROL_RATIO {
+            return Ok(None);
+        }
+        if let Some(fmt) = Self::from_json(&text.content, is_cut, can_extend, data)? {
+            return Ok(Some(fmt));
+        }
+        if cfg!(not(feature = "reader-txt")) {
+            return Ok(None);
+        }
+        if let Some(fmt) = Self::from_lines(&text.content, is_cut, can_extend)? {
+            return Ok(Some(fmt));
+        }
+        Ok(is_plain.then_some(Self::PlainText))
     }
 
     /// Determines the file format of an XML document.
-    ///
-    /// `bytes` is the beginning of the document.
+    #[cfg(feature = "reader-xml")]
+    pub(crate) fn from_xml_reader(data: &mut Data<'_>) -> Self {
+        // The first page holds the root element of most documents.
+        let text = decode_xml(data.start());
+        match Root::find(&text) {
+            Some(root) if root.content.is_some() => Self::from_root(&root),
+            _ => Some(Self::from_xml(&data.read_large(0, START_LIMIT))),
+        }
+        .unwrap_or(Self::ExtensibleMarkupLanguage)
+    }
+
+    /// Determines the file format of an XML document from its beginning.
     #[cfg(any(feature = "reader-gzip", feature = "reader-xml"))]
     pub(crate) fn from_xml(bytes: &[u8]) -> Self {
-        let (text, _) = match bytes {
-            [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..] => decode(bytes).unwrap_or_default(),
-            _ => decode_utf8(bytes),
-        };
+        let text = decode_xml(bytes);
         Root::find(&text)
             .and_then(|root| Self::from_root(&root))
             .unwrap_or(Self::ExtensibleMarkupLanguage)
@@ -68,57 +169,83 @@ impl FileFormat {
 
     /// Attempts to identify the file format of a document that starts with a tag, without the
     /// declaration nor the document type that would be its signature.
-    fn from_markup<R: Read + Seek>(text: &str, reader: R) -> Option<Self> {
+    fn from_markup(
+        text: &str,
+        can_extend: bool,
+        data: &mut Data<'_>,
+    ) -> Result<Option<Self>, TooShort> {
         // Leaves out the scripts of PHP, which start with an instruction.
         let text = text.trim_start();
-        if text.starts_with("<?") && !text.starts_with("<?xml") {
-            return None;
+        if !text.starts_with('<') || text.starts_with("<?") && !text.starts_with("<?xml") {
+            return Ok(None);
         }
-        let root = Root::find(text)?;
-        if cfg!(feature = "reader-html") && root.name.eq_ignore_ascii_case("html") {
-            return Some(Self::HypertextMarkupLanguage);
+        let root = Root::find(text);
+        if cfg!(feature = "reader-html")
+            && root
+                .as_ref()
+                .is_some_and(|root| root.name.eq_ignore_ascii_case("html"))
+        {
+            return Ok(Some(Self::HypertextMarkupLanguage));
         }
+        let root = match root {
+            Some(root) if root.content.is_some() || !can_extend => root,
+            None if !can_extend => return Ok(None),
+            _ => return Err(TooShort),
+        };
         if let Some(fmt) = Self::from_root(&root).filter(|_| cfg!(feature = "reader-xml")) {
-            return Some(fmt);
+            return Ok(Some(fmt));
         }
 
         // Checks that the document ends with a tag, since other texts can start with one.
-        let end = read_end(reader).ok()?;
+        let end = read_last_tag(data);
         let is_html = HTML_ELEMENTS
             .iter()
             .any(|name| root.name.eq_ignore_ascii_case(name));
-        if cfg!(feature = "reader-html")
-            && is_html
-            && root.namespace().is_empty()
-            && end.ends_with('>')
-        {
-            Some(Self::HypertextMarkupLanguage)
-        } else if cfg!(feature = "reader-xml")
-            && root.has_child()
-            && end.ends_with(&format!("</{}>", root.name))
-        {
-            Some(Self::ExtensibleMarkupLanguage)
-        } else {
-            None
-        }
+        Ok(
+            if cfg!(feature = "reader-html")
+                && is_html
+                && root.namespace().is_empty()
+                && end.ends_with('>')
+            {
+                Some(Self::HypertextMarkupLanguage)
+            } else if cfg!(feature = "reader-xml")
+                && root.has_child()
+                && end.ends_with(&format!("</{}>", root.name))
+            {
+                Some(Self::ExtensibleMarkupLanguage)
+            } else {
+                None
+            },
+        )
     }
 
-    /// Attempts to identify the file format of a JSON document, whose end `is_cut` or not.
-    fn from_json(text: &str, is_cut: bool) -> Option<Self> {
-        if cfg!(not(feature = "reader-json")) || !text.trim_start().starts_with(['{', '[']) {
-            return None;
+    /// Attempts to identify the file format of a JSON document from its beginning, which `is_cut`
+    /// or not.
+    fn from_json(
+        text: &str,
+        is_cut: bool,
+        can_extend: bool,
+        data: &mut Data<'_>,
+    ) -> Result<Option<Self>, TooShort> {
+        let text = text.trim_start();
+        if cfg!(not(feature = "reader-json")) || !text.starts_with(['{', '[']) {
+            return Ok(None);
         }
-        let json = Json::parse(text)?;
+        let Some(json) = Json::parse(text) else {
+            return Ok(None);
+        };
         if !json.is_complete && !is_cut && json.members.is_empty() {
-            return None;
+            return Ok(None);
         }
 
         // Other values can follow the first one, on their own lines.
         let next = json.rest.trim_start();
         if !next.is_empty() {
             let is_line = json.rest[..json.rest.len() - next.len()].contains('\n');
-            return (is_line && next.starts_with(['{', '[']) && Json::parse(next).is_some())
-                .then_some(Self::JsonLines);
+            return Ok(
+                (is_line && next.starts_with(['{', '[']) && Json::parse(next).is_some())
+                    .then_some(Self::JsonLines),
+            );
         }
 
         // Checks the members that the specifications of the formats require.
@@ -143,7 +270,7 @@ impl FileFormat {
             .is_some_and(|asset| asset.member("version").is_some())
             // The tilesets of 3D Tiles have an asset too.
             && json.member("geometricError").is_none();
-        Some(if is_geojson {
+        let fmt = if is_geojson {
             Self::Geojson
         } else if string("type") == Some("Topology") {
             Self::Topojson
@@ -157,31 +284,67 @@ impl FileFormat {
                 .is_some_and(|cells| cells.contains("\"cell_type\""))
         {
             Self::JupyterNotebook
-        } else {
+        } else if json.is_complete || !is_cut {
             Self::JavascriptObjectNotation
-        })
+        } else {
+            // Checks the last page, since the first value can be longer than the beginning.
+            let end = read_last_page(data).trim_ascii_end();
+            if holds_json_lines(end) {
+                return Ok(Some(Self::JsonLines));
+            }
+
+            // Other members can follow the ones that a format also has, and a text that only starts
+            // like JSON seldom ends like it.
+            let mut names = json.members.iter().map(|(name, _)| name);
+            let is_known = text.starts_with('{') && names.all(|name| JSON_MEMBERS.contains(name));
+            let is_closed = end.ends_with(b"}") || end.ends_with(b"]");
+            if can_extend && (is_known || !is_closed) {
+                return Err(TooShort);
+            }
+
+            // Searches for the end of the first line further when it is in neither page.
+            let is_line = can_extend && !text.contains('\n') && !end.contains(&b'\n');
+            if is_line && holds_json_lines(&data.read_large(0, START_LIMIT)) {
+                Self::JsonLines
+            } else {
+                Self::JavascriptObjectNotation
+            }
+        };
+        Ok(Some(fmt))
     }
 
-    /// Determines the file format of a text from its first lines.
-    fn from_lines(text: &str) -> Self {
+    /// Attempts to identify the file format of a text from its first lines, the last of which
+    /// `is_cut` or not.
+    fn from_lines(text: &str, is_cut: bool, can_extend: bool) -> Result<Option<Self>, TooShort> {
+        // Leaves out the line that is cut, unless it is the only one.
+        let end = text.rfind('\n').filter(|_| is_cut);
+        let text = &text[..end.unwrap_or(text.len())];
+
+        // A check without answer needs more lines.
+        let check = |answer: Option<bool>| match answer {
+            None if can_extend => Err(TooShort),
+            answer => Ok(answer.unwrap_or_default()),
+        };
         let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
         let (first, second) = (
             lines.next().unwrap_or_default(),
             lines.next().unwrap_or_default(),
         );
-        if first == "999" && is_drawing_exchange_format(text) {
-            Self::DrawingExchangeFormatAscii
-        } else if first.bytes().all(|byte| byte.is_ascii_digit()) && is_subrip_timing(second) {
-            Self::SubripText
-        } else if first.starts_with('[') && is_lrc(text) {
-            Self::Lrc
-        } else if is_x_bitmap(text) {
-            Self::XBitmap
-        } else if is_wavefront_object(text) {
-            Self::WavefrontObject
-        } else {
-            Self::PlainText
-        }
+        Ok(
+            if first == "999" && check(is_drawing_exchange_format(text))? {
+                Some(Self::DrawingExchangeFormatAscii)
+            } else if first.bytes().all(|byte| byte.is_ascii_digit()) && is_subrip_timing(second) {
+                Some(Self::SubripText)
+            } else if first.starts_with('[') && check(is_lrc(text))? {
+                Some(Self::Lrc)
+            } else if check(is_x_bitmap(text))? {
+                Some(Self::XBitmap)
+            } else if check(is_wavefront_object(text))? {
+                Some(Self::WavefrontObject)
+            } else {
+                None
+            },
+        )
     }
 
     /// Attempts to identify the file format of an XML document from its root element.
@@ -280,6 +443,9 @@ impl FileFormat {
     }
 }
 
+/// Error when the beginning of a text ends before what tells its file format.
+struct TooShort;
+
 /// Start tag of the root element of a markup document.
 struct Root<'a> {
     /// Comments, instructions and document type that precede the tag.
@@ -293,7 +459,8 @@ struct Root<'a> {
 }
 
 impl<'a> Root<'a> {
-    /// Finds the tag after the comments, the instructions and the document type that can precede it.
+    /// Finds the tag after the comments, the instructions and the document type that can precede
+    /// it.
     fn find(document: &'a str) -> Option<Self> {
         let mut text = document;
         loop {
@@ -311,7 +478,7 @@ impl<'a> Root<'a> {
                         prolog: "",
                         name: "html",
                         attributes: Vec::new(),
-                        content: None,
+                        content: Some(document_type),
                     });
                 }
 
@@ -441,18 +608,19 @@ impl<'a> Json<'a> {
 
         let mut index = 0;
         while let Some(&byte) = bytes.get(index) {
-            let start = index;
             if byte.is_ascii_whitespace() {
                 index += 1;
                 continue;
             }
+            let start = index;
 
             // Finds the end of the token, unless it is cut.
             index = match byte {
                 b'"' => find_json_string_end(bytes, start)?,
                 b'+' | b'-' | b'.' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' => {
-                    let is_part =
-                        |byte: &&u8| byte.is_ascii_alphanumeric() || b"+-.".contains(byte);
+                    let is_part = |byte: &&u8| {
+                        byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.')
+                    };
                     let size = bytes[start..].iter().take_while(is_part).count();
                     Some(start + size).filter(|&end| end < bytes.len())
                 }
@@ -508,7 +676,7 @@ impl<'a> Json<'a> {
                     brackets.pop().filter(|&bracket| bracket == byte)?;
                 }
                 b'"' if is_value => {}
-                _ if is_value && is_json_literal(token) => {}
+                _ if is_value && is_json_literal(token.as_bytes()) => {}
                 _ => return None,
             }
 
@@ -545,36 +713,100 @@ impl<'a> Json<'a> {
 fn find_json_string_end(bytes: &[u8], start: usize) -> Option<Option<usize>> {
     let mut index = start + 1;
     loop {
+        index += count_json_characters(bytes.get(index..).unwrap_or_default());
         match bytes.get(index) {
             Some(b'"') => return Some(Some(index + 1)),
             Some(b'\\') => index += 2,
-            Some(b' '..) => index += 1,
             Some(_) => return None,
             None => return Some(None),
         }
     }
 }
 
+/// Counts the bytes that precede, in a string of JSON, a quote, a backslash or a control character.
+fn count_json_characters(bytes: &[u8]) -> usize {
+    // Number whose bytes are all equal to one.
+    const ONES: u64 = u64::from_ne_bytes([1; 8]);
+
+    // Compares eight bytes at once. Subtracting a limit from each byte sets the highest bit of the
+    // ones below it, and maybe of others, but only after the first of them.
+    let (words, rest) = bytes.as_chunks();
+    for (index, &word) in words.iter().enumerate() {
+        let word = u64::from_le_bytes(word);
+        let find_below = |word: u64, limit| word.wrapping_sub(ONES * limit) & !word;
+        let find = |byte| find_below(word ^ (ONES * u64::from(byte)), 1);
+        let found = find_below(word, 0x20) | find(b'"') | find(b'\\');
+        let found = found & (ONES << 7);
+        if found != 0 {
+            return index * 8 + found.trailing_zeros() as usize / 8;
+        }
+    }
+    let is_plain = |byte: &&u8| !matches!(byte, b'"' | b'\\' | ..b' ');
+    words.len() * 8 + rest.iter().take_while(is_plain).count()
+}
+
+/// Checks if a part of a text holds values of JSON that start their own lines, since a comma would
+/// separate the ones of an array.
+fn holds_json_lines(text: &[u8]) -> bool {
+    // Checks first whether a line starts with a bracket, without stopping at the first one so that
+    // the compiler compares many bytes at once.
+    let starts_line = |byte: u8, next: u8| byte == b'\n' && matches!(next, b'{' | b'[');
+    let next_bytes = text.get(1..).unwrap_or_default();
+    let has_start = |is_found, (&byte, &next)| is_found | starts_line(byte, next);
+    text.iter().zip(next_bytes).fold(false, has_start)
+        && text.windows(2).enumerate().any(|(index, pair)| {
+            starts_line(pair[0], pair[1])
+                && matches!(text[..index].trim_ascii_end(), [.., b'}' | b']'])
+        })
+}
+
 /// Checks if a token of JSON is a number, or one of the names that are values.
 ///
 /// Some programs, such as the ones in Python, write the numbers that are not finite too.
-fn is_json_literal(token: &str) -> bool {
-    let number = token.strip_prefix('-').unwrap_or(token);
-    matches!(token, "false" | "null" | "true")
-        || matches!(number, "Infinity" | "NaN")
-        || number.starts_with(|char: char| char.is_ascii_digit()) && number.parse::<f64>().is_ok()
+fn is_json_literal(token: &[u8]) -> bool {
+    let number = token.strip_prefix(b"-").unwrap_or(token);
+    if matches!(token, b"false" | b"null" | b"true") || matches!(number, b"Infinity" | b"NaN") {
+        return true;
+    }
+
+    // Skips the digits before and after the decimal point, then the exponent.
+    let skip_digits = |text: &mut &[u8]| {
+        let size = text.iter().take_while(|byte| byte.is_ascii_digit()).count();
+        *text = &text[size..];
+        size > 0
+    };
+    let mut rest = number;
+    if !skip_digits(&mut rest) {
+        return false;
+    }
+    if let [b'.', decimals @ ..] = rest {
+        rest = decimals;
+        skip_digits(&mut rest);
+    }
+    if let [b'E' | b'e', exponent @ ..] = rest {
+        rest = match exponent {
+            [b'+' | b'-', exponent @ ..] => exponent,
+            _ => exponent,
+        };
+        if !skip_digits(&mut rest) {
+            return false;
+        }
+    }
+    rest.is_empty()
 }
 
 /// Checks if a text is a drawing in the text form of Drawing Exchange Format, after its comments.
-fn is_drawing_exchange_format(text: &str) -> bool {
+///
+/// Returns `None` if there are only comments.
+fn is_drawing_exchange_format(text: &str) -> Option<bool> {
     // Each value follows a line with its code, which is 999 for the comments.
     let mut lines = text.lines().map(str::trim);
-    while let (Some(code), Some(value)) = (lines.next(), lines.next()) {
+    loop {
+        let (code, value) = (lines.next()?, lines.next()?);
         if code != "999" {
-            return code == "0" && value == "SECTION";
+            return Some(code == "0" && value == "SECTION");
         }
     }
-    false
 }
 
 /// Checks if a line gives the beginning and the end of a subtitle, as in SubRip Text.
@@ -592,161 +824,194 @@ fn is_subrip_timing(line: &str) -> bool {
 }
 
 /// Checks if the lines of a text start with the tags of LRC, among which a time.
-fn is_lrc(text: &str) -> bool {
+///
+/// Returns `None` if there are only other tags.
+fn is_lrc(text: &str) -> Option<bool> {
     let is_number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
-    let mut has_time = false;
-    let mut lines = text
+    let lines = text
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .take(64);
-    let has_tags = lines.all(|line| {
+    let mut has_time = false;
+    for line in lines {
         let tag = line
             .strip_prefix('[')
             .and_then(|line| line.split_once(']')?.0.split_once(':'));
         let Some((name, value)) = tag else {
-            return false;
+            return Some(false);
         };
         if name
             .bytes()
             .all(|byte| byte.is_ascii_alphabetic() || byte == b'#')
         {
-            return true;
+            continue;
         }
 
         // The times have a fraction, unlike the ones that start the lines of many logs.
-        let is_time = is_number(name.trim_start_matches('-'))
+        has_time = is_number(name.trim_start_matches('-'))
             && value
                 .split_once('.')
                 .is_some_and(|(seconds, fraction)| is_number(seconds) && is_number(fraction));
-        has_time |= is_time;
-        is_time
-    });
-    has_tags && has_time
+        if !has_time {
+            return Some(false);
+        }
+    }
+    has_time.then_some(true)
 }
 
 /// Checks if a text is the C source of an X BitMap, which starts with the size of the image.
-fn is_x_bitmap(mut text: &str) -> bool {
+///
+/// Returns `None` if there are only comments.
+fn is_x_bitmap(mut text: &str) -> Option<bool> {
     // Skips the comments.
     text = text.trim_start();
     while let Some(comment) = text.strip_prefix("/*") {
-        let Some((_, next)) = comment.split_once("*/") else {
-            return false;
-        };
-        text = next.trim_start();
+        text = comment;
+        loop {
+            let (comment, rest) = text.split_once('/')?;
+            text = rest;
+            if comment.ends_with('*') {
+                break;
+            }
+        }
+        text = text.trim_start();
     }
     let mut lines = text.lines();
-    ["_width", "_height"].iter().all(|suffix| {
+    Some(["_width", "_height"].iter().all(|suffix| {
         let mut words = lines.next().unwrap_or_default().split_whitespace();
         words.next() == Some("#define")
             && words.next().is_some_and(|name| name.ends_with(suffix))
             && words.next().is_some_and(|size| size.parse::<u32>().is_ok())
-    })
+    }))
 }
 
 /// Checks if the first lines of a text are statements of Wavefront Object, up to a vertex.
-fn is_wavefront_object(text: &str) -> bool {
+///
+/// Returns `None` if there are only comments and other statements.
+fn is_wavefront_object(text: &str) -> Option<bool> {
+    // Maximum number of lines that are read.
+    const LINE_LIMIT: usize = 256;
+
+    // Maximum size of a statement.
+    const STATEMENT_LIMIT: usize = 8;
+
     let mut is_continued = false;
-    for line in text.lines().take(256) {
+    let mut lines = text.lines();
+    for _ in 0..LINE_LIMIT {
         // Skips the comments, and the lines that a backslash adds to the previous ones.
+        let line = lines.next()?.trim_start();
         let is_continuation = is_continued;
         is_continued = line.trim_end().ends_with('\\');
-        let mut words = line
-            .split('#')
-            .next()
-            .unwrap_or_default()
-            .split_whitespace();
-        let Some(statement) = words.next().filter(|_| !is_continuation) else {
+        if is_continuation || line.is_empty() || line.starts_with('#') {
             continue;
-        };
+        }
 
         // Checks the numbers of the first vertex, or of its normal or its texture.
+        let mut start = line.bytes().take(STATEMENT_LIMIT + 1);
+        let end = start.position(|byte| byte.is_ascii_whitespace() || byte == b'#');
+        let statement = &line[..end.unwrap_or(line.len())];
         let counts = match statement {
             "v" => 3..=8,
             "vn" => 3..=3,
             "vt" => 1..=3,
             _ if WAVEFRONT_OBJECT_STATEMENTS.contains(&statement) => continue,
-            _ => return false,
+            _ => return Some(false),
         };
-        return words.clone().all(|word| word.parse::<f64>().is_ok())
-            && counts.contains(&words.count());
+        let values = line[statement.len()..].split('#').next();
+        let values = values.unwrap_or_default().split_whitespace();
+        return Some(
+            values.clone().all(|value| value.parse::<f64>().is_ok())
+                && counts.contains(&values.count()),
+        );
     }
-    false
+    Some(false)
 }
 
-/// Decodes a text in UTF-8 or, after a byte order mark, in UTF-16.
-///
-/// If the text is in another encoding, only its beginning is decoded, without the characters outside
-/// of ASCII. The flag that comes with it indicates if the bytes can be the ones of a plain text.
-/// Returns `None` if they are not the ones of a text.
-fn decode(bytes: &[u8]) -> Option<(Cow<'_, str>, bool)> {
-    let text = match bytes {
-        [0xFE, 0xFF, units @ ..] => decode_utf16(units, u16::from_be_bytes)?,
-        [0xFF, 0xFE, units @ ..] => decode_utf16(units, u16::from_le_bytes)?,
-        _ => {
-            // MS-DOS could end a text with a substitute character.
-            let end = bytes.iter().rposition(|&byte| byte != 0x1A);
-            let bytes = &bytes[..end.map_or(0, |index| index + 1)];
-            return is_text(bytes).then(|| decode_utf8(bytes));
+/// Beginning of a text, whose last character can be cut.
+struct Text<'a> {
+    /// Characters, except the ones outside of ASCII if the encoding is not Unicode.
+    content: Cow<'a, str>,
+    /// Encoding.
+    encoding: Encoding,
+    /// Number of control characters.
+    control_count: usize,
+}
+
+impl<'a> Text<'a> {
+    /// Decodes a text, which needs a byte order mark if it is in UTF-16.
+    ///
+    /// Returns `None` if the bytes are not the ones of a text.
+    fn decode(bytes: &'a [u8]) -> Option<Self> {
+        let content = match bytes {
+            [0xFE, 0xFF, units @ ..] => decode_utf16(units, u16::from_be_bytes)?,
+            [0xFF, 0xFE, units @ ..] => decode_utf16(units, u16::from_le_bytes)?,
+            _ => {
+                let bytes = trim_end(bytes);
+                let control_count = count_controls(bytes)?;
+                let (content, encoding) = decode_utf8(bytes);
+                return Some(Self {
+                    content,
+                    encoding,
+                    control_count,
+                });
+            }
+        };
+        Some(Self {
+            control_count: count_controls(content.as_bytes())?,
+            content: content.into(),
+            encoding: Encoding::Unicode,
+        })
+    }
+}
+
+/// Encoding of a text.
+enum Encoding {
+    /// Encoding that extends ASCII, such as ISO 8859-1.
+    ExtendedAscii,
+    /// UTF-8 or UTF-16.
+    Unicode,
+    /// Encoding whose bytes can also be the ones of other data.
+    Unknown,
+}
+
+/// Decodes the beginning of an XML document, even if it holds control characters.
+#[cfg(any(feature = "reader-gzip", feature = "reader-xml"))]
+fn decode_xml(bytes: &[u8]) -> Cow<'_, str> {
+    match bytes {
+        [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..] => {
+            Text::decode(bytes).map_or(Cow::Borrowed(""), |text| text.content)
         }
-    };
-    is_text(text.as_bytes()).then_some((text.into(), true))
+        _ => decode_utf8(bytes).0,
+    }
 }
 
-/// Checks if a byte is a control character, apart from white space and from the escape character,
-/// with which programs color their output.
-fn is_control(byte: &u8) -> bool {
-    matches!(byte, 0x00..=0x08 | 0x0E..=0x1A | 0x1C..=0x1F | 0x7F)
-}
-
-/// Checks if bytes are the ones of a text, where no character is null and few are control ones.
-fn is_text(bytes: &[u8]) -> bool {
-    // Counts the control characters by blocks, whose size fits in a byte to be faster.
-    let count_controls = |block: &[u8]| {
-        let add = |count: u8, byte| count + u8::from(is_control(byte));
-        usize::from(block.iter().fold(0, add))
-    };
-    !bytes.contains(&0) && bytes.chunks(255).map(count_controls).sum::<usize>() <= bytes.len() / 32
-}
-
-/// Checks if the bytes of a text can be the ones of an encoding that extends ASCII, such as
-/// ISO 8859-1.
-fn is_extended_ascii(bytes: &[u8]) -> bool {
-    // Size from which random data always have a control character.
-    const RANDOM_LIMIT: usize = 64;
-
-    // Binary data have control characters or, like the pixels of images, almost no white space. The
-    // smallest ones can look like a text by chance, but seldom like one that is mostly in ASCII.
-    let count = |is_counted: fn(&u8) -> bool| bytes.iter().filter(|byte| is_counted(byte)).count();
-    count(is_control) == 0
-        && count(u8::is_ascii_whitespace) * 100 >= bytes.len()
-        && (bytes.len() >= RANDOM_LIMIT || count(|byte| !byte.is_ascii()) * 5 <= bytes.len())
-}
-
-/// Decodes a text in UTF-8, whose last character can be cut by the end of the bytes.
-///
-/// If the text is in another encoding, only its beginning is decoded, without the characters outside
-/// of ASCII. The flag that comes with it indicates if the bytes can be the ones of a plain text.
-fn decode_utf8(bytes: &[u8]) -> (Cow<'_, str>, bool) {
-    // Maximum size of the text that is decoded when it is in another encoding.
+/// Decodes the beginning of a text in UTF-8 or in an encoding that extends ASCII.
+fn decode_utf8(bytes: &[u8]) -> (Cow<'_, str>, Encoding) {
+    // Maximum size of the text that is decoded when it is not in UTF-8.
     const OTHER_LIMIT: usize = 8192;
 
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     let end = match std::str::from_utf8(bytes) {
-        Ok(text) => return (Cow::Borrowed(text), true),
+        Ok(text) => return (Cow::Borrowed(text), Encoding::Unicode),
         Err(error) if error.error_len().is_none() => error.valid_up_to(),
         Err(_) => 0,
     };
     match std::str::from_utf8(&bytes[..end]) {
-        Ok(text) if !text.is_empty() => (Cow::Borrowed(text), true),
-        _ => (
-            String::from_utf8_lossy(&bytes[..bytes.len().min(OTHER_LIMIT)]),
-            is_extended_ascii(bytes),
-        ),
+        Ok(text) if !text.is_empty() => (Cow::Borrowed(text), Encoding::Unicode),
+        _ => {
+            let text = String::from_utf8_lossy(&bytes[..bytes.len().min(OTHER_LIMIT)]);
+            let encoding = if is_extended_ascii(bytes) {
+                Encoding::ExtendedAscii
+            } else {
+                Encoding::Unknown
+            };
+            (text, encoding)
+        }
     }
 }
 
-/// Decodes a text in UTF-16, whose last character can be cut by the end of the bytes.
+/// Decodes the beginning of a text in UTF-16, whose last character can be cut.
 fn decode_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
     let (units, _) = bytes.as_chunks();
     let mut units: Vec<_> = units.iter().copied().map(unit).collect();
@@ -759,18 +1024,66 @@ fn decode_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
     String::from_utf16(&units).ok()
 }
 
-/// Reads the end of a markup document, without the white space that follows it.
-fn read_end<R: Read + Seek>(mut reader: R) -> Result<String> {
+/// Checks if a byte is a control character, apart from white space and from the escape character,
+/// with which programs color their output.
+fn is_control(byte: &u8) -> bool {
+    matches!(byte, 0x00..=0x08 | 0x0E..=0x1A | 0x1C..=0x1F | 0x7F)
+}
+
+/// Counts the bytes that a function accepts.
+fn count(bytes: &[u8], is_counted: impl Fn(&u8) -> bool) -> usize {
+    // Uses blocks, which are faster when their size is constant and when the count fits in a byte.
+    let (blocks, rest) = bytes.as_chunks::<128>();
+    let add = |count: u8, byte| count + u8::from(is_counted(byte));
+    blocks
+        .iter()
+        .map(|block| usize::from(block.iter().fold(0, add)))
+        .sum::<usize>()
+        + usize::from(rest.iter().fold(0, add))
+}
+
+/// Counts the control characters of a text.
+///
+/// Returns `None` if one of them is null, since only other data hold it.
+fn count_controls(bytes: &[u8]) -> Option<usize> {
+    let count = count(bytes, is_control);
+    (count == 0 || !bytes.contains(&0)).then_some(count)
+}
+
+/// Checks if the bytes of a text can be the ones of an encoding that extends ASCII, such as
+/// ISO 8859-1.
+fn is_extended_ascii(bytes: &[u8]) -> bool {
+    // Binary data have control characters or, like the pixels of images, almost no white space. The
+    // smallest ones can look like a text by chance, but seldom like one that is mostly in ASCII.
+    count(bytes, is_control) == 0
+        && count(bytes, u8::is_ascii_whitespace) * 100 >= bytes.len()
+        && (bytes.len() >= RANDOM_LIMIT || count(bytes, |byte| !byte.is_ascii()) * 5 <= bytes.len())
+}
+
+/// Leaves out what can follow the last line of a text: the substitute characters of MS-DOS, or the
+/// null one that ends the strings of C.
+fn trim_end(bytes: &[u8]) -> &[u8] {
+    let bytes = match bytes {
+        [text @ .., b'\n', 0] if text.len() >= RANDOM_LIMIT => &bytes[..bytes.len() - 1],
+        _ => bytes,
+    };
+    let end = bytes.iter().rposition(|&byte| byte != 0x1A);
+    &bytes[..end.map_or(0, |index| index + 1)]
+}
+
+/// Reads the last page of a text, without what can follow its last line.
+fn read_last_page<'a>(data: &'a mut Data<'_>) -> &'a [u8] {
+    trim_end(data.end(PAGE_SIZE).unwrap_or_default())
+}
+
+/// Reads the end of a markup document, without the white space that follows its last tag.
+fn read_last_tag(data: &mut Data<'_>) -> String {
     // Maximum size of the end.
     const END_LIMIT: u64 = 1024;
 
-    // Reads the end.
-    let len = reader.seek(SeekFrom::End(0))?;
-    reader.seek(SeekFrom::Start(len.saturating_sub(END_LIMIT)))?;
-    let mut end = Vec::new();
-    reader.take(END_LIMIT).read_to_end(&mut end)?;
-
     // Turns UTF-16 into ASCII by removing the null bytes, since only tags are looked for.
+    let size = data.len().unwrap_or_default().min(END_LIMIT);
+    let mut end = data.end(size as usize).unwrap_or_default().to_vec();
     end.retain(|&byte| byte != 0);
-    Ok(String::from_utf8_lossy(&end).trim_end().to_owned())
+    String::from_utf8_lossy(&end).trim_end().to_owned()
 }

@@ -3,85 +3,105 @@
 
 use crate::{
     FileFormat,
-    bytes::{FindBytes, GetNumber, read_at},
+    bytes::{FindBytes, GetNumber},
+    data::{Data, PAGE_SIZE, START_LIMIT},
 };
-use std::io::*;
 
 impl FileFormat {
-    /// Attempts to identify the file format by checking the header of the data.
-    ///
-    /// `bytes` is the beginning of the data that `reader` gives access to.
-    pub(crate) fn from_header<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Option<Self> {
-        let len = reader.seek(SeekFrom::End(0)).ok()?;
-        Some(match bytes {
-            _ if is_tape_archive(bytes) => Self::TapeArchive,
-            _ if is_stereolithography(bytes, len) => Self::StereolithographyBinary,
-            _ if is_dbase(bytes, len) => Self::Dbase,
-            _ if is_printer_font_metrics(bytes, len) => Self::PrinterFontMetrics,
-            _ if is_computer_graphics_metafile(bytes) => Self::ComputerGraphicsMetafile,
-            _ if is_audio_codec4(bytes, len) => Self::AudioCodec4,
-            _ if is_apache_orc(bytes, len, &mut reader) => Self::ApacheOrc,
-            _ if is_python_pickle(bytes, len, &mut reader) => Self::PythonPickle,
-            _ if is_symbolic_link(bytes) => Self::SymbolicLink,
-            _ if is_python_bytecode(bytes) => Self::PythonBytecode,
-            _ if is_md5_mesh(bytes) => Self::Md5Mesh,
-            _ if is_object_file_format(bytes) => Self::ObjectFileFormat,
-            _ if is_moflex(bytes) => Self::Moflex,
-            _ if is_bsb_nautical_chart(bytes) => Self::BsbNauticalChart,
-            _ if is_soundtracker_module(bytes, len) => Self::UltimateSoundtrackerModule,
-            _ if is_lzma(bytes) => Self::LempelZivMarkovChainAlgorithm,
-            _ if is_data_fork_suitcase(bytes, len, &mut reader) => Self::DataForkSuitcase,
-            _ if is_truevision_tga(bytes, len, &mut reader) => Self::TruevisionTga,
-            _ => return from_skippable_frames(bytes),
+    /// Attempts to identify the file format of data that are not a text by checking their header.
+    pub(crate) fn from_header(data: &mut Data<'_>) -> Option<Self> {
+        let start = data.start();
+        Some(match start {
+            _ if is_tape_archive(start) => Self::TapeArchive,
+            _ if is_stereolithography(data) => Self::StereolithographyBinary,
+            _ if is_dbase(data) => Self::Dbase,
+            _ if is_printer_font_metrics(data) => Self::PrinterFontMetrics,
+            _ if is_computer_graphics_metafile(start) => Self::ComputerGraphicsMetafile,
+            _ if is_audio_codec4(data) => Self::AudioCodec4,
+            _ if is_apache_orc(data) => Self::ApacheOrc,
+            _ if is_python_pickle(data) => Self::PythonPickle,
+            _ if is_python_bytecode(start) => Self::PythonBytecode,
+            _ if is_moflex(start) => Self::Moflex,
+            _ if is_bsb_nautical_chart(data) => Self::BsbNauticalChart,
+            _ if is_soundtracker_module(data) => Self::UltimateSoundtrackerModule,
+            _ if is_lzma(start) => Self::LempelZivMarkovChainAlgorithm,
+            _ if is_data_fork_suitcase(data) => Self::DataForkSuitcase,
+            _ if is_truevision_tga(data) => Self::TruevisionTga,
+            _ => return from_skippable_frames(start),
+        })
+    }
+
+    /// Attempts to identify the file format of data that can be a text by checking their header.
+    pub(crate) fn from_text_header(start: &[u8]) -> Option<Self> {
+        Some(match start {
+            _ if is_symbolic_link(start) => Self::SymbolicLink,
+            _ if is_md5_mesh(start) => Self::Md5Mesh,
+            _ if is_object_file_format(start) => Self::ObjectFileFormat,
+            _ => return None,
         })
     }
 }
 
 /// Identifies the compressed data that follow skippable frames, which LZ4 and Zstandard share.
 fn from_skippable_frames(mut bytes: &[u8]) -> Option<FileFormat> {
+    let size = bytes.len();
     while let [0x50..=0x5F, 0x2A, 0x4D, 0x18, frame @ ..] = bytes {
-        let size = frame.u32_le_at(0)? as usize;
-        bytes = frame.get(4..)?.get(size..)?;
+        let frame_size = frame.u32_le_at(0)? as usize;
+        bytes = frame.get(4..)?.get(frame_size..)?;
+    }
+    if bytes.len() == size {
+        return None;
     }
     FileFormat::from_signature(bytes)
         .filter(|fmt| matches!(fmt, FileFormat::Lz4 | FileFormat::Zstandard))
 }
 
 /// Checks the marks that start and end an ORC file, before the size of its last part.
-fn is_apache_orc<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool {
-    bytes.starts_with(b"ORC")
-        && len > 7
-        && read_at(bytes, reader, len - 4, 3).is_ok_and(|mark| mark == b"ORC")
+fn is_apache_orc(data: &mut Data<'_>) -> bool {
+    data.start().starts_with(b"ORC")
+        && data.len() > Some(7)
+        && data.end(4).is_some_and(|end| end.starts_with(b"ORC"))
 }
 
 /// Checks the first frames of an AC-4 stream, which start with the same word.
-fn is_audio_codec4(bytes: &[u8], len: u64) -> bool {
+fn is_audio_codec4(data: &mut Data<'_>) -> bool {
     // Finds the end of a frame, whose size can need more bytes, and whose checksum is optional.
-    let frame_end = |start: usize| {
-        let checksum_size = match bytes.u16_be_at(start)? {
+    let mut frame_end = |start: u64| {
+        let checksum_size = match u16::from_be_bytes(data.chunk_at(start)?) {
             0xAC40 => 0,
             0xAC41 => 2,
             _ => return None,
         };
-        let end = match usize::from(bytes.u16_be_at(start + 2)?) {
-            0xFFFF => start + 7 + (bytes.u32_be_at(start + 3)? & 0xFF_FFFF) as usize,
-            size => start + 4 + size,
+        let end = match u16::from_be_bytes(data.chunk_at(start + 2)?) {
+            0xFFFF => {
+                let size = u32::from_be_bytes(data.chunk_at(start + 3)?);
+                start + 7 + u64::from(size & 0xFF_FFFF)
+            }
+            size => start + 4 + u64::from(size),
         };
         Some(end + checksum_size)
     };
-    frame_end(0).is_some_and(|end| end as u64 == len || frame_end(end).is_some())
+    let Some(end) = frame_end(0) else {
+        return false;
+    };
+    let is_second_frame = frame_end(end).is_some();
+    is_second_frame || data.len() == Some(end)
 }
 
 /// Checks the header of a BSB nautical chart, whose text ends before the image.
-fn is_bsb_nautical_chart(bytes: &[u8]) -> bool {
+fn is_bsb_nautical_chart(data: &mut Data<'_>) -> bool {
     // The first line is a comment or one of the fields.
-    if !bytes.starts_with(b"!") && bytes.get(3) != Some(&b'/') {
+    if !matches!(
+        data.start(),
+        [b'!', ..] | [b'A'..=b'Z', b'A'..=b'Z', b'A'..=b'Z', b'/', ..]
+    ) {
         return false;
     }
-    bytes.find(b"\x1A\0").is_some_and(|end| {
+    let text = data.read_large(0, START_LIMIT);
+    text.find(b"\x1A\0").is_some_and(|end| {
         ["BSB/", "KNP/", "NOS/"]
             .iter()
-            .any(|field| bytes[..end].holds(field))
+            .any(|field| text[..end].holds(field))
     })
 }
 
@@ -106,27 +126,34 @@ fn is_computer_graphics_metafile(bytes: &[u8]) -> bool {
 }
 
 /// Checks the header of a resource fork that holds outline fonts.
-fn is_data_fork_suitcase<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool {
+fn is_data_fork_suitcase(data: &mut Data<'_>) -> bool {
     // The header gives the positions of the data and of the map, then their sizes.
-    let [Some(data), Some(map), Some(data_size), Some(map_size)] =
-        [0, 4, 8, 12].map(|offset| bytes.u32_be_at(offset).map(u64::from))
+    let start = data.start();
+    let [Some(content), Some(map), Some(content_size), Some(map_size)] =
+        [0, 4, 8, 12].map(|offset| start.u32_be_at(offset).map(u64::from))
     else {
         return false;
     };
-    if data < 16 || data + data_size > map || map + map_size > len || map_size < 30 {
+    if content < 16
+        || content + content_size > map
+        || map_size < 30
+        || data.len() < Some(map + map_size)
+    {
         return false;
     }
 
     // The map starts with a copy of the header, or with null bytes instead, and gives the types of
     // the resources.
-    let map = read_at(bytes, reader, map, map_size.min(4096) as usize).unwrap_or_default();
-    let has_header = map.starts_with(&bytes[..16]) || map.starts_with(&[0; 16]);
+    let map = data.read_up_to(map, map_size.min(PAGE_SIZE as u64) as usize);
+    let has_header = map.starts_with(&start[..16]) || map.starts_with(&[0; 16]);
     let types = map.u16_be_at(24).unwrap_or_default().into();
     has_header && map.get(types..).unwrap_or_default().holds(b"sfnt")
 }
 
 /// Checks the header of a dBASE table, and the ones of its fields.
-fn is_dbase(bytes: &[u8], len: u64) -> bool {
+fn is_dbase(data: &mut Data<'_>) -> bool {
+    let bytes = data.start();
+
     // Checks the version, the date of the last update and the size of the header, which holds at
     // least a field.
     let (Some([version, _, month, day]), Some(header_size), Some(record_size)) = (
@@ -158,7 +185,7 @@ fn is_dbase(bytes: &[u8], len: u64) -> bool {
         || !(1..=31).contains(&day)
         || record_size < 2
         || header_size < 65
-        || header_size as u64 > len
+        || data.len() < Some(header_size as u64)
     {
         return false;
     }
@@ -230,10 +257,11 @@ fn is_object_file_format(bytes: &[u8]) -> bool {
 }
 
 /// Checks the header of a file of font metrics, which gives its own size.
-fn is_printer_font_metrics(bytes: &[u8], len: u64) -> bool {
-    bytes.u16_le_at(0) == Some(0x0100)
-        && bytes.u32_le_at(2).map(u64::from) == Some(len)
-        && matches!(bytes.u16_le_at(66), Some(0x0080 | 0x0081))
+fn is_printer_font_metrics(data: &mut Data<'_>) -> bool {
+    let start = data.start();
+    start.u16_le_at(0) == Some(0x0100)
+        && matches!(start.u16_le_at(66), Some(0x0080 | 0x0081))
+        && start.u32_le_at(2).map(u64::from) == data.len()
 }
 
 /// Checks the header of a module that Python compiled, whose size and first bytes depend on its
@@ -250,16 +278,17 @@ fn is_python_bytecode(bytes: &[u8]) -> bool {
 }
 
 /// Checks the instructions that start and end a pickle of Python, from the second protocol.
-fn is_python_pickle<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool {
+fn is_python_pickle(data: &mut Data<'_>) -> bool {
     // The version of the protocol comes before a frame or the first object: a dictionary, a list, a
     // tuple, a set, a class, a text, bytes, a number, or one of the constants.
-    matches!(bytes, [0x80, 2..=5, instruction, ..] if b"\x95\x96\x8A\x8C\x8F\x88\x89})](BCGJKMNTUXc".contains(instruction))
-        && read_at(bytes, reader, len - 1, 1).is_ok_and(|end| end == b".")
+    const FIRST_INSTRUCTIONS: &[u8] = b"\x95\x96\x8A\x8C\x8F\x88\x89})](BCGJKMNTUXc";
+    matches!(data.start(), [0x80, 2..=5, first, ..] if FIRST_INSTRUCTIONS.contains(first))
+        && data.end(1) == Some(b".")
 }
 
 /// Checks the header of a module of the first trackers, which had 15 samples and no signature.
-fn is_soundtracker_module(bytes: &[u8], len: u64) -> bool {
-    let Some(header) = bytes.get(..600) else {
+fn is_soundtracker_module(data: &mut Data<'_>) -> bool {
+    let Some(header) = data.start().get(..600) else {
         return false;
     };
 
@@ -287,15 +316,18 @@ fn is_soundtracker_module(bytes: &[u8], len: u64) -> bool {
                 let pattern_count = orders.iter().max().map_or(0, |&index| u64::from(index) + 1);
                 let size = 600 + pattern_count * 1024 + samples_size;
                 // Some files have a few more bytes.
-                pattern_count <= 64 && (size..=size + 4).contains(&len)
+                pattern_count <= 64
+                    && data
+                        .len()
+                        .is_some_and(|len| (size..=size + 4).contains(&len))
             })
 }
 
 /// Checks the size of a stereolithography file, which depends on the number of its triangles.
-fn is_stereolithography(bytes: &[u8], len: u64) -> bool {
-    bytes
+fn is_stereolithography(data: &mut Data<'_>) -> bool {
+    data.start()
         .u32_le_at(80)
-        .is_some_and(|count| count > 0 && len == 84 + 50 * u64::from(count))
+        .is_some_and(|count| count > 0 && data.len() == Some(84 + 50 * u64::from(count)))
 }
 
 /// Checks the first two records of a spreadsheet in Symbolic Link, since other texts can start with
@@ -337,12 +369,12 @@ fn is_tape_archive(bytes: &[u8]) -> bool {
 }
 
 /// Checks the header of a TGA image, and the signature that can end it or the size of its data.
-fn is_truevision_tga<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool {
+fn is_truevision_tga(data: &mut Data<'_>) -> bool {
     // Signature of the second version of the format.
     const FOOTER_SIGNATURE: &[u8] = b"TRUEVISION-XFILE.\0";
 
     // Checks the kind of image, and the numbers of bits of the colors of its map and of its pixels.
-    let Some(header) = bytes.chunk_at::<18>(0) else {
+    let Some(header) = data.start().chunk_at::<18>(0) else {
         return false;
     };
     let (map_kind, kind) = (header[1], header[2]);
@@ -363,9 +395,7 @@ fn is_truevision_tga<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool 
     }
 
     // Checks the signature at the end of the file.
-    let footer_offset = len.saturating_sub(FOOTER_SIGNATURE.len() as u64);
-    let footer = read_at(bytes, reader, footer_offset, FOOTER_SIGNATURE.len());
-    if footer.is_ok_and(|footer| footer == FOOTER_SIGNATURE) {
+    if data.end(FOOTER_SIGNATURE.len()) == Some(FOOTER_SIGNATURE) {
         return true;
     }
 
@@ -384,5 +414,5 @@ fn is_truevision_tga<R: Read + Seek>(bytes: &[u8], len: u64, reader: R) -> bool 
         && descriptor & 0xC0 == 0
         && descriptor & 0x0F <= 8
         && pixel_count > 0
-        && start + min_size <= len
+        && data.len() >= Some(start + min_size)
 }

@@ -311,6 +311,7 @@ identification.
 mod macros;
 
 mod bytes;
+mod data;
 mod formats;
 mod headers;
 mod index;
@@ -323,9 +324,11 @@ mod texts;
 use std::{
     fmt::{self, Display, Formatter},
     fs::File,
-    io::{Cursor, Read, Result, Seek},
+    io::{Read, Result, Seek},
     path::Path,
 };
+
+use data::{Data, PAGE_SIZE};
 
 pub use formats::FileFormat;
 
@@ -333,8 +336,8 @@ impl FileFormat {
     /// Determines the file format from bytes.
     ///
     /// The bytes may be only the beginning of a file. When a [reader](crate#reader-features) needs
-    /// more of it, the format of the signature is returned, such as [ZIP](`FileFormat::Zip`) for an
-    /// Office Open XML document.
+    /// more of it, the format of the signature is returned, such as [ZIP](`FileFormat::Zip`) for a
+    /// [Java Archive (JAR)](`FileFormat::JavaArchive`).
     ///
     /// # Examples
     ///
@@ -363,8 +366,8 @@ impl FileFormat {
 
     /// Determines the file format from a file.
     ///
-    /// This method opens the file at the given path, and reads its beginning and the other parts
-    /// that the [readers](crate#reader-features) need.
+    /// This method opens the file at the given path, and reads its first 4 KB, then only the other
+    /// parts that the [readers](crate#reader-features) need.
     ///
     /// # Examples
     ///
@@ -384,8 +387,9 @@ impl FileFormat {
 
     /// Determines the file format from a reader.
     ///
-    /// The reader must implement both [`Read`] and [`Seek`] so the detection logic can read
-    /// the initial bytes and then rewind for format-specific deep readers.
+    /// The reader must implement both [`Read`] and [`Seek`] so the detection logic can read the
+    /// first 4 KB, then only the other parts that the [readers](crate#reader-features) need. It
+    /// does not need a buffer, such as the one of a [`BufReader`](std::io::BufReader).
     ///
     /// # Examples
     ///
@@ -399,25 +403,23 @@ impl FileFormat {
     /// # Ok::<(), std::io::Error>(())
     ///```
     pub fn from_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
-        let mut buf = vec![0u8; Self::SIGNATURE_MAX_LEN];
-        let mut nread = 0;
-        while nread < buf.len() {
-            match reader.read(&mut buf[nread..])? {
-                0 => break,
-                n => nread += n,
-            }
-        }
+        let mut start = [0; PAGE_SIZE];
+        Data::from_reader(&mut reader, &mut start).map(Self::from_data)
+    }
 
-        let bytes = &buf[..nread];
-        Ok(if bytes.is_empty() {
+    /// Determines the file format of data.
+    fn from_data(mut data: Data<'_>) -> Self {
+        let start = data.start();
+        if start.is_empty() {
             Self::Empty
-        } else if let Some(fmt) = Self::from_signature(bytes) {
+        } else if let Some(fmt) = Self::from_signature(start) {
             // Keeps the format of the signature if its reader fails, unless the data are a text.
-            Self::from_fmt_reader(fmt, bytes, &mut reader)
-                .unwrap_or_else(|_| Self::from_text(bytes, &mut reader).unwrap_or(fmt))
+            Self::from_fmt_reader(fmt, &mut data)
+                .or_else(|| Self::from_text(&mut data))
+                .unwrap_or(fmt)
         } else {
-            Self::from_generic_reader(bytes, &mut reader)
-        })
+            Self::from_generic_reader(&mut data)
+        }
     }
 }
 
@@ -440,7 +442,7 @@ impl Display for FileFormat {
 impl From<&[u8]> for FileFormat {
     #[inline]
     fn from(value: &[u8]) -> Self {
-        Self::from_reader(Cursor::new(value)).unwrap_or_default()
+        Self::from_data(Data::from_bytes(value))
     }
 }
 
