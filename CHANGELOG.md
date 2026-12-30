@@ -64,6 +64,7 @@
 - Improve Ogg Theora (Theora) detection when the file starts with a skeleton
 - Improve OpenDocument Database (ODB) detection for its first media type when using `reader-zip`
   feature
+- Improve OpenDocument detection for packages without media type when using `reader-zip` feature
 - Improve Panasonic Raw (RW2) detection for older cameras
 - Improve PCAP Dump (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
@@ -150,11 +151,18 @@
 
 ## New formats support
 
+- Apple iBooks (iBooks)
+- Apple Keynote (Keynote)
+- Apple Numbers (Numbers)
+- Apple Pages (Pages)
+- CorelDRAW Drawing (CDR)
 - GeoPackage (GPKG)
 - Gnumeric
+- Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
 - KeePass Database (KDBX)
 - MBTiles
+- Microsoft Excel Binary Workbook (XLSB)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)

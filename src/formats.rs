@@ -268,6 +268,13 @@ formats! {
     extension = "dmg"
     kind = Disk
 
+    format = AppleIbooks
+    name = "Apple iBooks"
+    short_name = "iBooks"
+    media_type = "application/x-ibooks+zip"
+    extension = "ibooks"
+    kind = Ebook
+
     format = AppleIconImage
     name = "Apple Icon Image"
     short_name = "ICNS"
@@ -302,6 +309,27 @@ formats! {
     media_type = "video/x-m4v"
     extension = "m4v"
     kind = Video
+
+    format = AppleKeynote
+    name = "Apple Keynote"
+    short_name = "Keynote"
+    media_type = "application/vnd.apple.keynote"
+    extension = "key"
+    kind = Presentation
+
+    format = AppleNumbers
+    name = "Apple Numbers"
+    short_name = "Numbers"
+    media_type = "application/vnd.apple.numbers"
+    extension = "numbers"
+    kind = Spreadsheet
+
+    format = ApplePages
+    name = "Apple Pages"
+    short_name = "Pages"
+    media_type = "application/vnd.apple.pages"
+    extension = "pages"
+    kind = Document
 
     format = AppleQuicktime
     name = "Apple QuickTime"
@@ -628,6 +656,13 @@ formats! {
     media_type = "application/x-corelpresentations"
     extension = "shw"
     kind = Presentation
+
+    format = CoreldrawDrawing
+    name = "CorelDRAW Drawing"
+    short_name = "CDR"
+    media_type = "application/vnd.corel-draw"
+    extension = "cdr"
+    kind = Image
 
     format = Cpio
     name = "cpio"
@@ -1064,6 +1099,13 @@ formats! {
     media_type = "application/gzip"
     extension = "gz"
     kind = Compressed
+
+    format = HangulWordProcessorXml
+    name = "Hangul Word Processor XML"
+    short_name = "HWPX"
+    media_type = "application/hwp+zip"
+    extension = "hwpx"
+    kind = Document
 
     format = HighEfficiencyImageCoding
     name = "High Efficiency Image Coding"
@@ -1531,6 +1573,13 @@ formats! {
     media_type = "image/vnd.ms-dds"
     extension = "dds"
     kind = Image
+
+    format = MicrosoftExcelBinaryWorkbook
+    name = "Microsoft Excel Binary Workbook"
+    short_name = "XLSB"
+    media_type = "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
+    extension = "xlsb"
+    kind = Spreadsheet
 
     format = MicrosoftExcelSpreadsheet
     name = "Microsoft Excel Spreadsheet"

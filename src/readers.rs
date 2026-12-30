@@ -1173,9 +1173,6 @@ impl crate::FileFormat {
         // Maximum number of entries that can be processed by the reader.
         const ENTRY_LIMIT: u64 = 16384;
 
-        // Maximum size of a mimetype that can be processed by the reader.
-        const MIMETYPE_LIMIT: usize = 128;
-
         // Size of the header of an entry of the central directory, without its variable fields.
         const ENTRY_HEADER_SIZE: usize = 46;
 
@@ -1243,7 +1240,8 @@ impl crate::FileFormat {
         let mut fmt = Self::Zip;
 
         // Flags indicating the presence of files that tell the format of an Open Container Format
-        // package.
+        // package, unless its media type is known.
+        let mut has_media_type = false;
         let mut container = false;
         let mut package = false;
         let mut score = false;
@@ -1256,8 +1254,8 @@ impl crate::FileFormat {
             reader.read_exact(&mut header)?;
             let u16_at = |offset| header.u16_le_at(offset).unwrap_or_default();
             let u32_at = |offset| header.u32_le_at(offset).unwrap_or_default();
+            let compression_method = u16_at(10);
             let compressed_size = u32_at(20);
-            let uncompressed_size = u32_at(24);
             let filename_len = u16_at(28);
             let extra_field_len = u16_at(30);
             let file_comment_len = u16_at(32);
@@ -1282,90 +1280,49 @@ impl crate::FileFormat {
                 "META-INF/container.xml" => container = true,
                 "META-INF/mozilla.rsa" => return Ok(Self::Xpinstall),
                 "canvas.fig" => return Ok(Self::FigmaDesign),
+                "content/riffData.cdr" => return Ok(Self::CoreldrawDrawing),
                 "document.json" => return Ok(Self::Sketch43),
                 "extension.vsixmanifest" => return Ok(Self::MicrosoftVisualStudioExtension),
+                "index.apxl" | "index.apxl.gz" | "presentation.apxl" | "presentation.apxl.gz" => {
+                    return Ok(Self::AppleKeynote);
+                }
                 "install.rdf" => return Ok(Self::Xpinstall),
-                "mimetype" if compressed_size == uncompressed_size => {
-                    // Saves the position in the central directory.
+                "xl/workbook.bin" => return Ok(Self::MicrosoftExcelBinaryWorkbook),
+                "xl/workbook.xml" => return Ok(Self::OfficeOpenXmlSpreadsheet),
+                "Index.zip"
+                | "Index/Document.iwa"
+                | "META-INF/manifest.xml"
+                | "index.xml"
+                | "mimetype" => {
+                    // Reads the beginning of the file, then goes back to the central directory.
                     let position = reader.stream_position()?;
-
-                    // Seeks to the filename of the local file header.
-                    reader.seek(SeekFrom::Start(offset as u64 + 26))?;
-
-                    // Reads the filename length.
-                    let filename_len = reader.read_u16_le()?;
-
-                    // Reads the extra field length.
-                    let extra_field_len = reader.read_u16_le()?;
-
-                    // Seeks to the data.
-                    reader.seek(SeekFrom::Current(
-                        i64::from(filename_len) + i64::from(extra_field_len),
-                    ))?;
-
-                    // Reads the data.
-                    let data = reader
-                        .read_string(std::cmp::min(MIMETYPE_LIMIT, compressed_size as usize))?;
-
-                    // Checks the trimmed data.
-                    let mimetype_fmt = match data.trim() {
-                        "application/epub+zip" => Self::ElectronicPublication,
-                        "application/vnd.adobe.indesign-idml-package" => {
-                            Self::IndesignMarkupLanguage
-                        }
-                        "application/vnd.oasis.opendocument.base"
-                        | "application/vnd.oasis.opendocument.database"
-                        | "application/vnd.sun.xml.base" => Self::OpendocumentDatabase,
-                        "application/vnd.oasis.opendocument.formula" => Self::OpendocumentFormula,
-                        "application/vnd.oasis.opendocument.formula-template" => {
-                            Self::OpendocumentFormulaTemplate
-                        }
-                        "application/vnd.oasis.opendocument.graphics" => Self::OpendocumentGraphics,
-                        "application/vnd.oasis.opendocument.graphics-template" => {
-                            Self::OpendocumentGraphicsTemplate
-                        }
-                        "application/vnd.oasis.opendocument.presentation" => {
-                            Self::OpendocumentPresentation
-                        }
-                        "application/vnd.oasis.opendocument.presentation-template" => {
-                            Self::OpendocumentPresentationTemplate
-                        }
-                        "application/vnd.oasis.opendocument.spreadsheet" => {
-                            Self::OpendocumentSpreadsheet
-                        }
-                        "application/vnd.oasis.opendocument.spreadsheet-template" => {
-                            Self::OpendocumentSpreadsheetTemplate
-                        }
-                        "application/vnd.oasis.opendocument.text" => Self::OpendocumentText,
-                        "application/vnd.oasis.opendocument.text-master" => {
-                            Self::OpendocumentTextMaster
-                        }
-                        "application/vnd.oasis.opendocument.text-master-template" => {
-                            Self::OpendocumentTextMasterTemplate
-                        }
-                        "application/vnd.oasis.opendocument.text-template" => {
-                            Self::OpendocumentTextTemplate
-                        }
-                        "application/vnd.recordare.musicxml" => Self::MusicxmlZip,
-                        "application/vnd.sun.xml.calc" => Self::SunXmlCalc,
-                        "application/vnd.sun.xml.calc.template" => Self::SunXmlCalcTemplate,
-                        "application/vnd.sun.xml.draw" => Self::SunXmlDraw,
-                        "application/vnd.sun.xml.draw.template" => Self::SunXmlDrawTemplate,
-                        "application/vnd.sun.xml.impress" => Self::SunXmlImpress,
-                        "application/vnd.sun.xml.impress.template" => Self::SunXmlImpressTemplate,
-                        "application/vnd.sun.xml.math" => Self::SunXmlMath,
-                        "application/vnd.sun.xml.writer" => Self::SunXmlWriter,
-                        "application/vnd.sun.xml.writer.global" => Self::SunXmlWriterGlobal,
-                        "application/vnd.sun.xml.writer.template" => Self::SunXmlWriterTemplate,
-                        "image/openraster" => Self::Openraster,
-                        _ => Self::Zip,
-                    };
-                    if mimetype_fmt != Self::Zip {
-                        return Ok(mimetype_fmt);
-                    }
-
-                    // Goes back to the central directory, since other entries can tell the format.
+                    let data = Self::read_zip_file(
+                        &mut reader,
+                        offset.into(),
+                        compressed_size as usize,
+                        compression_method,
+                    )?;
                     reader.seek(SeekFrom::Start(position))?;
+
+                    // Checks its content.
+                    let text = String::from_utf8_lossy(&data);
+                    let content_fmt = match filename.as_ref() {
+                        "Index.zip" => from_nested_iwork_document(&data),
+                        "Index/Document.iwa" => from_iwork_document(&data),
+                        "mimetype" => {
+                            has_media_type = true;
+                            Self::from_zip_media_type(text.trim())
+                        }
+                        "index.xml" if text.contains("<ls:document") => Some(Self::AppleNumbers),
+                        "index.xml" if text.contains("<sl:document") => Some(Self::ApplePages),
+                        _ => text
+                            .split_once("manifest:media-type=\"")
+                            .and_then(|(_, text)| text.split_once('"'))
+                            .and_then(|(media_type, _)| Self::from_zip_media_type(media_type)),
+                    };
+                    if let Some(fmt) = content_fmt {
+                        return Ok(fmt);
+                    }
                 }
                 _ => {
                     if filename.ends_with(".amf") && !filename.contains('/') {
@@ -1391,7 +1348,7 @@ impl crate::FileFormat {
                     } else if filename.starts_with("ppt/") {
                         return Ok(Self::OfficeOpenXmlPresentation);
                     } else if filename.starts_with("xl/") {
-                        return Ok(Self::OfficeOpenXmlSpreadsheet);
+                        fmt = Self::OfficeOpenXmlSpreadsheet;
                     } else if filename.starts_with("Documents/") && filename.ends_with(".fpage") {
                         return Ok(Self::Openxps);
                     } else if filename.starts_with("SpaceClaim/") {
@@ -1420,15 +1377,135 @@ impl crate::FileFormat {
             reader.seek_relative(i64::from(extra_field_len) + i64::from(file_comment_len))?;
         }
 
-        // Checks the files of an Open Container Format package without a readable mimetype.
-        Ok(if container && package {
+        // Checks the files of an Open Container Format package without media type.
+        Ok(if container && package && !has_media_type {
             Self::ElectronicPublication
-        } else if container && score {
+        } else if container && score && !has_media_type {
             Self::MusicxmlZip
         } else {
             fmt
         })
     }
+
+    /// Reads the beginning of a file from a ZIP reader, from the offset of its local file header.
+    #[cfg(feature = "reader-zip")]
+    fn read_zip_file<R: Read + Seek>(
+        mut reader: R,
+        offset: u64,
+        compressed_size: usize,
+        compression_method: u16,
+    ) -> Result<Vec<u8>> {
+        // Maximum size of the data that are read.
+        const DATA_LIMIT: usize = 2048;
+
+        // Reads the filename length and the extra field length.
+        reader.seek(SeekFrom::Start(offset + 26))?;
+        let filename_len = reader.read_u16_le()?;
+        let extra_field_len = reader.read_u16_le()?;
+
+        // Reads the data, and decompresses them if needed.
+        reader.seek(SeekFrom::Current(
+            i64::from(filename_len) + i64::from(extra_field_len),
+        ))?;
+        let data = reader.read_bytes(compressed_size.min(DATA_LIMIT))?;
+        Ok(match compression_method {
+            0 => data,
+            8 => inflate(&data, DATA_LIMIT),
+            _ => Vec::new(),
+        })
+    }
+
+    /// Determines the file format from the media type that a ZIP archive holds.
+    #[cfg(feature = "reader-zip")]
+    fn from_zip_media_type(media_type: &str) -> Option<Self> {
+        Some(match media_type {
+            "application/epub+zip" => Self::ElectronicPublication,
+            "application/hwp+zip" => Self::HangulWordProcessorXml,
+            "application/vnd.adobe.indesign-idml-package" => Self::IndesignMarkupLanguage,
+            "application/vnd.oasis.opendocument.base"
+            | "application/vnd.oasis.opendocument.database"
+            | "application/vnd.sun.xml.base" => Self::OpendocumentDatabase,
+            "application/vnd.oasis.opendocument.formula" => Self::OpendocumentFormula,
+            "application/vnd.oasis.opendocument.formula-template" => {
+                Self::OpendocumentFormulaTemplate
+            }
+            "application/vnd.oasis.opendocument.graphics" => Self::OpendocumentGraphics,
+            "application/vnd.oasis.opendocument.graphics-template" => {
+                Self::OpendocumentGraphicsTemplate
+            }
+            "application/vnd.oasis.opendocument.presentation" => Self::OpendocumentPresentation,
+            "application/vnd.oasis.opendocument.presentation-template" => {
+                Self::OpendocumentPresentationTemplate
+            }
+            "application/vnd.oasis.opendocument.spreadsheet" => Self::OpendocumentSpreadsheet,
+            "application/vnd.oasis.opendocument.spreadsheet-template" => {
+                Self::OpendocumentSpreadsheetTemplate
+            }
+            "application/vnd.oasis.opendocument.text" => Self::OpendocumentText,
+            "application/vnd.oasis.opendocument.text-master" => Self::OpendocumentTextMaster,
+            "application/vnd.oasis.opendocument.text-master-template" => {
+                Self::OpendocumentTextMasterTemplate
+            }
+            "application/vnd.oasis.opendocument.text-template" => Self::OpendocumentTextTemplate,
+            "application/vnd.recordare.musicxml" => Self::MusicxmlZip,
+            "application/vnd.sun.xml.calc" => Self::SunXmlCalc,
+            "application/vnd.sun.xml.calc.template" => Self::SunXmlCalcTemplate,
+            "application/vnd.sun.xml.draw" => Self::SunXmlDraw,
+            "application/vnd.sun.xml.draw.template" => Self::SunXmlDrawTemplate,
+            "application/vnd.sun.xml.impress" => Self::SunXmlImpress,
+            "application/vnd.sun.xml.impress.template" => Self::SunXmlImpressTemplate,
+            "application/vnd.sun.xml.math" => Self::SunXmlMath,
+            "application/vnd.sun.xml.writer" => Self::SunXmlWriter,
+            "application/vnd.sun.xml.writer.global" => Self::SunXmlWriterGlobal,
+            "application/vnd.sun.xml.writer.template" => Self::SunXmlWriterTemplate,
+            "application/x-ibooks+zip" => Self::AppleIbooks,
+            "application/x-vnd.corel.draw.document+zip"
+            | "application/x-vnd.corel.zcf.draw.document+zip" => Self::CoreldrawDrawing,
+            "image/openraster" => Self::Openraster,
+            _ => return None,
+        })
+    }
+}
+
+/// Determines which application made an iWork document from its main file.
+///
+/// `data` is the beginning of this file.
+#[cfg(feature = "reader-zip")]
+fn from_iwork_document(data: &[u8]) -> Option<crate::FileFormat> {
+    // Reads an integer whose first byte holds the least significant bits.
+    let read_integer = |data: &[u8]| {
+        let size = data.iter().take(4).position(|&byte| byte < 0x80)? + 1;
+        let add = |integer, &byte: &u8| integer << 7 | usize::from(byte & 0x7F);
+        Some((data[..size].iter().rev().fold(0, add), size))
+    };
+
+    // Skips the kind and the size of the first block compressed by Snappy, the size of its content
+    // and the tag of its first bytes, whose size can follow it.
+    let data = data.get(4..)?;
+    let data = data.get(read_integer(data)?.1..)?;
+    let tag = usize::from(data.first()? >> 2);
+    let data = data.get(1 + tag.saturating_sub(59)..)?;
+
+    // Checks the type of the first object, and its first field when two applications share it.
+    let (size, start) = read_integer(data)?;
+    let (information, object) = data.get(start..)?.split_at_checked(size)?;
+    match (information.get(4..)?, object.first()?) {
+        ([0x08, 0x90, 0x4E, ..], _) => Some(crate::FileFormat::ApplePages),
+        ([0x08, 0x01, ..], 0x0A) => Some(crate::FileFormat::AppleNumbers),
+        ([0x08, 0x01, ..], 0x12) => Some(crate::FileFormat::AppleKeynote),
+        _ => None,
+    }
+}
+
+/// Determines which application made an iWork document whose files are in another archive.
+///
+/// `data` is the beginning of this archive, which starts with the main file.
+#[cfg(feature = "reader-zip")]
+fn from_nested_iwork_document(data: &[u8]) -> Option<crate::FileFormat> {
+    let filename_len = usize::from(data.u16_le_at(26)?);
+    let extra_field_len = usize::from(data.u16_le_at(28)?);
+    let (filename, data) = data.get(30..)?.split_at_checked(filename_len)?;
+    from_iwork_document(data.get(extra_field_len..)?).filter(|_| filename == b"Index/Document.iwa")
 }
 
 /// Reads the name of a table, or of another object, from a cell of the schema of an SQLite database.

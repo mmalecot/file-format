@@ -219,7 +219,9 @@ identification.
 - AbiWord (ABW)
 - AbiWord Template (AWT)
 - Adobe InDesign Document (INDD)
+- Apple Pages (Pages)
 - DjVu
+- Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
 - InDesign Markup Language (IDML)
 - LaTeX (TeX)
@@ -246,6 +248,7 @@ identification.
 
 ### Ebook
 
+- Apple iBooks (iBooks)
 - Broad Band eBook (BBeB)
 - Electronic Publication (EPUB)
 - FictionBook (FB2)
@@ -323,6 +326,7 @@ identification.
 - Canon Raw 2 (CR2)
 - Canon Raw 3 (CR3)
 - Cineon (CIN)
+- CorelDRAW Drawing (CDR)
 - Digital Picture Exchange (DPX)
 - Encapsulated PostScript (EPS)
 - Enhanced Metafile (EMF)
@@ -547,6 +551,7 @@ identification.
 
 ### Presentation
 
+- Apple Keynote (Keynote)
 - Corel Presentations (SHW)
 - Corel Presentations 7 (SHW)
 - Microsoft PowerPoint Presentation (PPT)
@@ -579,7 +584,9 @@ identification.
 
 ### Spreadsheet
 
+- Apple Numbers (Numbers)
 - Gnumeric
+- Microsoft Excel Binary Workbook (XLSB)
 - Microsoft Excel Spreadsheet (XLS)
 - Microsoft Works 6 Spreadsheet (XLR)
 - Microsoft Works Spreadsheet (WKS)

@@ -287,6 +287,58 @@ fn test_mpeg12_audio_layer3_extended_header_and_footer() {
     }
 }
 
+#[cfg(feature = "reader-zip")]
+#[test]
+fn test_musicxml_zip_in_other_containers() {
+    // An archive with the same files gives another media type
+    let archive = |media_type: &[u8]| {
+        let mut local_headers = Vec::new();
+        let mut central_directory = Vec::new();
+        for (name, data) in [
+            ("mimetype", media_type),
+            ("META-INF/container.xml", b""),
+            ("version.xml", b""),
+        ] {
+            let [name_size, size] = [name.len(), data.len()].map(|size| [size as u8, 0, 0, 0]);
+            let offset = (local_headers.len() as u32).to_le_bytes();
+            local_headers.extend(
+                b"PK\x03\x04"
+                    .iter()
+                    .chain(&[0; 14])
+                    .chain(&size)
+                    .chain(&size),
+            );
+            local_headers.extend(
+                name_size
+                    .iter()
+                    .copied()
+                    .chain(name.bytes())
+                    .chain(data.to_vec()),
+            );
+            central_directory.extend(
+                b"PK\x01\x02"
+                    .iter()
+                    .chain(&[0; 16])
+                    .chain(&size)
+                    .chain(&size),
+            );
+            central_directory.extend(name_size.iter().chain(&[0; 10]).chain(&offset));
+            central_directory.extend(name.bytes());
+        }
+        let end = [
+            b"PK\x05\x06\0\0\0\0\x03\0\x03\0".as_slice(),
+            &(central_directory.len() as u32).to_le_bytes(),
+            &(local_headers.len() as u32).to_le_bytes(),
+            b"\0\0",
+        ];
+        [local_headers, central_directory, end.concat()].concat()
+    };
+    let fmt = FileFormat::from_bytes(archive(b"application/x-unknown"));
+    assert_eq!(fmt, FileFormat::Zip);
+    let fmt = FileFormat::from_bytes(archive(b"application/hwp+zip"));
+    assert_eq!(fmt, FileFormat::HangulWordProcessorXml);
+}
+
 #[test]
 fn test_pcap_next_generation_dump_block_type_only() {
     // Text starting with LF CR CR LF is not pcapng without the byte-order magic

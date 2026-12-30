@@ -915,6 +915,10 @@ signatures! {
     format = Cinema4d
     value = b"C4DC4D6" offset = 1
 
+    format = CoreldrawDrawing
+    value = b"RIFF", b"CDR" offset = 8, not b"X" offset = 11
+    value = b"RIFF", b"cdr" offset = 8
+
     format = ExtensibleStylesheetLanguageTransformations
     value = b"\xEF\xBB\xBF<xsl"
     value = b"<xsl"

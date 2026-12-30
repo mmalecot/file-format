@@ -242,14 +242,14 @@ macro_rules! formats {
             /// assert_eq!(FileFormat::from_media_type("IMAGE/JPEG"), FileFormat::from_media_type("image/jpeg"));
             ///```
             pub fn from_media_type(media_type: &str) -> &'static [crate::FileFormat] {
-                static MEDIA_TYPE: std::sync::OnceLock<std::collections::HashMap<&str, Vec<crate::FileFormat>>> =
+                static MEDIA_TYPE: std::sync::OnceLock<std::collections::HashMap<String, Vec<crate::FileFormat>>> =
                     std::sync::OnceLock::new();
                 let lower = media_type.to_ascii_lowercase();
                 MEDIA_TYPE.get_or_init(|| {
-                    let mut map: std::collections::HashMap<&str, Vec<crate::FileFormat>> =
+                    let mut map: std::collections::HashMap<String, Vec<crate::FileFormat>> =
                         std::collections::HashMap::new();
                     $(
-                        map.entry($media_type).or_default().push(Self::$format);
+                        map.entry($media_type.to_ascii_lowercase()).or_default().push(Self::$format);
                     )*
                     map
                 })
