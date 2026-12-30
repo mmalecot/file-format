@@ -814,6 +814,9 @@ formats! {
         kind: Image,
         signatures: [
             { 4: b"ftypavif" },
+            { 4: b"ftypmif1", 16: b"avif" },
+            { 4: b"ftypmif1", 20: b"avif" },
+            { 4: b"ftypmif1", 24: b"avif" },
             { 4: b"ftypmif3avif" },
         ],
     ),

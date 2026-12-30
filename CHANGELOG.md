@@ -94,7 +94,8 @@
 - Improve Apple Disk Image (DMG) detection for encrypted images
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Autodesk Alias (WIRE) detection for version 9 and older
-- Improve AV1 Image File Format (AVIF) detection for the files with a minimal header
+- Improve AV1 Image File Format (AVIF) detection for the files with a minimal header or a general
+  brand
 - Improve BitTorrent (torrent) detection for files without tracker
 - Improve Blender (BLEND) detection for compressed files when using `reader-gzip` feature
 - Improve Cineon (CIN) detection for files in little-endian order

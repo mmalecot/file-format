@@ -473,7 +473,9 @@ def sequence(
 
 
 for name, make, brands, image, options in (
-    ("av1_image_file_format.avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
+    ("av1_image_file_format_1.avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
+    # The major brand can be that of any image, as long as the other ones tell the codec
+    ("av1_image_file_format_2.avif", still, [b"mif1", b"avif", b"miaf"], AV1_IMAGE, ["avifdec"]),
     (
         "av1_image_file_format_sequence.avif",
         sequence,
