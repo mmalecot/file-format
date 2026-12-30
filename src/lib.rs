@@ -324,11 +324,11 @@ mod texts;
 use std::{
     fmt::{self, Display, Formatter},
     fs::File,
-    io::{Read, Result, Seek},
+    io::{Read, Result, Seek, SeekFrom},
     path::Path,
 };
 
-use data::{Data, PAGE_SIZE};
+use data::{Data, PAGE_SIZE, ReadSeek};
 
 pub use formats::FileFormat;
 
@@ -382,7 +382,7 @@ impl FileFormat {
     ///```
     #[inline]
     pub fn from_file<P: AsRef<Path>>(path: P) -> Result<Self> {
-        Self::from_reader(File::open(path)?)
+        Self::from_start(&mut File::open(path)?)
     }
 
     /// Determines the file format from a reader.
@@ -390,6 +390,9 @@ impl FileFormat {
     /// The reader must implement both [`Read`] and [`Seek`] so the detection logic can read the
     /// first 4 KB, then only the other parts that the [readers](crate#reader-features) need. It
     /// does not need a buffer, such as the one of a [`BufReader`](std::io::BufReader).
+    ///
+    /// The data are read from their start, whatever the position of the reader, which is the same
+    /// before and after calling this method.
     ///
     /// # Examples
     ///
@@ -403,8 +406,19 @@ impl FileFormat {
     /// # Ok::<(), std::io::Error>(())
     ///```
     pub fn from_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
+        let position = reader.stream_position()?;
+        if position != 0 {
+            reader.rewind()?;
+        }
+        let fmt = Self::from_start(&mut reader)?;
+        reader.seek(SeekFrom::Start(position))?;
+        Ok(fmt)
+    }
+
+    /// Determines the file format from a reader that is at its start.
+    fn from_start(reader: &mut dyn ReadSeek) -> Result<Self> {
         let mut start = [0; PAGE_SIZE];
-        Data::from_reader(&mut reader, &mut start).map(Self::from_data)
+        Data::from_reader(reader, &mut start).map(Self::from_data)
     }
 
     /// Determines the file format of data.

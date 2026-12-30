@@ -93,6 +93,19 @@ fn test_reader_page_count() {
 }
 
 #[test]
+fn test_reader_position() {
+    // The data are read from their start, and the reader goes back to where it was
+    let data = fs::read("fixtures/document/office_open_xml_document.docx").unwrap();
+    let fmt = FileFormat::from_bytes(&data);
+    let mut reader = Cursor::new(&data);
+    for position in [0, 16, data.len() as u64] {
+        reader.set_position(position);
+        assert_eq!(FileFormat::from_reader(&mut reader).unwrap(), fmt);
+        assert_eq!(reader.position(), position);
+    }
+}
+
+#[test]
 fn test_reader_short_reads() {
     for directory in fs::read_dir("fixtures").unwrap() {
         let directory = directory.unwrap();

@@ -118,6 +118,7 @@
 
 ## Fixes
 
+- Fix `FileFormat::from_reader` when the reader is not at its start, and keep its position
 - Fix Adobe Integrated Runtime (AIR) and Flash CS5 Project (FLA) detected as ZIP when using
   `reader-zip` feature
 - Fix Atari 7800 ROM (A78) signature for the later versions of its header
