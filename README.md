@@ -270,16 +270,24 @@ Data (BIN).
 
 - Amiga Disk File (ADF)
 - Apple Disk Image (DMG)
+- Cramfs
 - Expert Witness Compression Format (EWF)
+- Fourth Extended File System (ext4)
 - ISO 9660 (ISO)
+- Journalling Flash File System 2 (JFFS2)
 - Microsoft Virtual Hard Disk (VHD)
 - Microsoft Virtual Hard Disk 2 (VHDX)
 - QEMU Copy On Write (qcow)
+- ROM File System (ROMFS)
+- Second Extended File System (ext2)
 - Squashfs
+- Third Extended File System (ext3)
+- UBI File System (UBIFS)
 - Unsorted Block Images (UBI)
 - Virtual Machine Disk (VMDK)
 - VirtualBox Virtual Disk Image (VDI)
 - Windows Imaging Format (WIM)
+- Yet Another Flash File System (YAFFS)
 
 ### Document
 

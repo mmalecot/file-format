@@ -362,6 +362,7 @@
 - Computer Graphics Metafile (CGM)
 - Core Audio Format (CAF)
 - CorelDRAW Drawing (CDR)
+- Cramfs
 - Data Fork Suitcase (DFONT)
 - Data Interchange Format (DIF)
 - dBASE (DBF)
@@ -386,6 +387,7 @@
 - FlashPix (FPX)
 - FlatGeobuf (FGB)
 - Flexible File Format (3F)
+- Fourth Extended File System (ext4)
 - Galaxy Music System Module (J2B)
 - General Digital Music (GDM)
 - GeoJSON
@@ -412,6 +414,7 @@
 - Internet Message Format (EML)
 - IVF
 - JavaScript Object Notation (JSON)
+- Journalling Flash File System 2 (JFFS2)
 - JPEG XS (JXS)
 - JPEG XS Codestream (JXSC)
 - JSON Lines (JSONL)
@@ -502,12 +505,14 @@
 - QuickDraw Picture (PICT)
 - Real Tracker Module (RTM)
 - REDCODE RAW (R3D)
+- ROM File System (ROMFS)
 - Samsung RAW (SRW)
 - SAS Data Set (SAS7BDAT)
 - SAS Transport File (XPT)
 - Scalable Vector Graphics GZIP (SVGZ)
 - Scenarist Closed Caption (SCC)
 - Scream Tracker 2 Module (STM)
+- Second Extended File System (ext2)
 - Shorten (SHN)
 - Sigma RAW (X3F)
 - Smacker Video (SMK)
@@ -523,11 +528,13 @@
 - Symbolic Link (SYLK)
 - Synchronized Accessible Media Interchange (SAMI)
 - Synchronized Multimedia Integration Language (SMIL)
+- Third Extended File System (ext3)
 - TopoJSON
 - Transport Neutral Encapsulation Format (TNEF)
 - True Audio (TTA)
 - Truevision TGA (TGA)
 - TwinVQ (VQF)
+- UBI File System (UBIFS)
 - Ultra Tracker Module (ULT)
 - UNIX dump
 - Unsorted Block Images (UBI)
@@ -543,6 +550,7 @@
 - X Window Dump (XWD)
 - XML Schema Definition (XSD)
 - xWMA
+- Yet Another Flash File System (YAFFS)
 - zlib
 
 # Version 0.29.0 (2026-03-27)

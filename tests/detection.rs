@@ -1083,6 +1083,16 @@ fn test_x_bitmap_in_c() {
 }
 
 #[test]
+fn test_yet_another_flash_file_system_in_other_data() {
+    // Numbers that a program can write: 1, 1 and -1
+    let data = b"\x01\0\0\0\x01\0\0\0\xFF\xFF\xFF\xFF";
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
+}
+
+#[test]
 fn test_zlib_git_object() {
     let data =
         b"\x78\x01\x4B\xCA\xC9\x4F\x52\x30\x63\xF0\x48\xCD\xC9\xC9\xE7\x02\x00\x1D\x05\x03\xF4";

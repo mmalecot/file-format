@@ -31,7 +31,7 @@ impl FileFormat {
             _ if is_zlib(start) => Self::Zlib,
             _ if is_data_fork_suitcase(data) => Self::DataForkSuitcase,
             _ if is_truevision_tga(data) => Self::TruevisionTga,
-            _ => return from_skippable_frames(start),
+            _ => return from_extended_file_system(start).or_else(|| from_skippable_frames(start)),
         })
     }
 
@@ -44,6 +44,41 @@ impl FileFormat {
             _ => return None,
         })
     }
+}
+
+/// Identifies the version of an extended file system from its superblock, which lists the features
+/// that it uses.
+fn from_extended_file_system(bytes: &[u8]) -> Option<FileFormat> {
+    // Magic number of the superblock.
+    const MAGIC_NUMBER: u16 = 0xEF53;
+
+    // Optional feature that the third version adds.
+    const JOURNAL_FEATURE: u32 = 0x0004;
+
+    // Other features of the first three versions, which a program must support to read the file
+    // system, then to write it.
+    const READ_FEATURES: u32 = 0x0016;
+    const WRITE_FEATURES: u32 = 0x0007;
+
+    let superblock = bytes.get(1024..)?;
+    let is_valid = superblock.u16_le_at(56)? == MAGIC_NUMBER
+        && superblock.u32_le_at(24)? <= 6 // Logarithm of the size of the blocks
+        && superblock.u16_le_at(58)? <= 7 // State
+        && matches!(superblock.u16_le_at(60)?, 1..=3) // Behavior on errors
+        && superblock.u32_le_at(76)? <= 1; // Revision
+    if !is_valid {
+        return None;
+    }
+    let features = |offset| superblock.u32_le_at(offset);
+    Some(
+        if features(96)? & !READ_FEATURES != 0 || features(100)? & !WRITE_FEATURES != 0 {
+            FileFormat::FourthExtendedFileSystem
+        } else if features(92)? & JOURNAL_FEATURE != 0 {
+            FileFormat::ThirdExtendedFileSystem
+        } else {
+            FileFormat::SecondExtendedFileSystem
+        },
+    )
 }
 
 /// Identifies the compressed data that follow skippable frames, which LZ4 and Zstandard share.

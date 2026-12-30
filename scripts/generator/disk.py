@@ -1,22 +1,28 @@
-"""Disk images."""
+"""Disk images and file systems."""
 
 import bz2
 import hmac
 from base64 import b64encode
 from collections.abc import Callable
+from functools import partial, reduce
 from hashlib import md5, pbkdf2_hmac, sha1
+from itertools import batched
+from operator import xor
 from pathlib import Path
 from shutil import copy
 from struct import unpack
 from tempfile import TemporaryDirectory
 from zlib import adler32, crc32
 
+from archive import NAME, SIZE
 from ciphers import aes_encrypt
+from compressed import TEXT
 from containers import (
     CREATOR,
     DATE,
     XML,
     align,
+    bits,
     guid,
     pack,
     reflected_crc,
@@ -24,7 +30,7 @@ from containers import (
     zeros,
     zlib_stream,
 )
-from readers import command, every, python, seven_zip
+from readers import command, every, exported, python, seven_zip
 from registry import Reader, fixture
 
 # Identifier written where a format asks for a random one
@@ -336,6 +342,12 @@ def expert_witness_compression_format_2() -> bytes:
     return image
 
 
+def with_null_sum(data: bytes, position: int) -> bytes:
+    """Returns data whose 32-bit numbers have a null sum, thanks to the one at a position."""
+    total = sum(unpack(f">{len(data) // 4}I", data))
+    return data[:position] + pack(">I", -total & 0xFFFFFFFF) + data[position + 4 :]
+
+
 @fixture(
     "disk/amiga_disk_file.adf",
     opens=command(
@@ -357,9 +369,7 @@ def amiga_disk_file() -> bytes:
         for position, value in fields.items():
             content = pack(">i", value) if isinstance(value, int) else value
             data[position : position + len(content)] = content
-        total = sum(unpack(">128I", data))
-        data[check : check + 4] = pack(">I", -total & 0xFFFFFFFF)
-        return bytes(data)
+        return with_null_sum(bytes(data), check)
 
     name = b"hello.txt"
     # The place of a file in the directory comes from its name
@@ -377,9 +387,9 @@ def amiga_disk_file() -> bytes:
     content = {0: 8, 4: root + 2, 8: 1, 12: 6, 24: b"Hello\n"}
     # A bit is set for each free block after the first two
     free = (1 << count - 2) - 1 ^ 0b1111 << root - 2
-    bits = pack(">55I", *unpack("<55I", free.to_bytes(220, "little")))
+    states = pack(">55I", *unpack("<55I", free.to_bytes(220, "little")))
 
-    blocks = block(directory), block({4: bits}, 0), block(file), block(content)
+    blocks = block(directory), block({4: states}, 0), block(file), block(content)
     # File system, no sum since nothing starts, position of the directory
     disk = align(b"DOS\0" + pack(">II", 0, root), 512 * root) + b"".join(blocks)
     return disk.ljust(512 * count, b"\0")
@@ -425,6 +435,359 @@ def unsorted_block_images() -> bytes:
     # The table has two copies, which are a volume that every program must know
     tables = [block(0x7FFFEFFF, rank, dynamic, 5, table) for rank in range(2)]
     return b"".join(tables) + block(0, 0, static, 0, b"Hello\n")
+
+
+@fixture(
+    "disk/ubi_file_system.ubifs",
+    opens=exported(
+        *("uvx", "--from", "ubi_reader", "ubireader_extract_files"),
+        *("-o", "{directory}/files", "{}"),
+        output="files/hello.txt",
+        text="Hello\n",
+    ),
+)
+def ubi_file_system() -> bytes:
+    """A volume for a flash memory whose pages are of 512 bytes.
+
+    The format needs 11 blocks of 15 KB at least: one for the superblock, two for the master node,
+    two for the log, two for the properties of the blocks, one for the orphans, then one for the
+    files, one for the garbage collector and one for the index.
+    """
+    size, page, number = 15 << 10, 512, 64
+    # Every node has a higher rank than the previous ones, and than the creation of the files
+    rank = creation = 1
+
+    def node(kind: int, data: bytes) -> bytes:
+        """Returns a node: signature, CRC-32 without its final inversion, rank, size, kind, data."""
+        nonlocal rank
+        rank += 1
+        content = pack("<QIB3x", rank, 24 + len(data), kind) + data
+        return pack("<II", 0x06101831, crc32(content) ^ 0xFFFFFFFF) + content
+
+    def block(*nodes: bytes) -> bytes:
+        """Returns a block of nodes, where another one fills the page and the rest is erased."""
+        data = b"".join(align(content, 8, b"\xce") for content in nodes)
+        if rest := -len(data) % page:
+            data = align(data + node(5, pack("<I", rest - 28)), page)
+        return data.ljust(size, b"\xff")
+
+    def file(number: int, mode: int, links: int, length: int) -> bytes:
+        """Returns the description of a file."""
+        # Key, rank of the creation, size, dates (seconds, then nanoseconds)
+        data = pack("<I12xQQQQQ12x", number, creation, length, DATE, DATE, DATE)
+        # Links, owner, group, mode, then no attribute and no compression
+        return node(0, data + pack("<IIII52x", links, 0, 0, mode))
+
+    # The place of a file in the directory comes from its name
+    place = 0
+    for letter in NAME:
+        place = (place + (letter << 4) + (letter >> 4)) * 11
+    # Directory, kind of the key and place, number and kind of the file, length of the name
+    entry = pack("<II8xQxBH4x", 1, 2 << 29 | place & 0x1FFFFFFF, number, 0, len(NAME))
+    entry = node(2, entry + NAME + b"\0")
+    # The size of a directory is that of its description and of its entries
+    root = file(1, 0o40755, 2, 160 + len(align(entry, 8)))
+    # File, kind of the key and rank of this part, size, no compression
+    text = node(1, pack("<II8xII", number, 1 << 29, SIZE, 0) + TEXT)
+    nodes = root, entry, file(number, 0o100644, 1, SIZE), text
+    branches, used = b"", 0
+    for content in nodes:
+        # Block, position and size of the node, its key
+        branches += pack("<III", 8, used, len(content)) + content[24:32]
+        used += len(align(content, 8))
+    # Number of branches, level
+    index = node(9, pack("<HH", len(nodes), 0) + branches)
+    indexed = len(align(index, 8))
+    erased = b"\xff" * size
+    files = [block(*nodes), erased, block(index)]
+
+    def properties(kind: int, *fields: tuple[int, int]) -> bytes:
+        """Returns a node of the tree of the properties, after its CRC-16."""
+        data = bits((kind, 4), *fields, order="little")
+        return pack("<H", reflected_crc(data, 0xA001, 0xFFFF)) + data
+
+    # Free bytes, lost ones and kind (index) of the last three blocks, then of a missing one
+    free = size - page
+    usage = (free, page - used, 0), (size, 0, 0), (free, page - indexed, 1), (size, 0, 0)
+    leaf = properties(
+        0, *((unused >> 3 | lost >> 3 << 11 | kind << 22, 23) for unused, lost, kind in usage)
+    )
+    # Block and position of the only leaf, then of three missing ones
+    tree = leaf + properties(1, (0, 16), *[(2, 16)] * 3)
+    # Free bytes and lost ones of the two blocks of this tree, which ends with these 10 bytes
+    table = properties(2, (free, 14), (page - len(tree) - 10, 14), (size, 14), (0, 14))
+
+    # Highest number of a file, commit, flags (no orphan), start of the log
+    master = pack("<QQII", number, 0, 2, 3)
+    # Block, position and size of the index, block of the garbage collector, end of the index
+    master += pack("<6I", 10, 0, len(index), 9, 10, page)
+    # Bytes of the index, free ones, lost ones, those of the files
+    master += pack("<4Q", indexed, 2 * free + size, 2 * page - used - indexed, used)
+    # Bytes that are too few for a node, then for the largest one, which fills nine pages
+    master += pack("<QQ", 0, 2 * 9 * page)
+    # Blocks and positions of the root of the tree, of its end and of its table, then of a list that
+    # only the large volumes have
+    master += pack("<8I", 5, len(leaf), 5, page, 5, len(tree), 0, 0)
+    # First block to look at, numbers of the empty blocks, of those of the index and of all of them
+    master += pack("<4I", 8, 1, 1, 11)
+    masters = [block(node(7, master.ljust(488, b"\0"))) for _ in range(2)]
+
+    # Flags, sizes of the pages and of the blocks, their number now and at most, size of the journal
+    header = pack("<4x5IQ", 0, page, size, 11, 24, 3 * size)
+    # Blocks for the log, the tree and the orphans, journals, branches of a node, blocks in the list
+    # that is missing here, version
+    header += pack("<7I", 2, 2, 1, 1, 8, 256, 4)
+    # No compression, no reserved space, nanoseconds in the unit of time, identifier
+    header += pack("<20xI", 1_000_000_000) + IDENTIFIER
+    blocks = [block(node(6, header.ljust(4072, b"\0"))), *masters, block(node(10, zeros(8)))]
+    blocks += [erased, (tree + table).ljust(size, b"\xff"), erased, erased, *files]
+    return b"".join(blocks)
+
+
+def journalling_flash_file_system_2(order: str) -> bytes:
+    """A text file, with the numbers in the given order."""
+
+    def check(data: bytes) -> bytes:
+        """Returns a CRC-32 without its inversions."""
+        return pack(f"{order}I", crc32(data, 0xFFFFFFFF) ^ 0xFFFFFFFF)
+
+    def start(kind: int, size: int) -> bytes:
+        """Returns the start of a node, `size` being that of its rest."""
+        # Signature, kind, size
+        data = pack(f"{order}HHI", 0x1985, kind, 12 + size)
+        return data + check(data)
+
+    entry = start(0xE001, 28 + len(NAME))
+    # Directory (the root), version, number, date, size of the name, kind (regular file)
+    entry += pack(f"{order}IIIIBB2x", 1, 0, 2, DATE, len(NAME), 8)
+    entry += check(entry) + check(NAME) + NAME
+    file = start(0xE002, 56 + SIZE)
+    # Number, version, mode, owner, group, size, dates
+    file += pack(f"{order}IIIHHIIII", 2, 1, 0o100644, 0, 0, SIZE, DATE, DATE, DATE)
+    # Position of this part, stored and original sizes, compression (none), wanted one, flags
+    file += pack(f"{order}IIIBBH", 0, SIZE, SIZE, 0, 0, 0)
+    file += check(TEXT) + check(file) + TEXT
+    # The first node, which has nothing else, tells that the block was erased
+    nodes = start(0x2003, 0), entry, file
+    return b"".join(align(node, 4, b"\xff") for node in nodes)
+
+
+for index, order in enumerate("<>", 1):
+    fixture(
+        f"disk/journalling_flash_file_system2_{index}.jffs2",
+        opens=python(
+            f"from jefferson import jffs2; jffs2.set_endianness({order!r});"
+            f"files, entries = jffs2.scan_fs(open(path, 'rb').read(), {order!r}).values();"
+            "((number, entry),) = entries.items(); (file,) = files[number];"
+            "checks = entry.node_crc_match, entry.name_crc_match, file.node_crc_match;"
+            "print(entry.name, file.data, all(checks) and file.data_crc_match)",
+            "jefferson==0.4.8",
+            output="b'hello.txt' b'Hello\\n' True",
+        ),
+    )(partial(journalling_flash_file_system_2, order))
+
+
+def unpacked(system: str, extractor: str) -> Reader:
+    """Returns a reader that extracts a file system with a class of unblob, then reads its text."""
+    return python(
+        f"from pathlib import Path; from unblob.handlers.filesystem.{system} import {extractor};"
+        f"{extractor}().extract(Path(path), Path()); print(Path('hello.txt').read_bytes())",
+        "unblob==26.11.26",
+        output="b'Hello\\n'",
+    )
+
+
+def yet_another_flash_file_system(order: str) -> bytes:
+    """A text file, in version 2 of the format, with the numbers in the given order.
+
+    Its pages are the smallest ones: 1 KB, followed by the 32 spare bytes that describe them.
+    """
+
+    def page(data: bytes, file: int, rank: int, size: int) -> bytes:
+        """Returns a page of a file, then its description, which ends with an error correction."""
+        # Rank of the block, file, rank and size of the page
+        tags = pack(f"{order}IIII", 0x1000, file, rank, size)
+        # Parities of six halves of the bits, for all the bytes
+        total, halves = reduce(xor, tags), (0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0)
+        code = bits(*(((total & half).bit_count() % 2, 1) for half in halves), order="little")
+        # Exclusive or of the ranks of the odd bytes, then of their opposites
+        odd = [place for place, byte in enumerate(tags) if byte.bit_count() % 2]
+        code += pack(f"{order}3xi", reduce(xor, odd, 0))
+        code += pack(f"{order}i", reduce(xor, (~place for place in odd), 0))
+        return data.ljust(1024, b"\xff") + (tags + code).ljust(32, b"\xff")
+
+    def header(kind: int, file: int, name: bytes, mode: int, size: int) -> bytes:
+        """Returns the page that describes a file of the root directory, or this directory."""
+        # Kind, directory, unused check, name
+        data = pack(f"{order}IIH256s", kind, 1, 0xFFFF, name) + b"\xff\xff"
+        # Mode, owner, group, dates, size, no target of a link, device
+        data += pack(f"{order}6Iii160xI", mode, 0, 0, DATE, DATE, DATE, size, -1, 0)
+        return page(data, file, 0, 0xFFFF)
+
+    # The root directory is optional, but unblob finds the size of the pages thanks to it
+    root, file = header(3, 1, b"", 0o40755, -1), header(1, 257, NAME, 0o100644, SIZE)
+    return root + file + page(TEXT, 257, 1, SIZE)
+
+
+for index, order in enumerate("<>", 1):
+    fixture(
+        f"disk/yet_another_flash_file_system_{index}.yaffs2",
+        opens=unpacked("yaffs", "YAFFSExtractor"),
+    )(partial(yet_another_flash_file_system, order))
+
+
+@fixture("disk/rom_file_system.romfs", opens=unpacked("romfs", "RomfsExtractor"))
+def rom_file_system() -> bytes:
+    """A volume, which must be padded to a multiple of 1 KB."""
+    # Kinds of files, the last one with the bit of those that anyone can execute
+    link, file, directory = 0, 2, 1 | 8
+
+    def entry(following: int, kind: int, target: int, name: bytes, content: bytes = b"") -> bytes:
+        """Returns a file, whose target is another one."""
+        # Position of the next file and kind, position of the target, size, sum, name
+        header = pack(">IIII", following | kind, target, len(content), 0) + align(name + b"\0", 16)
+        return with_null_sum(header, 12) + align(content, 16)
+
+    # The target of the root directory is its first file, which is itself
+    files = entry(64, directory, 32, b".") + entry(96, link, 32, b"..")
+    files += entry(0, file, 0, NAME, TEXT)
+    # Signature, size, sum of the first 512 bytes, name
+    header = b"-rom1fs-" + pack(">II", 32 + len(files), 0) + align(b"Fixture\0", 16)
+    return align(with_null_sum(header + files, 12), 1024)
+
+
+def cramfs(order: str) -> bytes:
+    """A text file in a zlib stream, with the numbers in the given order.
+
+    The size is a multiple of 4 KB because Linux only reads whole pages.
+    """
+    size, start = 4096, 76
+
+    def entry(mode: int, length: int, name: bytes, position: int) -> bytes:
+        """Returns the description of a file, whose name and position are aligned to 4 bytes."""
+        # Mode, owner, size, group, then size of the name and position, divided by 4
+        fields = (mode, 16), (0, 16), (length, 24), (0, 8), (len(name) // 4, 6), (position // 4, 26)
+        return bits(*fields, order="little" if order == "<" else "big") + name
+
+    name, stream = align(NAME, 4), zlib_stream(TEXT)
+    position = start + 12 + len(name)
+    files = entry(0o40755, 12 + len(name), b"", start) + entry(0o100644, SIZE, name, position)
+    # Position of the end of the only block
+    files += pack(f"{order}I", position + 4 + len(stream)) + stream
+
+    def image(check: int) -> bytes:
+        # Signature, size, flags (version 2, sorted directories), second signature
+        header = pack(f"{order}III4x", 0x28CD3D45, size, 3) + b"Compressed ROMFS"
+        # CRC-32, edition, numbers of blocks and files, name
+        header += pack(f"{order}IIII16s", check, 0, 1, 2, b"Fixture")
+        return align(header + files, size)
+
+    return image(crc32(image(0)))
+
+
+for index, order in enumerate("<>", 1):
+    fixture(
+        f"disk/cramfs_{index}.cramfs",
+        opens=every(
+            tested("cramfs"), command("7z", "e", "-so", "-tcramfs", "{}", output="Hello\n")
+        ),
+    )(partial(cramfs, order))
+
+
+def extended(version: int) -> Reader:
+    """Returns a reader that checks an extended file system, its version and its text file."""
+    return every(
+        command("e2fsck", "-fn", "{}"),
+        command("debugfs", "-R", "cat hello.txt", "{}", output="Hello\n"),
+        command("blkid", "-p", "-o", "value", "-s", "TYPE", "{}", output=f"ext{version}\n"),
+    )
+
+
+def extended_file_system(version: int) -> bytes:
+    """Returns a volume with a text file, whose blocks are of 1 KB, for a version of the format.
+
+    Only the third one has a journal here, and only the fourth one gives the blocks by ranges.
+    """
+    size, journaled, ranged = 1024, version == 3, version == 4
+
+    def inode(mode: int, links: int, length: int, blocks: int, *places: int) -> bytes:
+        """Returns the description of a file, with the places of its blocks."""
+        # Mode, owner, size, dates of the last access and of the last changes, not deleted
+        data = pack("<HHIIII4x", mode, 0, length, DATE, DATE, DATE)
+        # Group, links, number of sectors, flags (ranges)
+        data += pack("<HHII4x", 0, links, 2 * blocks, ranged << 19)
+        if ranged:
+            # Signature, number of ranges, limit, level, then first block, number of blocks, place
+            data += pack("<HHHH4xIHHI", 0xF30A, 1, 4, 0, 0, blocks, 0, *places)
+        else:
+            data += pack(f"<{len(places)}I", *places)
+        return data.ljust(128, b"\0")
+
+    def entry(number: int, kind: int, name: bytes, length: int = 12) -> bytes:
+        # Number of the file, size of this entry, length of the name, kind
+        return (pack("<IHBB", number, length, len(name), kind) + name).ljust(length, b"\0")
+
+    # The root directory is in the block 7 and the text in the block 8
+    files = {2: inode(0o40755, 2, size, 1, 7), 11: inode(0o100644, 1, SIZE, 1, 8)}
+    journal, tables = [], []
+    if journaled:
+        # It takes 1,024 blocks at least, and five others hold their places after the first twelve
+        journal = list(range(14, 14 + 1024))
+        tables = [journal[12:268], [11, 12, 13], *batched(journal[268:], 256)]
+        places = *journal[:12], 9, 10
+        files[8] = inode(0o100600, 1, 1024 * size, 1024 + len(tables), *places)
+    count = 9 + len(tables) + len(journal)
+
+    # Numbers of files and blocks, reserved blocks, free blocks and files, first block, sizes of
+    # the blocks and of the fragments (1 KB)
+    header = pack("<8I", 16, count, 0, 0, 5, 1, 0, 0)
+    # Blocks, fragments and files in a group, dates of the last mount (none) and of the last change
+    header += pack("<5I", 8 * size, 8 * size, 16, 0, DATE)
+    # Mounts since the last check, no limit, signature, clean, goes on after an error, minor version
+    header += pack("<HhHHHH", 0, -1, 0xEF53, 1, 1, 0)
+    # Date of the last check, no interval, system (Linux), version, owner of the reserved blocks
+    header += pack("<IIIII", DATE, 0, 0, 1, 0)
+    # First file that is not reserved, size of its description, group of this copy
+    header += pack("<IHH", 11, 128, 0)
+    # Features that a program can ignore (journal), those that it must know (kinds of the files in
+    # the directories, ranges), those that it must know to write (none), identifier, name
+    header += pack("<III", journaled << 2, 1 << 1 | ranged << 6, 0)
+    header += IDENTIFIER + b"Fixture".ljust(104, b"\0")
+    if journaled:
+        # Number of the journal, kind of its copy (places and size), date of creation, copy
+        header += pack("<I25xB10xI", 8, 1, DATE) + files[8][40:100] + zeros(4) + files[8][4:8]
+    # Places of the maps and of the files, free blocks and files, number of directories
+    group = pack("<IIIHHH", 3, 4, 5, 0, 5, 1)
+    # In these maps, a bit is set for each used block or file, and for those that do not exist
+    maps = b"\xff" * size, b"\xff\7".ljust(size, b"\xff")
+    inodes = b"".join(files.get(number, zeros(128)) for number in range(1, 17))
+    directory = entry(2, 2, b".") + entry(2, 2, b"..") + entry(11, 1, NAME, size - 24)
+    # Nothing comes before the superblock, and the files take two blocks
+    blocks = [zeros(size), header, group, *maps, inodes, directory, TEXT]
+    blocks += [pack(f"<{len(places)}I", *places) for places in tables]
+    if journaled:
+        # Signature, kind, rank, sizes of a block and of the journal, first block, next rank, empty,
+        # no error, no feature, number of users
+        blocks.append(pack(">9I28xI", 0xC03B3998, 4, 0, size, 1024, 1, 1, 0, 0, 1))
+    return b"".join(align(block, size) for block in blocks).ljust(count * size, b"\0")
+
+
+@fixture("disk/second_extended_file_system.ext2", opens=extended(2))
+def second_extended_file_system() -> bytes:
+    """A volume that has no journal."""
+    return extended_file_system(2)
+
+
+@fixture("disk/third_extended_file_system.ext3", opens=extended(3))
+def third_extended_file_system() -> bytes:
+    """A volume that has an empty journal, which takes almost all of it."""
+    return extended_file_system(3)
+
+
+@fixture("disk/fourth_extended_file_system.ext4", opens=extended(4))
+def fourth_extended_file_system() -> bytes:
+    """A volume that gives the blocks of the files by ranges, without a journal."""
+    return extended_file_system(4)
 
 
 def disk_image(kind: int, compressed: Callable[[bytes], bytes]) -> bytes:

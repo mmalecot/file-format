@@ -1313,6 +1313,17 @@ formats! {
         ],
     ),
 
+    Cramfs: (
+        name: "Cramfs",
+        media_type: "application/x-cramfs",
+        extension: "cramfs",
+        kind: Disk,
+        signatures: [
+            { 0: b"\x28\xCD\x3D\x45", 16: b"Compressed ROMFS" },
+            { 0: b"\x45\x3D\xCD\x28", 16: b"Compressed ROMFS" },
+        ],
+    ),
+
     CreativeVoice: (
         name: "Creative Voice",
         short_name: "VOC",
@@ -1950,6 +1961,14 @@ formats! {
         extension: "4xm",
         kind: Video,
         signatures: [{ 0: b"RIFF", 8: b"4XMV" }],
+    ),
+
+    FourthExtendedFileSystem: (
+        name: "Fourth Extended File System",
+        short_name: "ext4",
+        media_type: "application/x-ext4",
+        extension: "ext4",
+        kind: Disk,
     ),
 
     FreeLosslessAudioCodec: (
@@ -2603,6 +2622,28 @@ formats! {
         extension: "jpg",
         kind: Image,
         signatures: [b"\xFF\xD8\xFF"],
+    ),
+
+    JournallingFlashFileSystem2: (
+        name: "Journalling Flash File System 2",
+        short_name: "JFFS2",
+        media_type: "application/x-jffs2",
+        extension: "jffs2",
+        kind: Disk,
+        signatures: [
+            b"\x19\x84\x20\x03\0\0\0\x0C",
+            b"\x19\x84\xE0\x01",
+            b"\x19\x84\xE0\x02",
+            b"\x19\x85\x20\x03\0\0\0\x0C",
+            b"\x19\x85\xE0\x01",
+            b"\x19\x85\xE0\x02",
+            b"\x84\x19\x01\xE0",
+            b"\x84\x19\x02\xE0",
+            b"\x84\x19\x03\x20\x0C\0\0\0",
+            b"\x85\x19\x01\xE0",
+            b"\x85\x19\x02\xE0",
+            b"\x85\x19\x03\x20\x0C\0\0\0",
+        ],
     ),
 
     Jpeg2000Codestream: (
@@ -5414,6 +5455,15 @@ formats! {
         signatures: [b"{\\rtf"],
     ),
 
+    RomFileSystem: (
+        name: "ROM File System",
+        short_name: "ROMFS",
+        media_type: "application/x-romfs",
+        extension: "romfs",
+        kind: Disk,
+        signatures: [b"-rom1fs-"],
+    ),
+
     RoshalArchive: (
         name: "Roshal ARchive",
         short_name: "RAR",
@@ -5529,6 +5579,14 @@ formats! {
         extension: "s3m",
         kind: Audio,
         signatures: [{ 44: b"SCRM" }],
+    ),
+
+    SecondExtendedFileSystem: (
+        name: "Second Extended File System",
+        short_name: "ext2",
+        media_type: "application/x-ext2",
+        extension: "ext2",
+        kind: Disk,
     ),
 
     SegaMasterSystemRom: (
@@ -6137,6 +6195,14 @@ formats! {
         signatures: [b"\x5C\xA1\xAB\x1F"],
     ),
 
+    ThirdExtendedFileSystem: (
+        name: "Third Extended File System",
+        short_name: "ext3",
+        media_type: "application/x-ext3",
+        extension: "ext3",
+        kind: Disk,
+    ),
+
     ThirdGenerationPartnershipProject: (
         name: "3rd Generation Partnership Project",
         short_name: "3GP",
@@ -6306,6 +6372,15 @@ formats! {
         extension: "vqf",
         kind: Audio,
         signatures: [b"TWIN97012000"],
+    ),
+
+    UbiFileSystem: (
+        name: "UBI File System",
+        short_name: "UBIFS",
+        media_type: "application/x-ubifs",
+        extension: "ubifs",
+        kind: Disk,
+        signatures: [{ 0: b"\x31\x18\x10\x06", 20: b"\x06\0\0\0" }],
     ),
 
     UltimateSoundtrackerModule: (
@@ -6943,6 +7018,22 @@ formats! {
         extension: "xz",
         kind: Compressed,
         signatures: [b"\xFD7zXZ\0"],
+    ),
+
+    YetAnotherFlashFileSystem: (
+        name: "Yet Another Flash File System",
+        short_name: "YAFFS",
+        media_type: "application/x-yaffs",
+        extension: "yaffs2",
+        kind: Disk,
+        signatures: [
+            { 0: b"\0\0\0\x01\0\0\0\x01\xFF\xFF", 10: Not(b"\xFF") },
+            { 0: b"\0\0\0\x02\0\0\0\x01\xFF\xFF", 10: Not(b"\xFF") },
+            { 0: b"\0\0\0\x03\0\0\0\x01\xFF\xFF", 10: Not(b"\xFF") },
+            { 0: b"\x01\0\0\0\x01\0\0\0\xFF\xFF", 10: Not(b"\xFF") },
+            { 0: b"\x02\0\0\0\x01\0\0\0\xFF\xFF", 10: Not(b"\xFF") },
+            { 0: b"\x03\0\0\0\x01\0\0\0\xFF\xFF", 10: Not(b"\xFF") },
+        ],
     ),
 
     Zip: (
