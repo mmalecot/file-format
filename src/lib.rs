@@ -141,6 +141,14 @@ identification.
   * [MPEG-1/2 Audio Layer 3 (MP3)](`FileFormat::Mpeg12AudioLayer3`)
   * [Musepack (MPC)](`FileFormat::Musepack`)
   * [WavPack (WV)](`FileFormat::Wavpack`)
+- `reader-json` - Enables [JavaScript Object Notation (JSON)](`FileFormat::JavascriptObjectNotation`)
+  based file formats detection.
+  * [GL Transmission Format (glTF)](`FileFormat::GlTransmissionFormat`)
+  * [GeoJSON](`FileFormat::Geojson`)
+  * [JSON Feed](`FileFormat::JsonFeed`)
+  * [JSON Lines (JSONL)](`FileFormat::JsonLines`)
+  * [Jupyter Notebook](`FileFormat::JupyterNotebook`)
+  * [TopoJSON](`FileFormat::Topojson`)
 - `reader-mp4` - Enables [MPEG-4 Part 14 (MP4)](`FileFormat::Mpeg4Part14`) based file formats
   detection.
   * [MPEG-4 Part 14 Audio (MP4)](`FileFormat::Mpeg4Part14Audio`)

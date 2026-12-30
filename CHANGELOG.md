@@ -6,6 +6,7 @@
   end
 - Add `reader-gzip` feature to detect gzip-based file formats
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
+- Add `reader-json` feature to detect file formats based on JavaScript Object Notation (JSON)
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
 ## Improvements
@@ -46,6 +47,7 @@
   feature
 - Improve Java KeyStore (JKS) detection for the JCEKS type
 - Improve JSON Feed detection for files written by Python
+- Improve JSON Feed detection for other layouts when using `reader-json` feature
 - Improve Keyhole Markup Language ZIP (KMZ) detection for other names of document when using
   `reader-zip` feature
 - Improve LLVM Bitcode (BC) detection for files made for Apple systems
@@ -159,11 +161,16 @@
 - Apple Pages (Pages)
 - CorelDRAW Drawing (CDR)
 - FlashPix (FPX)
+- GeoJSON
 - GeoPackage (GPKG)
+- GL Transmission Format (glTF)
 - Gnumeric
 - Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
+- JavaScript Object Notation (JSON)
+- JSON Lines (JSONL)
+- Jupyter Notebook
 - KeePass Database (KDBX)
 - MBTiles
 - Microsoft Excel Binary Workbook (XLSB)
@@ -179,6 +186,7 @@
 - SAS Data Set (SAS7BDAT)
 - Scalable Vector Graphics GZIP (SVGZ)
 - Synchronized Accessible Media Interchange (SAMI)
+- TopoJSON
 - XML Schema Definition (XSD)
 
 # Version 0.29.0 (2026-03-27)

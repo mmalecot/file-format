@@ -91,6 +91,7 @@ identification.
 - `reader-gzip` - Enables gzip (GZ) based file formats detection.
 - `reader-html` - Enables HyperText Markup Language (HTML) file format detection.
 - `reader-id3v2` - Enables ID3v2 (ID3) based file formats detection.
+- `reader-json` - Enables JavaScript Object Notation (JSON) based file formats detection.
 - `reader-mp4` - Enables MPEG-4 Part 14 (MP4) based file formats detection.
 - `reader-pdf` - Enables Portable Document Format (PDF) based file formats detection.
 - `reader-rm` - Enables RealMedia (RM) based file formats detection.
@@ -225,6 +226,7 @@ identification.
 - Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
 - InDesign Markup Language (IDML)
+- Jupyter Notebook
 - LaTeX (TeX)
 - Microsoft Publisher Document (PUB)
 - Microsoft Word Document (DOC)
@@ -303,6 +305,7 @@ identification.
 
 - Flexible and Interoperable Data Transfer (FIT)
 - GPS Exchange Format (GPX)
+- GeoJSON
 - GeoPackage (GPKG)
 - Geography Markup Language (GML)
 - Keyhole Markup Language (KML)
@@ -311,6 +314,7 @@ identification.
 - OpenStreetMap XML (OSM)
 - PMTiles
 - Shapefile (SHP)
+- TopoJSON
 - Training Center XML (TCX)
 
 ### Image
@@ -426,6 +430,7 @@ identification.
 - Extensible 3D (X3D)
 - Filmbox (FBX)
 - Fusion 360 (F3D)
+- GL Transmission Format (glTF)
 - GL Transmission Format Binary (GLB)
 - Google Draco (Draco)
 - Initial Graphics Exchange Specification (IGES)
@@ -477,7 +482,9 @@ identification.
 - HyperText Markup Language (HTML)
 - ICC Profile (ICC)
 - JSON Feed
+- JSON Lines (JSONL)
 - Java KeyStore (JKS)
+- JavaScript Object Notation (JSON)
 - Lua Script
 - MPEG-4 Part 14 (MP4)
 - MS-DOS Batch (Batch)

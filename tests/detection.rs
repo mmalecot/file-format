@@ -171,6 +171,15 @@ fn test_geography_markup_language_roots() {
     }
 }
 
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_geojson_sorted_members() {
+    // The members that tell the format can come after the ones that the reader can hold
+    let feature = r#"{"geometry": null, "properties": {}, "type": "Feature"}, "#;
+    let data = format!(r#"{{"features": [{}"#, feature.repeat(1000));
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::Geojson);
+}
+
 #[test]
 fn test_gl_transmission_format_binary_in_text() {
     for text in ["glTF", "glTF 2.0", "glTF is a 3D format"] {
@@ -185,6 +194,18 @@ fn test_gl_transmission_format_binary_in_text() {
 fn test_gl_transmission_format_binary_version1() {
     let fmt = FileFormat::from_bytes(b"glTF\x01\x00\x00\x00");
     assert_eq!(fmt, FileFormat::GlTransmissionFormatBinary);
+}
+
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_gl_transmission_format_in_other_json() {
+    let asset = r#"{"asset": {"version": "2.0"}"#;
+    let fmt = FileFormat::from_bytes(format!("{asset}}}"));
+    assert_eq!(fmt, FileFormat::GlTransmissionFormat);
+
+    // The tilesets of 3D Tiles have an asset too
+    let fmt = FileFormat::from_bytes(format!(r#"{asset}, "geometricError": 1}}"#));
+    assert_eq!(fmt, FileFormat::JavascriptObjectNotation);
 }
 
 #[test]
@@ -265,6 +286,62 @@ fn test_hypertext_markup_language_without_document_type() {
         let fmt = FileFormat::from_bytes(data);
         assert_eq!(fmt, FileFormat::PlainText, "{data:?}");
     }
+}
+
+#[cfg(all(feature = "reader-json", feature = "reader-txt"))]
+#[test]
+fn test_javascript_object_notation_in_text() {
+    // The other texts can start with brackets, hold a single value or miss the end of an array
+    for data in [
+        "[section]\nname = value\n",
+        "{\\rtl text}",
+        "[1] Reference\n",
+        "[1, 2",
+        "{name: 'value'}",
+        "{\"name\": \"value\"]",
+        "{\"name\": \u{E9}}",
+        "{\"name\":}",
+        "\"value\"",
+        "42\n",
+        "true",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::PlainText, "{data}");
+    }
+}
+
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_javascript_object_notation_variants() {
+    for data in [
+        "\u{FEFF} [ ] ",
+        "{\"a\\\"}\": [-1.5e+3, null, {\"b\": \"\u{E9}\\u00e9\"}]}\r\n",
+        // Values that are not finite, as Python writes them, and commas that many programs accept
+        "{\"a\": NaN, \"b\": [-Infinity, 1,],}",
+        // Beginning of a document
+        "{\"a\": 1, \"b\": \"tex",
+    ] {
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::JavascriptObjectNotation, "{data}");
+    }
+
+    // The end of the data that the reader holds can cut any value
+    for size in 36_860..36_880 {
+        let data = format!("[[\"{}\", -12.5e3, {{\"a\": true}}]]", "a".repeat(size));
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::JavascriptObjectNotation);
+    }
+}
+
+#[cfg(feature = "reader-json")]
+#[test]
+fn test_json_lines() {
+    let fmt = FileFormat::from_bytes("{\"a\": 1}\r\n{\"a\": 2}\r\n");
+    assert_eq!(fmt, FileFormat::JsonLines);
+
+    // The values are on their own lines
+    let fmt = FileFormat::from_bytes("{\"a\": 1}{\"a\": 2}");
+    assert_ne!(fmt, FileFormat::JsonLines);
 }
 
 #[test]

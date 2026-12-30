@@ -1,0 +1,9 @@
+{
+  "string": "\"Hello\", \u00e9\n",
+  "number": -2.5e-1,
+  "object": {},
+  "array": [1, 2],
+  "true": true,
+  "false": false,
+  "null": null
+}

@@ -1039,6 +1039,12 @@ formats! {
     extension = "gml"
     kind = Geospatial
 
+    format = Geojson
+    name = "GeoJSON"
+    media_type = "application/geo+json"
+    extension = "geojson"
+    kind = Geospatial
+
     format = Geopackage
     name = "GeoPackage"
     short_name = "GPKG"
@@ -1052,6 +1058,13 @@ formats! {
     media_type = "application/x-gettext-translation"
     extension = "mo"
     kind = Other
+
+    format = GlTransmissionFormat
+    name = "GL Transmission Format"
+    short_name = "glTF"
+    media_type = "model/gltf+json"
+    extension = "gltf"
+    kind = Model
 
     format = GlTransmissionFormatBinary
     name = "GL Transmission Format Binary"
@@ -1253,6 +1266,13 @@ formats! {
     extension = "jks"
     kind = Other
 
+    format = JavascriptObjectNotation
+    name = "JavaScript Object Notation"
+    short_name = "JSON"
+    media_type = "application/json"
+    extension = "json"
+    kind = Other
+
     format = JointPhotographicExpertsGroup
     name = "Joint Photographic Experts Group"
     short_name = "JPEG"
@@ -1328,6 +1348,19 @@ formats! {
     media_type = "application/feed+json"
     extension = "json"
     kind = Other
+
+    format = JsonLines
+    name = "JSON Lines"
+    short_name = "JSONL"
+    media_type = "application/x-ndjson"
+    extension = "jsonl"
+    kind = Other
+
+    format = JupyterNotebook
+    name = "Jupyter Notebook"
+    media_type = "application/vnd.jupyter"
+    extension = "ipynb"
+    kind = Document
 
     format = KeepassDatabase
     name = "KeePass Database"
@@ -2953,6 +2986,12 @@ formats! {
     media_type = "text/x-tcl"
     extension = "tcl"
     kind = Other
+
+    format = Topojson
+    name = "TopoJSON"
+    media_type = "application/x-topojson"
+    extension = "topojson"
+    kind = Geospatial
 
     format = TrainingCenterXml
     name = "Training Center XML"

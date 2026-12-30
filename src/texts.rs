@@ -17,12 +17,14 @@ impl FileFormat {
     pub(crate) fn from_text<R: Read + Seek>(bytes: &[u8], reader: R) -> Option<Self> {
         if cfg!(not(any(
             feature = "reader-html",
+            feature = "reader-json",
             feature = "reader-txt",
             feature = "reader-xml"
         ))) {
             return None;
         }
         let (text, is_plain) = decode(bytes)?;
+        let is_cut = bytes.len() == Self::SIGNATURE_MAX_LEN;
 
         // Checks the signatures again when a byte order mark precedes the text.
         if matches!(
@@ -33,6 +35,7 @@ impl FileFormat {
             return Some(fmt);
         }
         Self::from_markup(&text, reader)
+            .or_else(|| Self::from_json(&text, is_cut))
             .or_else(|| (cfg!(feature = "reader-txt") && is_plain).then_some(Self::PlainText))
     }
 
@@ -85,6 +88,65 @@ impl FileFormat {
         } else {
             None
         }
+    }
+
+    /// Attempts to identify the file format of a JSON document, whose end `is_cut` or not.
+    fn from_json(text: &str, is_cut: bool) -> Option<Self> {
+        if cfg!(not(feature = "reader-json")) || !text.trim_start().starts_with(['{', '[']) {
+            return None;
+        }
+        let json = Json::parse(text)?;
+        if !json.is_complete && !is_cut && json.members.is_empty() {
+            return None;
+        }
+
+        // Other values can follow the first one, on their own lines.
+        let next = json.rest.trim_start();
+        if !next.is_empty() {
+            let is_line = json.rest[..json.rest.len() - next.len()].contains('\n');
+            return (is_line && next.starts_with(['{', '[']) && Json::parse(next).is_some())
+                .then_some(Self::JsonLines);
+        }
+
+        // Checks the members that the specifications of the formats require.
+        let string = |name| json.member(name)?.strip_prefix('"')?.strip_suffix('"');
+        let is_geojson = match string("type") {
+            Some("Feature") => json.member("geometry").is_some(),
+            Some("FeatureCollection") => json.member("features").is_some(),
+            Some("GeometryCollection") => json.member("geometries").is_some(),
+            Some(
+                "LineString" | "MultiLineString" | "MultiPoint" | "MultiPolygon" | "Point"
+                | "Polygon",
+            ) => json.member("coordinates").is_some(),
+            Some(_) => false,
+            // The type can be too far when the names of the members are sorted.
+            None => json
+                .member("features")
+                .is_some_and(|features| features.contains("\"Feature\"")),
+        };
+        let is_gltf = json
+            .member("asset")
+            .and_then(Json::parse)
+            .is_some_and(|asset| asset.member("version").is_some())
+            // The tilesets of 3D Tiles have an asset too.
+            && json.member("geometricError").is_none();
+        Some(if is_geojson {
+            Self::Geojson
+        } else if string("type") == Some("Topology") {
+            Self::Topojson
+        } else if is_gltf {
+            Self::GlTransmissionFormat
+        } else if string("version").is_some_and(|url| url.starts_with("https://jsonfeed.org/")) {
+            Self::JsonFeed
+        } else if json.member("nbformat").is_some()
+            || json
+                .member("cells")
+                .is_some_and(|cells| cells.contains("\"cell_type\""))
+        {
+            Self::JupyterNotebook
+        } else {
+            Self::JavascriptObjectNotation
+        })
     }
 
     /// Attempts to identify the file format of an XML document from its root element.
@@ -294,6 +356,178 @@ impl<'a> Root<'a> {
         }
         .unwrap_or_default()
     }
+}
+
+/// Object or array at the root of a JSON text.
+struct Json<'a> {
+    /// Names of the members of the object, and texts of their values.
+    members: Vec<(&'a str, &'a str)>,
+    /// Flag indicating if the text holds the end of the object or of the array.
+    is_complete: bool,
+    /// Text that follows the object or the array.
+    rest: &'a str,
+}
+
+/// Token that the syntax of JSON expects.
+#[derive(Clone, Copy, PartialEq)]
+enum JsonToken {
+    /// Colon after the name of a member.
+    Colon,
+    /// Comma, or closing bracket.
+    Comma,
+    /// Name of the first member of an object, or closing bracket.
+    FirstName,
+    /// First value of an array, or closing bracket.
+    FirstValue,
+    /// Name of a member.
+    Name,
+    /// Value.
+    Value,
+}
+
+impl<'a> Json<'a> {
+    /// Parses a text, whose end can be missing.
+    ///
+    /// Returns `None` if the text does not follow the syntax of JSON.
+    fn parse(text: &'a str) -> Option<Self> {
+        let bytes = text.as_bytes();
+        let mut json = Self {
+            members: Vec::new(),
+            is_complete: false,
+            rest: "",
+        };
+
+        // Name of the current member of the root object, and position of its value.
+        let (mut name, mut value) = ("", None);
+
+        // Brackets to close, and token that is expected.
+        let mut brackets = Vec::new();
+        let mut expected = JsonToken::Value;
+
+        let mut index = 0;
+        while let Some(&byte) = bytes.get(index) {
+            let start = index;
+            if byte.is_ascii_whitespace() {
+                index += 1;
+                continue;
+            }
+
+            // Finds the end of the token, unless it is cut.
+            index = match byte {
+                b'"' => find_json_string_end(bytes, start)?,
+                b'+' | b'-' | b'.' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' => {
+                    let is_part =
+                        |byte: &&u8| byte.is_ascii_alphanumeric() || b"+-.".contains(byte);
+                    let size = bytes[start..].iter().take_while(is_part).count();
+                    Some(start + size).filter(|&end| end < bytes.len())
+                }
+                b'{' | b'}' | b'[' | b']' | b',' | b':' => Some(start + 1),
+                _ => return None,
+            }
+            .unwrap_or(bytes.len());
+            let token = &text[start..index];
+
+            let is_value = matches!(expected, JsonToken::FirstValue | JsonToken::Value);
+            if is_value && value.is_none() && brackets == b"}" {
+                value = Some(start);
+            }
+            if index == bytes.len() && !matches!(byte, b'{' | b'}' | b'[' | b']' | b',' | b':') {
+                break;
+            }
+
+            // Checks the token, and leaves only the ones that end a value.
+            match byte {
+                b'{' if is_value => {
+                    brackets.push(b'}');
+                    expected = JsonToken::FirstName;
+                    continue;
+                }
+                b'[' if is_value => {
+                    brackets.push(b']');
+                    expected = JsonToken::FirstValue;
+                    continue;
+                }
+                b'"' if matches!(expected, JsonToken::FirstName | JsonToken::Name) => {
+                    if brackets.len() == 1 {
+                        name = &token[1..token.len() - 1];
+                    }
+                    expected = JsonToken::Colon;
+                    continue;
+                }
+                b':' if expected == JsonToken::Colon => {
+                    expected = JsonToken::Value;
+                    continue;
+                }
+                b',' if expected == JsonToken::Comma => {
+                    expected = match brackets.last() {
+                        Some(b'}') => JsonToken::Name,
+                        _ => JsonToken::Value,
+                    };
+                    continue;
+                }
+                // Many programs accept a comma before a closing bracket.
+                b'}' if !is_value && expected != JsonToken::Colon => {
+                    brackets.pop().filter(|&bracket| bracket == byte)?;
+                }
+                b']' if is_value || expected == JsonToken::Comma => {
+                    brackets.pop().filter(|&bracket| bracket == byte)?;
+                }
+                b'"' if is_value => {}
+                _ if is_value && is_json_literal(token) => {}
+                _ => return None,
+            }
+
+            // Keeps the members of the root object, and stops at its end.
+            if brackets.is_empty() {
+                json.is_complete = true;
+                json.rest = &text[index..];
+                return Some(json);
+            }
+            if brackets == b"}" {
+                json.members
+                    .extend(value.take().map(|start| (name, &text[start..index])));
+            }
+            expected = JsonToken::Comma;
+        }
+
+        // Keeps the member whose value is cut.
+        json.members
+            .extend(value.map(|start| (name, &text[start..])));
+        Some(json)
+    }
+
+    /// Returns the text of the value of a member.
+    fn member(&self, name: &str) -> Option<&'a str> {
+        self.members
+            .iter()
+            .find_map(|&(other, value)| (other == name).then_some(value))
+    }
+}
+
+/// Finds the end of a string of JSON, or nothing inside the second option if it is cut.
+///
+/// Returns `None` if the string holds a character that must be escaped.
+fn find_json_string_end(bytes: &[u8], start: usize) -> Option<Option<usize>> {
+    let mut index = start + 1;
+    loop {
+        match bytes.get(index) {
+            Some(b'"') => return Some(Some(index + 1)),
+            Some(b'\\') => index += 2,
+            Some(b' '..) => index += 1,
+            Some(_) => return None,
+            None => return Some(None),
+        }
+    }
+}
+
+/// Checks if a token of JSON is a number, or one of the names that are values.
+///
+/// Some programs, such as the ones in Python, write the numbers that are not finite too.
+fn is_json_literal(token: &str) -> bool {
+    let number = token.strip_prefix('-').unwrap_or(token);
+    matches!(token, "false" | "null" | "true")
+        || matches!(number, "Infinity" | "NaN")
+        || number.starts_with(|char: char| char.is_ascii_digit()) && number.parse::<f64>().is_ok()
 }
 
 /// Decodes a text in UTF-8 or, after a byte order mark, in UTF-16.
