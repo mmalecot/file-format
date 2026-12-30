@@ -651,7 +651,7 @@ INSTALLER_TABLES: dict[str, tuple[dict[str, int], list[tuple[str | int, ...]]]] 
 
 
 @fixture(
-    "package/microsoft_software_installer.msi",
+    "package/windows_installer_package.msi",
     opens=python(
         "from pathlib import Path; from pymsi import Package; package = Package(Path(path));"
         "print(package.summary.languages(), [row['Value'] for row in package['Property']][-1])",
@@ -659,7 +659,7 @@ INSTALLER_TABLES: dict[str, tuple[dict[str, int], list[tuple[str | int, ...]]]] 
         output="[1033] 1.0.0",
     ),
 )
-def microsoft_software_installer() -> bytes:
+def windows_installer_package() -> bytes:
     """A package that installs nothing."""
     texts, uses = [""], [0]
 
@@ -935,13 +935,13 @@ def debian_package() -> bytes:
 
 
 @fixture(
-    "package/red_hat_package_manager.rpm",
+    "package/rpm_package_manager.rpm",
     opens=command(
         *("rpmkeys", "--checksig", "--nosignature", "--verbose", "{}"),
         output="Payload SHA256 digest: OK",
     ),
 )
-def red_hat_package_manager() -> bytes:
+def rpm_package_manager() -> bytes:
     """A package without files."""
 
     def header(region: int, tags: dict[int, int | str | list[str] | bytes]) -> bytes:
@@ -992,10 +992,10 @@ def red_hat_package_manager() -> bytes:
 
 
 @fixture(
-    "package/nintendo_switch_package.nsp",
+    "package/nintendo_submission_package.nsp",
     incomplete="the archives of the game, which Nintendo encrypts and signs",
 )
-def nintendo_switch_package() -> bytes:
+def nintendo_submission_package() -> bytes:
     """The description of a game, which the tools of Nintendo put beside its archives."""
     name = b"00000000000000000000000000000001.cnmt.xml\0"
     content = (

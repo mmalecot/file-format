@@ -223,14 +223,14 @@ def embedded_opentype() -> bytes:
 
 
 @fixture(
-    "font/figlet_font.flf",
+    "font/figfont.flf",
     opens=python(
         "from pyfiglet import Figlet; print(Figlet(path.removesuffix('.flf')).renderText('Hello'))",
         "pyfiglet",
         output="Hello",
     ),
 )
-def figlet_font() -> bytes:
+def figfont() -> bytes:
     """Letters that are drawn by themselves."""
     # Signature, hard blank, height, baseline, longest line, layout, comments, direction, layout,
     # number of additional letters

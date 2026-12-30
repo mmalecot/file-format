@@ -129,15 +129,15 @@ def object_file_format() -> bytes:
 directx = every(assimp("2, 1, 0"), rodeo("directx", '"xyz":[0,0,0,0,1,0,1,0,0]'))
 
 
-@fixture("model/directx_model_1.x", opens=directx)
-def directx_model_text() -> bytes:
+@fixture("model/x_file_1.x", opens=directx)
+def x_file_text() -> bytes:
     """A triangle."""
     points = ",\n".join(f"  {x}.0;{y}.0;{z}.0;" for x, y, z in TRIANGLE)
     return f"xof 0303txt 0032\nMesh Fixture {{\n  3;\n{points};\n  1;\n  3;0,1,2;;\n}}\n".encode()
 
 
-@fixture("model/directx_model_2.x", opens=directx)
-def directx_model_binary() -> bytes:
+@fixture("model/x_file_2.x", opens=directx)
+def x_file_binary() -> bytes:
     """A triangle."""
 
     def name(text: bytes) -> bytes:

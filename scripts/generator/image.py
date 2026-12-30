@@ -795,8 +795,8 @@ def paintshop_pro_image() -> bytes:
     return header + block(0, chunk(attributes)) + block(3, layer)
 
 
-@fixture("image/experimental_computing_facility.xcf", opens=magick)
-def experimental_computing_facility() -> bytes:
+@fixture("image/xcf.xcf", opens=magick)
+def xcf() -> bytes:
     """A layer of one gray pixel, for any version of GIMP."""
     name = b"Background\0"
     # Width, height, colors (gray), then the properties: no compression, end
@@ -1192,10 +1192,10 @@ def openexr() -> bytes:
 
 
 @fixture(
-    "image/adaptable_scalable_texture_compression.astc",
+    "image/adaptive_scalable_texture_compression.astc",
     opens=command("astcenc", "-dl", "{}", "decoded.png"),
 )
-def adaptable_scalable_texture_compression() -> bytes:
+def adaptive_scalable_texture_compression() -> bytes:
     """One pixel, in a block of 4 by 4 pixels that have the same gray."""
     # Signature, size of the blocks, then the size of the image, each one on 3 bytes
     header = pack("<IBBB", 0x5CA1AB13, 4, 4, 1) + b"\1\0\0" * 3
@@ -1444,17 +1444,17 @@ def open_office_drawing(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.draw{suffix}", "drawing", page)
 
 
-@fixture("image/sun_xml_draw.sxd", opens=drawn)
-def sun_xml_draw() -> bytes:
+@fixture("image/openoffice_org_xml_drawing.sxd", opens=drawn)
+def openoffice_org_xml_drawing() -> bytes:
     """A page with a text."""
     return open_office_drawing()
 
 
 @fixture(
-    "image/sun_xml_draw_template.std",
+    "image/openoffice_org_xml_drawing_template.std",
     unconfirmed="LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another",
 )
-def sun_xml_draw_template() -> bytes:
+def openoffice_org_xml_drawing_template() -> bytes:
     """A page with a text."""
     return open_office_drawing(".template")
 

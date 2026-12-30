@@ -221,7 +221,7 @@ def flat_table(*fields: bytes | list[bytes] | None) -> bytes:
 
 
 @fixture(
-    "other/apache_arrow_columnar.arrow",
+    "other/apache_arrow_ipc_file.arrow",
     opens=python(
         "from pyarrow import feather; table = feather.read_table(path);"
         "table.validate(full=True); print(table.to_pylist())",
@@ -229,7 +229,7 @@ def flat_table(*fields: bytes | list[bytes] | None) -> bytes:
         output="[{'text': 'Hello'}]",
     ),
 )
-def apache_arrow_columnar() -> bytes:
+def apache_arrow_ipc_file() -> bytes:
     """A column with a text."""
     version, text, record = pack("<H", 4), b"\5", b"\3"
 
@@ -360,7 +360,7 @@ def apache_orc() -> bytes:
 
 
 @fixture(
-    "other/android_resource_storage_container.arsc",
+    "other/android_resource_table.arsc",
     opens=python(
         "from androguard.core.axml import ARSCParser; file = ARSCParser(open(path, 'rb').read());"
         "print(file.get_string_resources('fixture').decode())",
@@ -368,7 +368,7 @@ def apache_orc() -> bytes:
         output='<string name="text">Hello</string>',
     ),
 )
-def android_resource_storage_container() -> bytes:
+def android_resource_table() -> bytes:
     """A text named `text`, for every configuration."""
 
     def chunk(kind: int, header: bytes, *content: bytes) -> bytes:
@@ -984,12 +984,12 @@ def realmedia() -> bytes:
 
 
 @fixture(
-    "other/ogg_multiplexed_media.ogx",
+    "other/ogg_multiplex_profile.ogx",
     opens=command(
         *("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", "{}", "-f", "null", "-"), quiet=True
     ),
 )
-def ogg_multiplexed_media() -> bytes:
+def ogg_multiplex_profile() -> bytes:
     """A silent Opus packet of 20 ms, with the Skeleton stream that describes the other one."""
 
     def page(serial: int, sequence: int, flags: int, packet: bytes, position: int = 0) -> bytes:
@@ -1263,12 +1263,12 @@ received = python(
 )
 
 for index, order in enumerate("<>", 1):
-    fixture(f"other/pcap_next_generation_dump_{index}.pcapng", opens=received)(
+    fixture(f"other/pcap_now_generic_capture_{index}.pcapng", opens=received)(
         partial(next_generation_capture, order)
     )
     # Microseconds, then nanoseconds
     for number, magic in enumerate((0xA1B2C3D4, 0xA1B23C4D)):
-        path = f"other/pcap_dump_{index + 2 * number}.pcap"
+        path = f"other/pcap_capture_{index + 2 * number}.pcap"
         fixture(path, opens=received)(partial(capture, order, magic))
 
 

@@ -249,8 +249,8 @@ Binary Data (BIN).
 ### Diagram
 
 - Circuit Diagram Document (CDDX)
+- Microsoft Visio 2013 Drawing (VSDX)
 - Microsoft Visio Drawing (VSD)
-- Office Open XML Drawing (VSDX)
 - StarChart (SDS)
 - draw.io (DRAWIO)
 
@@ -275,7 +275,6 @@ Binary Data (BIN).
 - AppleWorks (CWK)
 - DjVu
 - Hangul Word Processor (HWP)
-- Hangul Word Processor XML (HWPX)
 - InDesign Interchange (INX)
 - InDesign Markup Language (IDML)
 - Jupyter Notebook
@@ -286,19 +285,20 @@ Binary Data (BIN).
 - Microsoft Works Word Processor (WPS)
 - Microsoft Write (WRI)
 - Office Open XML Document (DOCX)
+- Open Word-Processor Markup Language (HWPX)
+- OpenDocument Global Text (ODM)
+- OpenDocument Global Text Template (OTM)
 - OpenDocument Text (ODT)
 - OpenDocument Text Flat XML (FODT)
-- OpenDocument Text Master (ODM)
-- OpenDocument Text Master Template (OTM)
 - OpenDocument Text Template (OTT)
+- OpenOffice.org XML Master Document (SXG)
+- OpenOffice.org XML Text Document (SXW)
+- OpenOffice.org XML Text Document Template (STW)
 - OpenXPS (OXPS)
 - Portable Document Format (PDF)
 - PostScript (PS)
 - Rich Text Format (RTF)
 - StarWriter (SDW)
-- Sun XML Writer (SXW)
-- Sun XML Writer Global (SXG)
-- Sun XML Writer Template (STW)
 - Uniform Office Format Text (UOT)
 - WordPerfect Document (WPD)
 
@@ -344,7 +344,7 @@ Binary Data (BIN).
 - BMFont Binary (FNT)
 - Data Fork Suitcase (DFONT)
 - Embedded OpenType (EOT)
-- FIGlet Font (FLF)
+- FIGfont (FLF)
 - Glyph Bitmap Distribution Format (BDF)
 - Glyphs
 - OpenType (OTF)
@@ -362,8 +362,8 @@ Binary Data (BIN).
 - Mathematical Markup Language (MathML)
 - OpenDocument Formula (ODF)
 - OpenDocument Formula Template (OTF)
+- OpenOffice.org XML Formula (SXM)
 - StarMath (SMF)
-- Sun XML Math (SXM)
 
 ### Geospatial
 
@@ -394,7 +394,7 @@ Binary Data (BIN).
 
 - AV1 Image File Format (AVIF)
 - AV1 Image File Format Sequence (AVIFS)
-- Adaptable Scalable Texture Compression (ASTC)
+- Adaptive Scalable Texture Compression (ASTC)
 - Adobe Illustrator Artwork (AI)
 - Adobe Photoshop Document (PSD)
 - Animated Portable Network Graphics (APNG)
@@ -413,7 +413,6 @@ Binary Data (BIN).
 - Digital Picture Exchange (DPX)
 - Encapsulated PostScript (EPS)
 - Enhanced Metafile (EMF)
-- Experimental Computing Facility (XCF)
 - Extensible Image Serialization Format (XISF)
 - Figma Design (FIG)
 - FlashPix (FPX)
@@ -458,6 +457,8 @@ Binary Data (BIN).
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Graphics Template (OTG)
 - OpenEXR (EXR)
+- OpenOffice.org XML Drawing (SXD)
+- OpenOffice.org XML Drawing Template (STD)
 - OpenRaster (ORA)
 - PaintShop Pro Image (PSP)
 - Panasonic Raw (RW2)
@@ -485,8 +486,6 @@ Binary Data (BIN).
 - StarDraw (SDA)
 - StarView Metafile (SVM)
 - Sun Raster (RAS)
-- Sun XML Draw (SXD)
-- Sun XML Draw Template (STD)
 - Tag Image File Format (TIFF)
 - Truevision TGA (TGA)
 - WebP
@@ -498,6 +497,7 @@ Binary Data (BIN).
 - WordPerfect Graphics (WPG)
 - X BitMap (XBM)
 - X PixMap (XPM)
+- XCF
 - farbfeld (FF)
 
 ### Metadata
@@ -515,7 +515,7 @@ Binary Data (BIN).
 
 - 3D Manufacturing Format (3MF)
 - 3D Studio (3DS)
-- 3D Studio Max (MAX)
+- 3ds Max (MAX)
 - AC3D
 - ASCII Scene Export (ASE)
 - Additive Manufacturing Format (AMF)
@@ -534,7 +534,6 @@ Binary Data (BIN).
 - Collaborative Design Activity (COLLADA)
 - Design Web Format (DWF)
 - Design Web Format XPS (DWFX)
-- DirectX Model (X)
 - Drawing Exchange Format ASCII (DXF)
 - Drawing Exchange Format Binary (DXF)
 - E57
@@ -560,8 +559,8 @@ Binary Data (BIN).
 - Model 3D Binary (M3D)
 - Modo Scene (LXO)
 - Object File Format (OFF)
-- Polygon ASCII (PLY)
-- Polygon Binary (PLY)
+- Polygon File Format ASCII (PLY)
+- Polygon File Format Binary (PLY)
 - Polygon Model Data (PMD)
 - Polygon Model eXtended (PMX)
 - Quake II Model (MD2)
@@ -581,6 +580,7 @@ Binary Data (BIN).
 - Universal Scene Description ZIP (USDZ)
 - Virtual Reality Modeling Language (VRML)
 - Wavefront Object (OBJ)
+- X File (X)
 - openNURBS (3DM)
 - quick3D (Q3O)
 
@@ -588,8 +588,8 @@ Binary Data (BIN).
 
 - ActiveMime (MSO)
 - Advanced Systems Format (ASF)
-- Android Resource Storage Container (ARSC)
-- Apache Arrow Columnar (Arrow)
+- Android Resource Table (ARSC)
+- Apache Arrow IPC File (Arrow)
 - Apache Avro (Avro)
 - Apache ORC (ORC)
 - Apache Parquet (Parquet)
@@ -627,9 +627,9 @@ Binary Data (BIN).
 - MusicXML
 - MusicXML ZIP (MXL)
 - Network Common Data Form (NetCDF)
-- Ogg Multiplexed Media (OGX)
-- PCAP Dump (PCAP)
-- PCAP Next Generation Dump (PCAPNG)
+- Ogg Multiplex Profile (OGX)
+- PCAP Capture (PCAP)
+- PCAP Now Generic Capture (PCAPNG)
 - PEM Certificate (PEM)
 - PEM Certificate Signing Request (PEM)
 - PEM Private Key (PEM)
@@ -652,8 +652,8 @@ Binary Data (BIN).
 - Shell Script
 - Simple Object Access Protocol (SOAP)
 - Small Web Format (SWF)
-- Tiled Map XML (TMX)
-- Tiled Tileset XML (TSX)
+- Tile Map XML (TMX)
+- Tile Set XML (TSX)
 - Tool Command Language Script (Tcl)
 - Transport Neutral Encapsulation Format (TNEF)
 - WebAssembly Text (WAT)
@@ -676,13 +676,13 @@ Binary Data (BIN).
 - Enterprise Application Archive (EAR)
 - Google Chrome Extension (CRX)
 - Java Archive (JAR)
-- Microsoft Software Installer (MSI)
 - Microsoft Visual Studio Extension (VSIX)
-- Nintendo Switch Package (NSP)
-- Red Hat Package Manager (RPM)
+- Nintendo Submission Package (NSP)
+- RPM Package Manager (RPM)
 - Web Application Archive (WAR)
 - Windows App Bundle (APPXBUNDLE)
 - Windows App Package (APPX)
+- Windows Installer Package (MSI)
 - XAP
 - XPInstall (XPI)
 - iOS App Store Package (IPA)
@@ -706,9 +706,9 @@ Binary Data (BIN).
 - OpenDocument Presentation (ODP)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Presentation Template (OTP)
+- OpenOffice.org XML Presentation (SXI)
+- OpenOffice.org XML Presentation Template (STI)
 - StarImpress (SDD)
-- Sun XML Impress (SXI)
-- Sun XML Impress Template (STI)
 - Uniform Office Format Presentation (UOP)
 - WordPerfect Presentations (SHW)
 
@@ -743,10 +743,10 @@ Binary Data (BIN).
 - OpenDocument Spreadsheet (ODS)
 - OpenDocument Spreadsheet Flat XML (FODS)
 - OpenDocument Spreadsheet Template (OTS)
+- OpenOffice.org XML Spreadsheet (SXC)
+- OpenOffice.org XML Spreadsheet Template (STC)
 - Quattro Pro Spreadsheet (QPW)
 - StarCalc (SDC)
-- Sun XML Calc (SXC)
-- Sun XML Calc Template (STC)
 - Symbolic Link (SYLK)
 - Uniform Office Format Spreadsheet (UOS)
 

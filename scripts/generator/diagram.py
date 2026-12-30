@@ -172,8 +172,8 @@ for index, (version, class_id) in enumerate({6: "00021a13", 11: "00021a14"}.item
     )
 
 
-@fixture("diagram/office_open_xml_drawing.vsdx", opens=visio)
-def office_open_xml_drawing() -> bytes:
+@fixture("diagram/microsoft_visio2013_drawing.vsdx", opens=visio)
+def microsoft_visio2013_drawing() -> bytes:
     """A page with a text."""
 
     def cells(**values: float) -> str:

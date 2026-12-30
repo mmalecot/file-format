@@ -122,7 +122,7 @@ signatures! {
     value = b"-----BEGIN EC PUBLIC KEY-----"
     value = b"-----BEGIN PUBLIC KEY-----"
 
-    format = PolygonBinary
+    format = PolygonFileFormatBinary
     value = b"ply\r\nformat binary_little_endian"
     value = b"ply\nformat binary_little_endian"
     value = b"ply\rformat binary_little_endian"
@@ -428,7 +428,7 @@ signatures! {
     value = b"<html"
     value = b"<HTML"
 
-    format = PolygonAscii
+    format = PolygonFileFormatAscii
     value = b"ply\r\nformat ascii"
     value = b"ply\nformat ascii"
     value = b"ply\rformat ascii"
@@ -679,7 +679,7 @@ signatures! {
     value = b"#?RADIANCE\n"
     value = b"#?RGBE\n"
 
-    format = TiledTilesetXml
+    format = TileSetXml
     value = b"\xEF\xBB\xBF<tileset"
     value = b"<tileset"
 
@@ -869,10 +869,6 @@ signatures! {
     format = CompoundFileBinary
     value = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
 
-    format = DirectxModel
-    value = b"xof 0302"
-    value = b"xof 0303"
-
     format = DtsHd
     value = b"DTSHDHDR"
 
@@ -884,9 +880,6 @@ signatures! {
 
     format = EnhancedMetafile
     value = b"\x01\x00\x00\x00", b" EMF" offset = 40
-
-    format = ExperimentalComputingFacility
-    value = b"gimp xcf"
 
     format = ExtensibleImageSerializationFormat
     value = b"XISF0100"
@@ -1081,7 +1074,7 @@ signatures! {
     format = OktalyzerModule
     value = b"OKTASONG"
 
-    format = PcapNextGenerationDump
+    format = PcapNowGenericCapture
     value = b"\x0A\x0D\x0D\x0A", b"\x1A\x2B\x3C\x4D" offset = 8
     value = b"\x0A\x0D\x0D\x0A", b"\x4D\x3C\x2B\x1A" offset = 8
 
@@ -1164,6 +1157,13 @@ signatures! {
     format = WindowsImagingFormat
     value = b"MSWIM\0\0\0"
     value = b"WLPWM\0\0\0"
+
+    format = XFile
+    value = b"xof 0302"
+    value = b"xof 0303"
+
+    format = Xcf
+    value = b"gimp xcf"
 
     format = Xwma
     value = b"RIFF", b"XWMA" offset = 8
@@ -1308,7 +1308,7 @@ signatures! {
     value = b"ftyp3gs" offset = 4
     value = b"ftyp3gt" offset = 4
 
-    format = TiledMapXml
+    format = TileMapXml
     value = b"\xEF\xBB\xBF<map"
     value = b"<map"
 
@@ -1324,7 +1324,7 @@ signatures! {
     value = b"(module"
 
     // 6 bytes
-    format = ApacheArrowColumnar
+    format = ApacheArrowIpcFile
     value = b"ARROW1"
 
     format = AppleQuicktime
@@ -1496,7 +1496,7 @@ signatures! {
     value = b"\x01\x00\x02" offset = 8, b"LP" offset = 34
     value = b"\x02\x00\x02" offset = 8, b"LP" offset = 34
 
-    format = FigletFont
+    format = Figfont
     value = b"flf2a"
 
     format = GlTransmissionFormatBinary
@@ -1644,7 +1644,7 @@ signatures! {
     value = b"\x00\x00\x01\x00", not b"\x00" offset = 4, b"\x00" offset = 5
 
     // 4 bytes
-    format = AdaptableScalableTextureCompression
+    format = AdaptiveScalableTextureCompression
     value = b"\x13\xAB\xA1\x5C"
 
     format = AdobePhotoshopDocument
@@ -1666,7 +1666,7 @@ signatures! {
     format = AndroidBinaryXml
     value = b"\x03\x00\x08\x00"
 
-    format = AndroidResourceStorageContainer
+    format = AndroidResourceTable
     value = b"\x02\x00\x0C\x00"
 
     format = ApacheAvro
@@ -1897,17 +1897,17 @@ signatures! {
     format = NintendoRelocatableObject
     value = b"NRO0" offset = 16
 
+    format = NintendoSubmissionPackage
+    value = b"PFS0"
+
     format = NintendoSwitchExecutable
     value = b"NSO0"
-
-    format = NintendoSwitchPackage
-    value = b"PFS0"
 
     format = NullsoftVideo
     value = b"NSVf"
     value = b"NSVs"
 
-    format = OggMultiplexedMedia
+    format = OggMultiplexProfile
     value = b"OggS"
 
     format = OlympusRawFormat
@@ -1921,7 +1921,7 @@ signatures! {
     format = OptimizedDalvikExecutable
     value = b"dey\n"
 
-    format = PcapDump
+    format = PcapCapture
     value = b"\x4D\x3C\xB2\xA1"
     value = b"\xA1\xB2\x3C\x4D"
     value = b"\xA1\xB2\xC3\xD4"
@@ -1957,7 +1957,7 @@ signatures! {
     format = Realaudio
     value = b".ra\xFD"
 
-    format = RedHatPackageManager
+    format = RpmPackageManager
     value = b"\xED\xAB\xEE\xDB"
 
     format = Rzip

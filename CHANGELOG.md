@@ -16,7 +16,37 @@
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 - Drop `impl From<&[u8]> for FileFormat`, which `FileFormat::from_bytes` replaces
+- Drop the short name of `Xcf`, which is now its name
 - Enable `reader` feature by default (use `default-features = false` to only check the signatures)
+- Rename `AdaptableScalableTextureCompression` to `AdaptiveScalableTextureCompression`
+- Rename `AndroidResourceStorageContainer` to `AndroidResourceTable`
+- Rename `ApacheArrowColumnar` to `ApacheArrowIpcFile`
+- Rename `ExperimentalComputingFacility` to `Xcf`
+- Rename `FigletFont` to `Figfont`
+- Rename `MicrosoftSoftwareInstaller` to `WindowsInstallerPackage`
+- Rename `NintendoSwitchPackage` to `NintendoSubmissionPackage`
+- Rename `OfficeOpenXmlDrawing` to `MicrosoftVisio2013Drawing`
+- Rename `OggMultiplexedMedia` to `OggMultiplexProfile`
+- Rename `OpendocumentTextMaster` to `OpendocumentGlobalText`
+- Rename `OpendocumentTextMasterTemplate` to `OpendocumentGlobalTextTemplate`
+- Rename `PcapDump` to `PcapCapture`
+- Rename `PcapNextGenerationDump` to `PcapNowGenericCapture`
+- Rename `PolygonAscii` to `PolygonFileFormatAscii`
+- Rename `PolygonBinary` to `PolygonFileFormatBinary`
+- Rename `RedHatPackageManager` to `RpmPackageManager`
+- Rename `SunXmlCalc` to `OpenofficeOrgXmlSpreadsheet`
+- Rename `SunXmlCalcTemplate` to `OpenofficeOrgXmlSpreadsheetTemplate`
+- Rename `SunXmlDraw` to `OpenofficeOrgXmlDrawing`
+- Rename `SunXmlDrawTemplate` to `OpenofficeOrgXmlDrawingTemplate`
+- Rename `SunXmlImpress` to `OpenofficeOrgXmlPresentation`
+- Rename `SunXmlImpressTemplate` to `OpenofficeOrgXmlPresentationTemplate`
+- Rename `SunXmlMath` to `OpenofficeOrgXmlFormula`
+- Rename `SunXmlWriter` to `OpenofficeOrgXmlTextDocument`
+- Rename `SunXmlWriterGlobal` to `OpenofficeOrgXmlMasterDocument`
+- Rename `SunXmlWriterTemplate` to `OpenofficeOrgXmlTextDocumentTemplate`
+- Rename `ThreeDimensionalStudioMax` to `ThreeDsMax`
+- Rename `TiledMapXml` to `TileMapXml`
+- Rename `TiledTilesetXml` to `TileSetXml`
 
 ## Docs
 
@@ -94,7 +124,7 @@
   feature
 - Improve OpenDocument detection for packages without media type when using `reader-zip` feature
 - Improve Panasonic Raw (RW2) detection for older cameras
-- Improve PCAP Dump (PCAP) detection for captures in nanoseconds
+- Improve PCAP Capture (PCAP) detection for captures in nanoseconds
 - Improve PEM Certificate Signing Request (PEM) detection for `keytool` and Windows
 - Improve PEM Private Key (PEM) detection for OpenSSH keys
 - Improve Plain Text (TXT) detection for the output of programs and for texts in UTF-16 or in old
@@ -140,7 +170,7 @@
 - Fix detection of plain text cut in the middle of a character when using `reader-txt` feature
 - Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
-- Fix extension and short name of Sun XML Writer Global (SXG)
+- Fix extension and short name of OpenOffice.org XML Master Document (SXG)
 - Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
@@ -156,7 +186,7 @@
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate
 - Fix Olympus Raw Format (ORF) signature, which missed most cameras
 - Fix overflow on malformed ASF and ZIP files when using `reader-asf` and `reader-zip` features
-- Fix PCAP Next Generation Dump (PCAPNG) signature
+- Fix PCAP Now Generic Capture (PCAPNG) signature
 - Fix performance issue on malformed ID3v2 files when using `reader-id3v2` feature
 - Fix plain text detected as Apple QuickTime (MOV)
 - Fix plain text detected as bzip2
@@ -234,7 +264,6 @@
 - Digital Tracker Module (DTM)
 - Digital Video (DV)
 - DigiTrakker Module (MDL)
-- DirectX Model (X)
 - DTS Coherent Acoustics (DTS)
 - DTS-HD
 - DuckDB
@@ -255,7 +284,6 @@
 - GRIB
 - Half-Life Model (MDL)
 - Hangul Word Processor (HWP)
-- Hangul Word Processor XML (HWPX)
 - Hasselblad Raw (3FR)
 - Hermes Bytecode (HBC)
 - Hierarchical Data Format 4 (HDF4)
@@ -306,6 +334,7 @@
 - Object File Format (OFF)
 - OctaMED Module (MED)
 - Oktalyzer Module (OKT)
+- Open Word-Processor Markup Language (HWPX)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)
@@ -369,6 +398,7 @@
 - Wavefront Object (OBJ)
 - Web ARChive (WARC)
 - X BitMap (XBM)
+- X File (X)
 - XML Schema Definition (XSD)
 - xWMA
 

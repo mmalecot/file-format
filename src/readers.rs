@@ -55,7 +55,7 @@ impl FileFormat {
             Self::Atom
             | Self::ExtensibleMarkupLanguage
             | Self::SimpleObjectAccessProtocol
-            | Self::TiledMapXml
+            | Self::TileMapXml
             | Self::TimedTextMarkupLanguage
             | Self::XmlShareablePlaylistFormat => Some(Self::from_xml_reader(data)),
             #[cfg(feature = "reader-zip")]
@@ -206,7 +206,7 @@ impl FileFormat {
             0x74b78f3a_c8c8_11d1_be11_00c04fb6faf1 => Self::MicrosoftProjectPlan,
             0x00021200_0000_0000_00c0_000000000046 => Self::MicrosoftPublisherDocument,
             0x00021201_0000_0000_00c0_000000000046 => Self::MicrosoftPublisherDocument,
-            0x000c1084_0000_0000_c000_000000000046 => Self::MicrosoftSoftwareInstaller,
+            0x000c1084_0000_0000_c000_000000000046 => Self::WindowsInstallerPackage,
             0x00021a12_0000_0000_c000_000000000046 => Self::MicrosoftVisioDrawing,
             0x00021a13_0000_0000_c000_000000000046 => Self::MicrosoftVisioDrawing,
             0x00021a14_0000_0000_c000_000000000046 => Self::MicrosoftVisioDrawing,
@@ -238,7 +238,7 @@ impl FileFormat {
             0x8b04e9b0_420e_11d0_a45e_00a0249d57b1 => Self::Starwriter,
             0xc20cf9d1_85ae_11d1_aab4_006097da561a => Self::Starwriter,
             0xdc5c7e40_b35c_101b_9961_04021c007002 => Self::Starwriter,
-            0x1cdd8c7b_81c0_45a0_9fed_04143144cc1e => Self::ThreeDimensionalStudioMax,
+            0x1cdd8c7b_81c0_45a0_9fed_04143144cc1e => Self::ThreeDsMax,
             0x519873ff_2dad_0220_1937_0000929679cd => Self::WordperfectDocument,
             0x402efe60_1999_101b_99ae_04021c007002 => Self::WordperfectGraphics,
             _ => {
@@ -1126,7 +1126,7 @@ impl FileFormat {
     fn from_zip_media_type(media_type: &str) -> Option<Self> {
         Some(match media_type {
             "application/epub+zip" => Self::ElectronicPublication,
-            "application/hwp+zip" => Self::HangulWordProcessorXml,
+            "application/hwp+zip" => Self::OpenWordProcessorMarkupLanguage,
             "application/vnd.adobe.indesign-idml-package" => Self::IndesignMarkupLanguage,
             "application/vnd.oasis.opendocument.base"
             | "application/vnd.oasis.opendocument.database"
@@ -1148,22 +1148,24 @@ impl FileFormat {
                 Self::OpendocumentSpreadsheetTemplate
             }
             "application/vnd.oasis.opendocument.text" => Self::OpendocumentText,
-            "application/vnd.oasis.opendocument.text-master" => Self::OpendocumentTextMaster,
+            "application/vnd.oasis.opendocument.text-master" => Self::OpendocumentGlobalText,
             "application/vnd.oasis.opendocument.text-master-template" => {
-                Self::OpendocumentTextMasterTemplate
+                Self::OpendocumentGlobalTextTemplate
             }
             "application/vnd.oasis.opendocument.text-template" => Self::OpendocumentTextTemplate,
             "application/vnd.recordare.musicxml" => Self::MusicxmlZip,
-            "application/vnd.sun.xml.calc" => Self::SunXmlCalc,
-            "application/vnd.sun.xml.calc.template" => Self::SunXmlCalcTemplate,
-            "application/vnd.sun.xml.draw" => Self::SunXmlDraw,
-            "application/vnd.sun.xml.draw.template" => Self::SunXmlDrawTemplate,
-            "application/vnd.sun.xml.impress" => Self::SunXmlImpress,
-            "application/vnd.sun.xml.impress.template" => Self::SunXmlImpressTemplate,
-            "application/vnd.sun.xml.math" => Self::SunXmlMath,
-            "application/vnd.sun.xml.writer" => Self::SunXmlWriter,
-            "application/vnd.sun.xml.writer.global" => Self::SunXmlWriterGlobal,
-            "application/vnd.sun.xml.writer.template" => Self::SunXmlWriterTemplate,
+            "application/vnd.sun.xml.calc" => Self::OpenofficeOrgXmlSpreadsheet,
+            "application/vnd.sun.xml.calc.template" => Self::OpenofficeOrgXmlSpreadsheetTemplate,
+            "application/vnd.sun.xml.draw" => Self::OpenofficeOrgXmlDrawing,
+            "application/vnd.sun.xml.draw.template" => Self::OpenofficeOrgXmlDrawingTemplate,
+            "application/vnd.sun.xml.impress" => Self::OpenofficeOrgXmlPresentation,
+            "application/vnd.sun.xml.impress.template" => {
+                Self::OpenofficeOrgXmlPresentationTemplate
+            }
+            "application/vnd.sun.xml.math" => Self::OpenofficeOrgXmlFormula,
+            "application/vnd.sun.xml.writer" => Self::OpenofficeOrgXmlTextDocument,
+            "application/vnd.sun.xml.writer.global" => Self::OpenofficeOrgXmlMasterDocument,
+            "application/vnd.sun.xml.writer.template" => Self::OpenofficeOrgXmlTextDocumentTemplate,
             "application/x-ibooks+zip" => Self::AppleIbooks,
             "application/x-vnd.corel.draw.document+zip"
             | "application/x-vnd.corel.zcf.draw.document+zip" => Self::CoreldrawDrawing,
@@ -1370,7 +1372,7 @@ impl ZipClue {
             (Some(b"content"), b"riffData.cdr") => Self::Format(FileFormat::CoreldrawDrawing),
             (Some(b"dwf"), _) => Self::Format(FileFormat::DesignWebFormatXps),
             (Some(b"ppt"), _) => Self::Format(FileFormat::OfficeOpenXmlPresentation),
-            (Some(b"visio"), _) => Self::Format(FileFormat::OfficeOpenXmlDrawing),
+            (Some(b"visio"), _) => Self::Format(FileFormat::MicrosoftVisio2013Drawing),
             (Some(b"word"), _) => Self::Format(FileFormat::OfficeOpenXmlDocument),
             (Some(b"xl"), b"workbook.bin") => {
                 Self::Format(FileFormat::MicrosoftExcelBinaryWorkbook)

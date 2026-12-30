@@ -168,8 +168,8 @@ def open_document_text(suffix: str) -> bytes:
 for name, suffix in (
     ("opendocument_text.odt", ""),
     ("opendocument_text_template.ott", "-template"),
-    ("opendocument_text_master.odm", "-master"),
-    ("opendocument_text_master_template.otm", "-master-template"),
+    ("opendocument_global_text.odm", "-master"),
+    ("opendocument_global_text_template.otm", "-master-template"),
 ):
     fixture(f"document/{name}", opens=written)(partial(open_document_text, suffix))
 
@@ -181,9 +181,9 @@ def opendocument_text_flat_xml() -> bytes:
 
 
 for name, suffix in (
-    ("sun_xml_writer.sxw", ""),
-    ("sun_xml_writer_template.stw", ".template"),
-    ("sun_xml_writer_global.sxg", ".global"),
+    ("openoffice_org_xml_text_document.sxw", ""),
+    ("openoffice_org_xml_text_document_template.stw", ".template"),
+    ("openoffice_org_xml_master_document.sxg", ".global"),
 ):
     fixture(f"document/{name}", opens=written)(
         partial(
@@ -1186,8 +1186,8 @@ hangul = python(
 )
 
 
-@fixture("document/hangul_word_processor_xml.hwpx", opens=hangul)
-def hangul_word_processor_xml() -> bytes:
+@fixture("document/open_word_processor_markup_language.hwpx", opens=hangul)
+def open_word_processor_markup_language() -> bytes:
     """A paragraph.
 
     Hangul needs the declarations of all its namespaces in the header and in the section, which

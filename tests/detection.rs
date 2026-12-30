@@ -518,7 +518,7 @@ fn test_musicxml_zip_in_other_containers() {
     let fmt = FileFormat::from_bytes(archive("application/x-unknown"));
     assert_eq!(fmt, FileFormat::Zip);
     let fmt = FileFormat::from_bytes(archive("application/hwp+zip"));
-    assert_eq!(fmt, FileFormat::HangulWordProcessorXml);
+    assert_eq!(fmt, FileFormat::OpenWordProcessorMarkupLanguage);
 }
 
 #[test]
@@ -560,10 +560,10 @@ fn test_office_open_xml_document_beginning() {
 }
 
 #[test]
-fn test_pcap_next_generation_dump_block_type_only() {
+fn test_pcap_now_generic_capture_block_type_only() {
     // Text starting with LF CR CR LF is not pcapng without the byte-order magic
     let fmt = FileFormat::from_bytes(b"\n\r\r\n<a/>");
-    assert_ne!(fmt, FileFormat::PcapNextGenerationDump);
+    assert_ne!(fmt, FileFormat::PcapNowGenericCapture);
 }
 
 #[cfg(feature = "reader-txt")]

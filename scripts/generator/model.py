@@ -253,15 +253,15 @@ PLY = python(
 )
 
 
-@fixture("model/polygon_ascii.ply", opens=PLY)
-def polygon_ascii() -> bytes:
+@fixture("model/polygon_file_format_ascii.ply", opens=PLY)
+def polygon_file_format_ascii() -> bytes:
     """A triangle."""
     points = "".join(f"{x} {y} {z}\n" for x, y, z in TRIANGLE)
     return f"{polygon('ascii')}{points}3 0 1 2\n".encode()
 
 
-@fixture("model/polygon_binary.ply", opens=PLY)
-def polygon_binary() -> bytes:
+@fixture("model/polygon_file_format_binary.ply", opens=PLY)
+def polygon_file_format_binary() -> bytes:
     """A triangle."""
     return polygon("binary_little_endian").encode() + FLOATS + pack("<B3i", 3, 0, 1, 2)
 
@@ -642,8 +642,8 @@ def modo_scene() -> bytes:
     return lightwave(b"LXOB", chunks | {b"PTAG": tags, b"ITEM": mesh})
 
 
-@fixture("model/three_dimensional_studio_max.max", opens=rodeo("max"))
-def threed_studio_max() -> bytes:
+@fixture("model/three_ds_max.max", opens=rodeo("max"))
+def three_ds_max() -> bytes:
     """A triangle.
 
     Autodesk does not document this format: this is what other programs know of it.

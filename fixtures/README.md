@@ -10,11 +10,11 @@ their formats. Nothing in them is copied from existing files.
 These fixtures follow the public documentation of their formats, but no free program confirms it.
 
 - `image/jpeg_xs.jxs`: the only free reader of its boxes, oxideav-jpegxs, looks for the header under a type that the first edition of the standard misprints; it accepts all the rest
-- `image/sun_xml_draw_template.std`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
+- `image/openoffice_org_xml_drawing_template.std`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
 - `other/wordperfect_macro.wpm`: its only free reader, Old File Viewer, is a web page, where it did open
 - `presentation/corel_presentations.shw`: its layout is private, and no free program reads this version
 - `presentation/corel_presentations7.shw`: its layout is private, and no free program reads this version
-- `presentation/sun_xml_impress_template.sti`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
+- `presentation/openoffice_org_xml_presentation_template.sti`: LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another
 
 ## Incomplete
 
@@ -30,7 +30,7 @@ The formats of these fixtures are closed, or need a protected content. This is w
 - `model/autodesk_inventor_drawing.idw`: the sheets, since Autodesk does not document the segments of its database
 - `model/autodesk_inventor_presentation.ipn`: the views, since Autodesk does not document the segments of its database
 - `model/spaceclaim_document.scdoc`: the settings and the signature of the design, which Ansys does not document
-- `package/nintendo_switch_package.nsp`: the archives of the game, which Nintendo encrypts and signs
+- `package/nintendo_submission_package.nsp`: the archives of the game, which Nintendo encrypts and signs
 - `rom/nintendo64_rom_1.z64`: the boot code of Nintendo, whose checksum the console verifies
 - `rom/nintendo64_rom_2.v64`: the boot code of Nintendo, whose checksum the console verifies
 - `rom/nintendo64_rom_3.n64`: the boot code of Nintendo, whose checksum the console verifies

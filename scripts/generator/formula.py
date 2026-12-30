@@ -81,8 +81,8 @@ def opendocument_formula_template() -> bytes:
     return open_document_formula("-template")
 
 
-@fixture("formula/sun_xml_math.sxm", opens=fraction)
-def sun_xml_math() -> bytes:
+@fixture("formula/openoffice_org_xml_formula.sxm", opens=fraction)
+def openoffice_org_xml_formula() -> bytes:
     """A fraction."""
     return formula_package("application/vnd.sun.xml.math", "http://openoffice.org/2001/manifest")
 

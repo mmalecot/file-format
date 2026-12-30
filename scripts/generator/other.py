@@ -302,12 +302,12 @@ def simple_object_access_protocol_1_1_of_java() -> bytes:
         output="[[1]] Fixture True",
     ),
 )
-def tiled_map_xml() -> str:
+def tile_map_xml() -> str:
     """A map of one tile, which comes from the tileset below."""
     return """\
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down"\
  width="1" height="1" tilewidth="1" tileheight="1" infinite="0" nextlayerid="2" nextobjectid="1">
- <tileset firstgid="1" source="tiled_tileset_xml_1.tsx"/>
+ <tileset firstgid="1" source="tile_set_xml_1.tsx"/>
  <layer id="1" name="Hello" width="1" height="1">
   <data encoding="csv">1</data>
  </layer>
@@ -324,7 +324,7 @@ def tiled_map_xml() -> str:
         output="Fixture 1 ../image/portable_network_graphics.png",
     ),
 )
-def tiled_tileset_xml() -> str:
+def tile_set_xml() -> str:
     """A tileset of one tile, which is the PNG fixture."""
     return """\
 <tileset version="1.10" tiledversion="1.12.2" name="Fixture" tilewidth="1" tileheight="1"\

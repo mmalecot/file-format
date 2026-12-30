@@ -423,8 +423,8 @@ impl FileFormat {
             _ if root.name.eq_ignore_ascii_case("sami") => {
                 Self::SynchronizedAccessibleMediaInterchange
             }
-            "map" if root.attribute("orientation").is_some() => Self::TiledMapXml,
-            "tileset" => Self::TiledTilesetXml,
+            "map" if root.attribute("orientation").is_some() => Self::TileMapXml,
+            "tileset" => Self::TileSetXml,
             "tt" if namespace.starts_with("http://www.w3.org/ns/ttml") => {
                 Self::TimedTextMarkupLanguage
             }

@@ -253,17 +253,17 @@ def open_office_slide(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.impress{suffix}", "presentation", page)
 
 
-@fixture("presentation/sun_xml_impress.sxi", opens=presented)
-def sun_xml_impress() -> bytes:
+@fixture("presentation/openoffice_org_xml_presentation.sxi", opens=presented)
+def openoffice_org_xml_presentation() -> bytes:
     """A slide with a text."""
     return open_office_slide()
 
 
 @fixture(
-    "presentation/sun_xml_impress_template.sti",
+    "presentation/openoffice_org_xml_presentation_template.sti",
     unconfirmed="LibreOffice refuses the media type of a template, OpenOffice.org 1 wrote another",
 )
-def sun_xml_impress_template() -> bytes:
+def openoffice_org_xml_presentation_template() -> bytes:
     """A slide with a text."""
     return open_office_slide(".template")
 

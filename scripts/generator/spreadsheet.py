@@ -224,14 +224,14 @@ def open_office_sheet(suffix: str = "") -> bytes:
     return open_office(f"application/vnd.sun.xml.calc{suffix}", "spreadsheet", table)
 
 
-@fixture("spreadsheet/sun_xml_calc.sxc", opens=calculated)
-def sun_xml_calc() -> bytes:
+@fixture("spreadsheet/openoffice_org_xml_spreadsheet.sxc", opens=calculated)
+def openoffice_org_xml_spreadsheet() -> bytes:
     """A number in a cell."""
     return open_office_sheet()
 
 
-@fixture("spreadsheet/sun_xml_calc_template.stc", opens=calculated)
-def sun_xml_calc_template() -> bytes:
+@fixture("spreadsheet/openoffice_org_xml_spreadsheet_template.stc", opens=calculated)
+def openoffice_org_xml_spreadsheet_template() -> bytes:
     """A number in a cell."""
     return open_office_sheet(".template")
 

@@ -116,19 +116,19 @@ formats! {
     extension = "mso"
     kind = Other
 
-    format = AdaptableScalableTextureCompression
-    name = "Adaptable Scalable Texture Compression"
-    short_name = "ASTC"
-    media_type = "image/x-astc"
-    extension = "astc"
-    kind = Image
-
     format = AdaptiveMultiRate
     name = "Adaptive Multi-Rate"
     short_name = "AMR"
     media_type = "audio/amr"
     extension = "amr"
     kind = Audio
+
+    format = AdaptiveScalableTextureCompression
+    name = "Adaptive Scalable Texture Compression"
+    short_name = "ASTC"
+    media_type = "image/x-astc"
+    extension = "astc"
+    kind = Image
 
     format = AdditiveManufacturingFormat
     name = "Additive Manufacturing Format"
@@ -247,8 +247,8 @@ formats! {
     extension = "apk"
     kind = Package
 
-    format = AndroidResourceStorageContainer
-    name = "Android Resource Storage Container"
+    format = AndroidResourceTable
+    name = "Android Resource Table"
     short_name = "ARSC"
     media_type = "application/vnd.android.arsc"
     extension = "arsc"
@@ -261,8 +261,8 @@ formats! {
     extension = "apng"
     kind = Image
 
-    format = ApacheArrowColumnar
-    name = "Apache Arrow Columnar"
+    format = ApacheArrowIpcFile
+    name = "Apache Arrow IPC File"
     short_name = "Arrow"
     media_type = "application/vnd.apache.arrow.file"
     extension = "arrow"
@@ -1002,13 +1002,6 @@ formats! {
     extension = "mdl"
     kind = Audio
 
-    format = DirectxModel
-    name = "DirectX Model"
-    short_name = "X"
-    media_type = "application/directx"
-    extension = "x"
-    kind = Model
-
     format = Djvu
     name = "DjVu"
     media_type = "image/vnd.djvu"
@@ -1123,13 +1116,6 @@ formats! {
     extension = "elf"
     kind = Executable
 
-    format = ExperimentalComputingFacility
-    name = "Experimental Computing Facility"
-    short_name = "XCF"
-    media_type = "image/x-xcf"
-    extension = "xcf"
-    kind = Image
-
     format = Extensible3d
     name = "Extensible 3D"
     short_name = "X3D"
@@ -1207,8 +1193,8 @@ formats! {
     extension = "fbz"
     kind = Ebook
 
-    format = FigletFont
-    name = "FIGlet Font"
+    format = Figfont
+    name = "FIGfont"
     short_name = "FLF"
     media_type = "application/x-figlet"
     extension = "flf"
@@ -1509,13 +1495,6 @@ formats! {
     short_name = "HWP"
     media_type = "application/x-hwp"
     extension = "hwp"
-    kind = Document
-
-    format = HangulWordProcessorXml
-    name = "Hangul Word Processor XML"
-    short_name = "HWPX"
-    media_type = "application/hwp+zip"
-    extension = "hwpx"
     kind = Document
 
     format = HasselbladRaw
@@ -2233,13 +2212,6 @@ formats! {
     extension = "lit"
     kind = Ebook
 
-    format = MicrosoftSoftwareInstaller
-    name = "Microsoft Software Installer"
-    short_name = "MSI"
-    media_type = "application/x-msi"
-    extension = "msi"
-    kind = Package
-
     format = MicrosoftVirtualHardDisk
     name = "Microsoft Virtual Hard Disk"
     short_name = "VHD"
@@ -2253,6 +2225,13 @@ formats! {
     media_type = "application/x-vhdx"
     extension = "vhdx"
     kind = Disk
+
+    format = MicrosoftVisio2013Drawing
+    name = "Microsoft Visio 2013 Drawing"
+    short_name = "VSDX"
+    media_type = "application/vnd.ms-visio.drawing.main+xml"
+    extension = "vsdx"
+    kind = Diagram
 
     format = MicrosoftVisioDrawing
     name = "Microsoft Visio Drawing"
@@ -2601,19 +2580,19 @@ formats! {
     extension = "nro"
     kind = Executable
 
+    format = NintendoSubmissionPackage
+    name = "Nintendo Submission Package"
+    short_name = "NSP"
+    media_type = "application/x-nintendo-switch-package"
+    extension = "nsp"
+    kind = Package
+
     format = NintendoSwitchExecutable
     name = "Nintendo Switch Executable"
     short_name = "NSO"
     media_type = "application/x-nintendo-switch-executable"
     extension = "nso"
     kind = Executable
-
-    format = NintendoSwitchPackage
-    name = "Nintendo Switch Package"
-    short_name = "NSP"
-    media_type = "application/x-nintendo-switch-package"
-    extension = "nsp"
-    kind = Package
 
     format = NintendoSwitchRom
     name = "Nintendo Switch ROM"
@@ -2663,13 +2642,6 @@ formats! {
     extension = "docx"
     kind = Document
 
-    format = OfficeOpenXmlDrawing
-    name = "Office Open XML Drawing"
-    short_name = "VSDX"
-    media_type = "application/vnd.ms-visio.drawing.main+xml"
-    extension = "vsdx"
-    kind = Diagram
-
     format = OfficeOpenXmlPresentation
     name = "Office Open XML Presentation"
     short_name = "PPTX"
@@ -2698,8 +2670,8 @@ formats! {
     extension = "ogm"
     kind = Video
 
-    format = OggMultiplexedMedia
-    name = "Ogg Multiplexed Media"
+    format = OggMultiplexProfile
+    name = "Ogg Multiplex Profile"
     short_name = "OGX"
     media_type = "application/ogg"
     extension = "ogx"
@@ -2747,6 +2719,13 @@ formats! {
     extension = "orf"
     kind = Image
 
+    format = OpenWordProcessorMarkupLanguage
+    name = "Open Word-Processor Markup Language"
+    short_name = "HWPX"
+    media_type = "application/hwp+zip"
+    extension = "hwpx"
+    kind = Document
+
     format = OpendocumentDatabase
     name = "OpenDocument Database"
     short_name = "ODB"
@@ -2767,6 +2746,20 @@ formats! {
     media_type = "application/vnd.oasis.opendocument.formula-template"
     extension = "otf"
     kind = Formula
+
+    format = OpendocumentGlobalText
+    name = "OpenDocument Global Text"
+    short_name = "ODM"
+    media_type = "application/vnd.oasis.opendocument.text-master"
+    extension = "odm"
+    kind = Document
+
+    format = OpendocumentGlobalTextTemplate
+    name = "OpenDocument Global Text Template"
+    short_name = "OTM"
+    media_type = "application/vnd.oasis.opendocument.text-master-template"
+    extension = "otm"
+    kind = Document
 
     format = OpendocumentGraphics
     name = "OpenDocument Graphics"
@@ -2845,20 +2838,6 @@ formats! {
     extension = "fodt"
     kind = Document
 
-    format = OpendocumentTextMaster
-    name = "OpenDocument Text Master"
-    short_name = "ODM"
-    media_type = "application/vnd.oasis.opendocument.text-master"
-    extension = "odm"
-    kind = Document
-
-    format = OpendocumentTextMasterTemplate
-    name = "OpenDocument Text Master Template"
-    short_name = "OTM"
-    media_type = "application/vnd.oasis.opendocument.text-master-template"
-    extension = "otm"
-    kind = Document
-
     format = OpendocumentTextTemplate
     name = "OpenDocument Text Template"
     short_name = "OTT"
@@ -2886,6 +2865,76 @@ formats! {
     media_type = "model/x-3dm"
     extension = "3dm"
     kind = Model
+
+    format = OpenofficeOrgXmlDrawing
+    name = "OpenOffice.org XML Drawing"
+    short_name = "SXD"
+    media_type = "application/vnd.sun.xml.draw"
+    extension = "sxd"
+    kind = Image
+
+    format = OpenofficeOrgXmlDrawingTemplate
+    name = "OpenOffice.org XML Drawing Template"
+    short_name = "STD"
+    media_type = "application/vnd.sun.xml.draw.template"
+    extension = "std"
+    kind = Image
+
+    format = OpenofficeOrgXmlFormula
+    name = "OpenOffice.org XML Formula"
+    short_name = "SXM"
+    media_type = "application/vnd.sun.xml.math"
+    extension = "sxm"
+    kind = Formula
+
+    format = OpenofficeOrgXmlMasterDocument
+    name = "OpenOffice.org XML Master Document"
+    short_name = "SXG"
+    media_type = "application/vnd.sun.xml.writer.global"
+    extension = "sxg"
+    kind = Document
+
+    format = OpenofficeOrgXmlPresentation
+    name = "OpenOffice.org XML Presentation"
+    short_name = "SXI"
+    media_type = "application/vnd.sun.xml.impress"
+    extension = "sxi"
+    kind = Presentation
+
+    format = OpenofficeOrgXmlPresentationTemplate
+    name = "OpenOffice.org XML Presentation Template"
+    short_name = "STI"
+    media_type = "application/vnd.sun.xml.impress.template"
+    extension = "sti"
+    kind = Presentation
+
+    format = OpenofficeOrgXmlSpreadsheet
+    name = "OpenOffice.org XML Spreadsheet"
+    short_name = "SXC"
+    media_type = "application/vnd.sun.xml.calc"
+    extension = "sxc"
+    kind = Spreadsheet
+
+    format = OpenofficeOrgXmlSpreadsheetTemplate
+    name = "OpenOffice.org XML Spreadsheet Template"
+    short_name = "STC"
+    media_type = "application/vnd.sun.xml.calc.template"
+    extension = "stc"
+    kind = Spreadsheet
+
+    format = OpenofficeOrgXmlTextDocument
+    name = "OpenOffice.org XML Text Document"
+    short_name = "SXW"
+    media_type = "application/vnd.sun.xml.writer"
+    extension = "sxw"
+    kind = Document
+
+    format = OpenofficeOrgXmlTextDocumentTemplate
+    name = "OpenOffice.org XML Text Document Template"
+    short_name = "STW"
+    media_type = "application/vnd.sun.xml.writer.template"
+    extension = "stw"
+    kind = Document
 
     format = Openraster
     name = "OpenRaster"
@@ -2943,15 +2992,15 @@ formats! {
     extension = "rw2"
     kind = Image
 
-    format = PcapDump
-    name = "PCAP Dump"
+    format = PcapCapture
+    name = "PCAP Capture"
     short_name = "PCAP"
     media_type = "application/vnd.tcpdump.pcap"
     extension = "pcap"
     kind = Other
 
-    format = PcapNextGenerationDump
-    name = "PCAP Next Generation Dump"
+    format = PcapNowGenericCapture
+    name = "PCAP Now Generic Capture"
     short_name = "PCAPNG"
     media_type = "application/x-pcapng"
     extension = "pcapng"
@@ -3094,15 +3143,15 @@ formats! {
     extension = "ptm"
     kind = Audio
 
-    format = PolygonAscii
-    name = "Polygon ASCII"
+    format = PolygonFileFormatAscii
+    name = "Polygon File Format ASCII"
     short_name = "PLY"
     media_type = "model/x-ply-ascii"
     extension = "ply"
     kind = Model
 
-    format = PolygonBinary
-    name = "Polygon Binary"
+    format = PolygonFileFormatBinary
+    name = "Polygon File Format Binary"
     short_name = "PLY"
     media_type = "model/x-ply-binary"
     extension = "ply"
@@ -3380,13 +3429,6 @@ formats! {
     extension = "rv"
     kind = Video
 
-    format = RedHatPackageManager
-    name = "Red Hat Package Manager"
-    short_name = "RPM"
-    media_type = "application/x-rpm"
-    extension = "rpm"
-    kind = Package
-
     format = RedcodeRaw
     name = "REDCODE RAW"
     short_name = "R3D"
@@ -3407,6 +3449,13 @@ formats! {
     media_type = "application/vnd.rar"
     extension = "rar"
     kind = Archive
+
+    format = RpmPackageManager
+    name = "RPM Package Manager"
+    short_name = "RPM"
+    media_type = "application/x-rpm"
+    extension = "rpm"
+    kind = Package
 
     format = RubyScript
     name = "Ruby Script"
@@ -3786,76 +3835,6 @@ formats! {
     extension = "ras"
     kind = Image
 
-    format = SunXmlCalc
-    name = "Sun XML Calc"
-    short_name = "SXC"
-    media_type = "application/vnd.sun.xml.calc"
-    extension = "sxc"
-    kind = Spreadsheet
-
-    format = SunXmlCalcTemplate
-    name = "Sun XML Calc Template"
-    short_name = "STC"
-    media_type = "application/vnd.sun.xml.calc.template"
-    extension = "stc"
-    kind = Spreadsheet
-
-    format = SunXmlDraw
-    name = "Sun XML Draw"
-    short_name = "SXD"
-    media_type = "application/vnd.sun.xml.draw"
-    extension = "sxd"
-    kind = Image
-
-    format = SunXmlDrawTemplate
-    name = "Sun XML Draw Template"
-    short_name = "STD"
-    media_type = "application/vnd.sun.xml.draw.template"
-    extension = "std"
-    kind = Image
-
-    format = SunXmlImpress
-    name = "Sun XML Impress"
-    short_name = "SXI"
-    media_type = "application/vnd.sun.xml.impress"
-    extension = "sxi"
-    kind = Presentation
-
-    format = SunXmlImpressTemplate
-    name = "Sun XML Impress Template"
-    short_name = "STI"
-    media_type = "application/vnd.sun.xml.impress.template"
-    extension = "sti"
-    kind = Presentation
-
-    format = SunXmlMath
-    name = "Sun XML Math"
-    short_name = "SXM"
-    media_type = "application/vnd.sun.xml.math"
-    extension = "sxm"
-    kind = Formula
-
-    format = SunXmlWriter
-    name = "Sun XML Writer"
-    short_name = "SXW"
-    media_type = "application/vnd.sun.xml.writer"
-    extension = "sxw"
-    kind = Document
-
-    format = SunXmlWriterGlobal
-    name = "Sun XML Writer Global"
-    short_name = "SXG"
-    media_type = "application/vnd.sun.xml.writer.global"
-    extension = "sxg"
-    kind = Document
-
-    format = SunXmlWriterTemplate
-    name = "Sun XML Writer Template"
-    short_name = "STW"
-    media_type = "application/vnd.sun.xml.writer.template"
-    extension = "stw"
-    kind = Document
-
     format = SymbolicLink
     name = "Symbolic Link"
     short_name = "SYLK"
@@ -3918,22 +3897,22 @@ formats! {
     extension = "3ds"
     kind = Model
 
-    format = ThreeDimensionalStudioMax
-    name = "3D Studio Max"
+    format = ThreeDsMax
+    name = "3ds Max"
     short_name = "MAX"
     media_type = "application/x-max"
     extension = "max"
     kind = Model
 
-    format = TiledMapXml
-    name = "Tiled Map XML"
+    format = TileMapXml
+    name = "Tile Map XML"
     short_name = "TMX"
     media_type = "application/x-tmx+xml"
     extension = "tmx"
     kind = Other
 
-    format = TiledTilesetXml
-    name = "Tiled Tileset XML"
+    format = TileSetXml
+    name = "Tile Set XML"
     short_name = "TSX"
     media_type = "application/x-tsx+xml"
     extension = "tsx"
@@ -4264,6 +4243,13 @@ formats! {
     extension = "wim"
     kind = Archive
 
+    format = WindowsInstallerPackage
+    name = "Windows Installer Package"
+    short_name = "MSI"
+    media_type = "application/x-msi"
+    extension = "msi"
+    kind = Package
+
     format = WindowsMediaAudio
     name = "Windows Media Audio"
     short_name = "WMA"
@@ -4341,6 +4327,13 @@ formats! {
     extension = "xbm"
     kind = Image
 
+    format = XFile
+    name = "X File"
+    short_name = "X"
+    media_type = "application/directx"
+    extension = "x"
+    kind = Model
+
     format = XPixmap
     name = "X PixMap"
     short_name = "XPM"
@@ -4367,6 +4360,12 @@ formats! {
     media_type = "application/x-xbox-executable"
     extension = "xbe"
     kind = Executable
+
+    format = Xcf
+    name = "XCF"
+    media_type = "image/x-xcf"
+    extension = "xcf"
+    kind = Image
 
     format = XmlLocalizationInterchangeFileFormat
     name = "XML Localization Interchange File Format"
