@@ -1,5 +1,5 @@
-//! Decompression of the beginning of the data that the DEFLATE algorithm compressed, as specified by
-//! [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951).
+//! Decompression of the beginning of the data that the DEFLATE algorithm compressed, as specified
+//! by [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951).
 
 /// Order of the lengths of the codes that compress the other lengths.
 const CODE_LENGTH_ORDER: [usize; 19] = [
@@ -7,7 +7,7 @@ const CODE_LENGTH_ORDER: [usize; 19] = [
 ];
 
 /// Smallest distances of the distance symbols, and numbers of bits to add to them.
-const DISTANCES: [(usize, u32); 30] = [
+const DISTANCES: [(usize, usize); 30] = [
     (1, 0),
     (2, 0),
     (3, 0),
@@ -41,7 +41,7 @@ const DISTANCES: [(usize, u32); 30] = [
 ];
 
 /// Smallest lengths of the length symbols, and numbers of bits to add to them.
-const LENGTHS: [(usize, u32); 29] = [
+const LENGTHS: [(usize, usize); 29] = [
     (3, 0),
     (4, 0),
     (5, 0),
@@ -105,24 +105,45 @@ struct Inflater<'a> {
 }
 
 impl Inflater<'_> {
-    /// Reads a number, whose least significant bit comes first.
-    fn read_bits(&mut self, count: u32) -> Option<usize> {
-        let mut bits = 0;
-        for index in 0..count {
-            let byte = *self.data.get(self.position / 8)?;
-            bits |= usize::from(byte >> (self.position % 8) & 1) << index;
-            self.position += 1;
-        }
+    /// Returns the next bits, at least 16 of them, with zeros after the end of the data.
+    fn next_bits(&self) -> usize {
+        let data = self.data.get(self.position / 8..).unwrap_or_default();
+        let bits = match data {
+            [first, second, third, ..] => u32::from_le_bytes([*first, *second, *third, 0]),
+            [first, second] => u32::from_le_bytes([*first, *second, 0, 0]),
+            [first] => u32::from(*first),
+            [] => 0,
+        };
+        bits as usize >> (self.position % 8)
+    }
+
+    /// Skips bits, unless the data end before.
+    fn skip_bits(&mut self, count: usize) -> Option<()> {
+        self.position += count;
+        (self.position <= self.data.len() * 8).then_some(())
+    }
+
+    /// Reads a number of at most 16 bits, whose least significant one comes first.
+    fn read_bits(&mut self, count: usize) -> Option<usize> {
+        let bits = self.next_bits() & ((1 << count) - 1);
+        self.skip_bits(count)?;
         Some(bits)
     }
 
     /// Reads a symbol, whose code starts with its most significant bit.
     fn read_symbol(&mut self, codes: &Codes) -> Option<usize> {
+        let mut bits = self.next_bits();
         let (mut code, mut first_code, mut first_index) = (0, 0, 0);
-        for &count in &codes.counts[1..] {
-            code |= self.read_bits(1)?;
+        for (length, &count) in codes.counts.iter().enumerate().skip(1) {
+            code |= bits & 1;
+            bits >>= 1;
             if let Some(index) = code.checked_sub(first_code).filter(|&index| index < count) {
-                return codes.symbols.get(first_index + index).copied();
+                self.skip_bits(length)?;
+                return codes
+                    .symbols
+                    .get(first_index + index)
+                    .copied()
+                    .map(usize::from);
             }
             first_index += count;
             first_code = (first_code + count) << 1;
@@ -227,23 +248,28 @@ struct Codes {
     /// Number of codes of each length, in bits.
     counts: [usize; 16],
     /// Symbols, in the order of their codes.
-    symbols: Vec<usize>,
+    symbols: [u16; 288],
 }
 
 impl Codes {
     /// Creates the codes from their lengths, where the symbols with zero have none.
     fn new(lengths: &[u8]) -> Self {
         let mut counts = [0; 16];
-        let mut symbols = Vec::new();
+        for &length in lengths {
+            counts[usize::from(length)] += 1;
+        }
+        counts[0] = 0;
+
+        // Finds where the symbols of each length start, then sorts them.
+        let mut indexes = [0; 16];
         for length in 1..16 {
-            for (symbol, _) in lengths
-                .iter()
-                .enumerate()
-                .filter(|&(_, &other)| other == length)
-            {
-                symbols.push(symbol);
-                counts[usize::from(length)] += 1;
-            }
+            indexes[length] = indexes[length - 1] + counts[length - 1];
+        }
+        let mut symbols = [0; 288];
+        for (symbol, &length) in (0..).zip(lengths).filter(|&(_, &length)| length != 0) {
+            let index = &mut indexes[usize::from(length)];
+            symbols[*index] = symbol;
+            *index += 1;
         }
         Self { counts, symbols }
     }
