@@ -201,8 +201,15 @@
 - Fix keys and other DER structures detected as DER Certificate (DER)
 - Fix Lempel-Ziv-Markov chain algorithm (LZMA) signature
 - Fix Lotus 1-2-3 and Quattro Pro spreadsheets and TGA images detected as Windows Cursor (CUR)
-- Fix media types of 3MF, age, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus, PCX, SF2,
-  SHP, STL, SWF and USDA to use the ones that the IANA registers
+- Fix media types of 3DS, AAB, ALZ, AppImage, APPX, APPXBUNDLE, ASTC, ASX, BBeB, CRT, CRX, DEX,
+  DVR-MS, FB2, FBZ, FF, FIT, IAM, IDW, IPN, IPT, MNG, NES, NGPC, NSO, NSP, PRG, RV, Sketch, Sketch
+  43, SLDASM, SLDDRW, SLDPRT, Squashfs, TMX, TSX, VCS, VHD, VHDX, VMDK, WPG, WTV, WV and XCI to use
+  the ones of their vendors and of other tools
+- Fix media types of 3MF, age, AVIFS, BZ3, DER, DPX, DWG, DXF, ISO, J2C, M4A, M4V, MK3D, NDS, ODB,
+  Opus, PCX, PEM certificates, PGP messages, SF2, SHP, STL, SWF, USDA and WDB to use the ones that
+  the IANA registers
+- Fix media types of ARSC, CIN, ODEX, PLY, SLN and WAT to follow the conventions of the types that
+  no one declares
 - Fix Microsoft Virtual Hard Disk (VHD) signature
 - Fix MPEG-4 Part 14 Video (MP4) files larger than 4 GB detected as MPEG-4 Part 14 (MP4) when using
   `reader-mp4` feature

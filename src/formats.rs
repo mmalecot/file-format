@@ -63,14 +63,18 @@
 //!
 //! 1. **IANA-registered** — If a type exists in the
 //!    [IANA registry](https://www.iana.org/assignments/media-types/), it must be used.
-//! 2. **Unregistered `vnd.*`** — Type declared by the format's editor and widely adopted (e.g.
-//!    `application/vnd.android.aab`).
-//! 3. **De facto `x-*`** — Unregistered type used convergently by at least two of: libmagic/file,
-//!    Apache Tika, freedesktop shared-mime-info, or major browsers (e.g. `image/x-xcf`).
-//! 4. **Reasonable `x-*`** — If no type exists, one is constructed following the pattern
+//! 2. **Declared** — Type given by the format's editor or specification, and widely adopted (e.g.
+//!    `application/vnd.android.package-archive`, `application/feed+json`).
+//! 3. **De facto** — Unregistered type used convergently by at least two of: libmagic/file, Apache
+//!    Tika, freedesktop shared-mime-info, or major browsers (e.g. `image/x-xcf`, `video/webm`).
+//! 4. **Isolated** — Type that only one of them uses, when it suits the format (e.g.
+//!    `application/x-alz`).
+//! 5. **Constructed** — If no type exists, one is constructed following the pattern
 //!    `{type}/x-{name}`, consistent with existing conventions.
 //!
-//! Never invent a type without an `x-` or `vnd.*` prefix for a format not registered with IANA.
+//! The type of the format itself is preferred to the one of its family (`image/x-nikon-nef`, not
+//! `image/tiff`), unless it is an alias of a registered type (`audio/mp4`, not `audio/x-m4a`).
+//! Never construct a type without the `x-` prefix.
 //!
 //! **Uniqueness is not guaranteed.** Multiple formats may share the same media type.
 //!
@@ -143,7 +147,7 @@ formats! {
     format = AdaptiveScalableTextureCompression
     name = "Adaptive Scalable Texture Compression"
     short_name = "ASTC"
-    media_type = "image/x-astc"
+    media_type = "image/astc"
     extension = "astc"
     kind = Image
 
@@ -206,7 +210,7 @@ formats! {
     format = AdvancedStreamRedirector
     name = "Advanced Stream Redirector"
     short_name = "ASX"
-    media_type = "video/x-ms-asx"
+    media_type = "application/x-ms-asx"
     extension = "asx"
     kind = Playlist
 
@@ -225,7 +229,7 @@ formats! {
 
     format = Alz
     name = "ALZ"
-    media_type = "application/x-alz-compressed"
+    media_type = "application/x-alz"
     extension = "alz"
     kind = Archive
 
@@ -246,7 +250,7 @@ formats! {
     format = AndroidAppBundle
     name = "Android App Bundle"
     short_name = "AAB"
-    media_type = "application/vnd.android.aab"
+    media_type = "application/vnd.android.app-bundle"
     extension = "aab"
     kind = Package
 
@@ -267,7 +271,7 @@ formats! {
     format = AndroidResourceTable
     name = "Android Resource Table"
     short_name = "ARSC"
-    media_type = "application/vnd.android.arsc"
+    media_type = "application/x-arsc"
     extension = "arsc"
     kind = Other
 
@@ -308,7 +312,7 @@ formats! {
 
     format = Appimage
     name = "AppImage"
-    media_type = "application/x-appimage"
+    media_type = "application/vnd.appimage"
     extension = "AppImage"
     kind = Package
 
@@ -336,7 +340,7 @@ formats! {
     format = AppleItunesAudio
     name = "Apple iTunes Audio"
     short_name = "M4A"
-    media_type = "audio/x-m4a"
+    media_type = "audio/mp4"
     extension = "m4a"
     kind = Audio
 
@@ -357,7 +361,7 @@ formats! {
     format = AppleItunesVideo
     name = "Apple iTunes Video"
     short_name = "M4V"
-    media_type = "video/x-m4v"
+    media_type = "video/mp4"
     extension = "m4v"
     kind = Video
 
@@ -548,28 +552,28 @@ formats! {
     format = AutodeskInventorAssembly
     name = "Autodesk Inventor Assembly"
     short_name = "IAM"
-    media_type = "model/x-iam"
+    media_type = "model/x-autodesk-iam"
     extension = "iam"
     kind = Model
 
     format = AutodeskInventorDrawing
     name = "Autodesk Inventor Drawing"
     short_name = "IDW"
-    media_type = "model/x-idw"
+    media_type = "model/x-autodesk-idw"
     extension = "idw"
     kind = Model
 
     format = AutodeskInventorPart
     name = "Autodesk Inventor Part"
     short_name = "IPT"
-    media_type = "model/x-ipt"
+    media_type = "model/x-autodesk-ipt"
     extension = "ipt"
     kind = Model
 
     format = AutodeskInventorPresentation
     name = "Autodesk Inventor Presentation"
     short_name = "IPN"
-    media_type = "model/x-ipn"
+    media_type = "model/x-autodesk-ipn"
     extension = "ipn"
     kind = Model
 
@@ -709,7 +713,7 @@ formats! {
     format = BroadBandEbook
     name = "Broad Band eBook"
     short_name = "BBeB"
-    media_type = "application/x-lrf"
+    media_type = "application/x-sony-bbeb"
     extension = "lrf"
     kind = Ebook
 
@@ -793,7 +797,7 @@ formats! {
     format = Cineon
     name = "Cineon"
     short_name = "CIN"
-    media_type = "image/cineon"
+    media_type = "image/x-cineon"
     extension = "cin"
     kind = Image
 
@@ -820,14 +824,14 @@ formats! {
     format = Commodore64Cartridge
     name = "Commodore 64 Cartridge"
     short_name = "CRT"
-    media_type = "application/x-commodore-64-cartridge"
+    media_type = "application/x-commodore-crt"
     extension = "crt"
     kind = Rom
 
     format = Commodore64Program
     name = "Commodore 64 Program"
     short_name = "PRG"
-    media_type = "application/x-commodore-64-program"
+    media_type = "application/x-commodore-exec"
     extension = "prg"
     kind = Executable
 
@@ -903,7 +907,7 @@ formats! {
     format = DalvikExecutable
     name = "Dalvik Executable"
     short_name = "DEX"
-    media_type = "application/vnd.android.dex"
+    media_type = "application/x-dex"
     extension = "dex"
     kind = Executable
 
@@ -1183,7 +1187,7 @@ formats! {
     format = Farbfeld
     name = "farbfeld"
     short_name = "FF"
-    media_type = "image/x-ff"
+    media_type = "image/x-farbfeld"
     extension = "ff"
     kind = Image
 
@@ -1197,14 +1201,14 @@ formats! {
     format = Fictionbook
     name = "FictionBook"
     short_name = "FB2"
-    media_type = "application/x-fb2+xml"
+    media_type = "application/x-fictionbook+xml"
     extension = "fb2"
     kind = Ebook
 
     format = FictionbookZip
     name = "FictionBook ZIP"
     short_name = "FBZ"
-    media_type = "application/x-fbz"
+    media_type = "application/x-zip-compressed-fb2"
     extension = "fbz"
     kind = Ebook
 
@@ -1295,7 +1299,7 @@ formats! {
     format = FlexibleAndInteroperableDataTransfer
     name = "Flexible and Interoperable Data Transfer"
     short_name = "FIT"
-    media_type = "application/x-fit"
+    media_type = "application/vnd.ant.fit"
     extension = "fit"
     kind = Geospatial
 
@@ -1460,7 +1464,7 @@ formats! {
     format = GoogleChromeExtension
     name = "Google Chrome Extension"
     short_name = "CRX"
-    media_type = "application/x-google-chrome-extension"
+    media_type = "application/x-chrome-extension"
     extension = "crx"
     kind = Package
 
@@ -1620,7 +1624,7 @@ formats! {
     format = IndesignInterchange
     name = "InDesign Interchange"
     short_name = "INX"
-    media_type = "application/x-indesign-interchange"
+    media_type = "application/x-adobe-indesign-interchange"
     extension = "inx"
     kind = Document
 
@@ -1676,7 +1680,7 @@ formats! {
     format = Iso9660
     name = "ISO 9660"
     short_name = "ISO"
-    media_type = "application/x-iso9660-image"
+    media_type = "application/vnd.efi.iso"
     extension = "iso"
     kind = Disk
 
@@ -1916,7 +1920,7 @@ formats! {
     format = LightwaveObject
     name = "LightWave Object"
     short_name = "LWO"
-    media_type = "model/x-lwo"
+    media_type = "image/x-lwo"
     extension = "lwo"
     kind = Model
 
@@ -2167,7 +2171,7 @@ formats! {
     format = MicrosoftDigitalVideoRecording
     name = "Microsoft Digital Video Recording"
     short_name = "DVR-MS"
-    media_type = "video/x-ms-asf"
+    media_type = "video/x-ms-dvr"
     extension = "dvr-ms"
     kind = Video
 
@@ -2230,14 +2234,14 @@ formats! {
     format = MicrosoftVirtualHardDisk
     name = "Microsoft Virtual Hard Disk"
     short_name = "VHD"
-    media_type = "application/x-vhd"
+    media_type = "application/x-virtualbox-vhd"
     extension = "vhd"
     kind = Disk
 
     format = MicrosoftVirtualHardDisk2
     name = "Microsoft Virtual Hard Disk 2"
     short_name = "VHDX"
-    media_type = "application/x-vhdx"
+    media_type = "application/x-virtualbox-vhdx"
     extension = "vhdx"
     kind = Disk
 
@@ -2265,7 +2269,7 @@ formats! {
     format = MicrosoftVisualStudioSolution
     name = "Microsoft Visual Studio Solution"
     short_name = "SLN"
-    media_type = "application/vnd.ms-developer"
+    media_type = "text/x-sln"
     extension = "sln"
     kind = Other
 
@@ -2286,7 +2290,7 @@ formats! {
     format = MicrosoftWorksDatabase
     name = "Microsoft Works Database"
     short_name = "WDB"
-    media_type = "application/vnd.ms-works-db"
+    media_type = "application/vnd.ms-works"
     extension = "wdb"
     kind = Database
 
@@ -2314,7 +2318,7 @@ formats! {
     format = MicrostationDesign
     name = "MicroStation Design"
     short_name = "DGN"
-    media_type = "application/x-bentley-dgn"
+    media_type = "image/vnd.dgn"
     extension = "dgn"
     kind = Model
 
@@ -2494,7 +2498,7 @@ formats! {
     format = MultipleImageNetworkGraphics
     name = "Multiple-image Network Graphics"
     short_name = "MNG"
-    media_type = "image/x-mng"
+    media_type = "video/x-mng"
     extension = "mng"
     kind = Image
 
@@ -2542,7 +2546,7 @@ formats! {
     format = NeogeoPocketColorRom
     name = "NEOGEO Pocket Color ROM"
     short_name = "NGPC"
-    media_type = "application/x-neo-geo-pocket-rom"
+    media_type = "application/x-neo-geo-pocket-color-rom"
     extension = "ngc"
     kind = Rom
 
@@ -2591,7 +2595,7 @@ formats! {
     format = NintendoEntertainmentSystemRom
     name = "Nintendo Entertainment System ROM"
     short_name = "NES"
-    media_type = "application/x-nintendo-nes-rom"
+    media_type = "application/x-nes-rom"
     extension = "nes"
     kind = Rom
 
@@ -2605,21 +2609,21 @@ formats! {
     format = NintendoSharedObject
     name = "Nintendo Shared Object"
     short_name = "NSO"
-    media_type = "application/x-nintendo-switch-executable"
+    media_type = "application/x-nintendo-switch-nso"
     extension = "nso"
     kind = Executable
 
     format = NintendoSubmissionPackage
     name = "Nintendo Submission Package"
     short_name = "NSP"
-    media_type = "application/x-nintendo-switch-package"
+    media_type = "application/x-nintendo-switch-nsp"
     extension = "nsp"
     kind = Package
 
     format = NintendoSwitchRom
     name = "Nintendo Switch ROM"
     short_name = "XCI"
-    media_type = "application/x-nintendo-switch-rom"
+    media_type = "application/x-nintendo-switch-xci"
     extension = "xci"
     kind = Rom
 
@@ -2996,7 +3000,7 @@ formats! {
     format = OptimizedDalvikExecutable
     name = "Optimized Dalvik Executable"
     short_name = "ODEX"
-    media_type = "application/vnd.android.dey"
+    media_type = "application/x-odex"
     extension = "dey"
     kind = Executable
 
@@ -3031,7 +3035,7 @@ formats! {
     format = PemCertificate
     name = "PEM Certificate"
     short_name = "PEM"
-    media_type = "application/x-pem-file"
+    media_type = "application/pem-certificate-chain"
     extension = "crt"
     kind = Other
 
@@ -3079,7 +3083,7 @@ formats! {
     format = PgpMessage
     name = "PGP Message"
     short_name = "PGP"
-    media_type = "application/pgp"
+    media_type = "application/pgp-encrypted"
     extension = "asc"
     kind = Other
 
@@ -3162,14 +3166,14 @@ formats! {
     format = PolygonFileFormatAscii
     name = "Polygon File Format ASCII"
     short_name = "PLY"
-    media_type = "model/x-ply-ascii"
+    media_type = "model/x-ply"
     extension = "ply"
     kind = Model
 
     format = PolygonFileFormatBinary
     name = "Polygon File Format Binary"
     short_name = "PLY"
-    media_type = "model/x-ply-binary"
+    media_type = "model/x-ply"
     extension = "ply"
     kind = Model
 
@@ -3441,7 +3445,7 @@ formats! {
     format = Realvideo
     name = "RealVideo"
     short_name = "RV"
-    media_type = "video/x-pn-realvideo"
+    media_type = "video/vnd.rn-realvideo"
     extension = "rv"
     kind = Video
 
@@ -3618,13 +3622,13 @@ formats! {
 
     format = Sketch
     name = "Sketch"
-    media_type = "image/x-sketch"
+    media_type = "application/x-sketch"
     extension = "sketch"
     kind = Image
 
     format = Sketch43
     name = "Sketch 43"
-    media_type = "image/x-sketch"
+    media_type = "application/x-sketch"
     extension = "sketch"
     kind = Image
 
@@ -3665,21 +3669,21 @@ formats! {
     format = SolidworksAssembly
     name = "SOLIDWORKS Assembly"
     short_name = "SLDASM"
-    media_type = "model/x-sldasm"
+    media_type = "application/sldworks"
     extension = "sldasm"
     kind = Model
 
     format = SolidworksDrawing
     name = "SOLIDWORKS Drawing"
     short_name = "SLDDRW"
-    media_type = "model/x-slddrw"
+    media_type = "application/sldworks"
     extension = "slddrw"
     kind = Model
 
     format = SolidworksPart
     name = "SOLIDWORKS Part"
     short_name = "SLDPRT"
-    media_type = "model/x-sldprt"
+    media_type = "application/sldworks"
     extension = "sldprt"
     kind = Model
 
@@ -3740,7 +3744,7 @@ formats! {
 
     format = Squashfs
     name = "Squashfs"
-    media_type = "application/x-squashfs"
+    media_type = "application/vnd.squashfs"
     extension = "sqsh"
     kind = Archive
 
@@ -3914,7 +3918,7 @@ formats! {
     format = ThreeDimensionalStudio
     name = "3D Studio"
     short_name = "3DS"
-    media_type = "application/x-3ds"
+    media_type = "image/x-3ds"
     extension = "3ds"
     kind = Model
 
@@ -3928,14 +3932,14 @@ formats! {
     format = TileMapXml
     name = "Tile Map XML"
     short_name = "TMX"
-    media_type = "application/x-tmx+xml"
+    media_type = "application/x-tiled-tmx"
     extension = "tmx"
     kind = Other
 
     format = TileSetXml
     name = "Tile Set XML"
     short_name = "TSX"
-    media_type = "application/x-tsx+xml"
+    media_type = "application/x-tiled-tsx"
     extension = "tsx"
     kind = Other
 
@@ -4087,7 +4091,7 @@ formats! {
     format = Vcalendar
     name = "vCalendar"
     short_name = "VCS"
-    media_type = "text/calendar"
+    media_type = "text/x-vcalendar"
     extension = "vcs"
     kind = Other
 
@@ -4108,7 +4112,7 @@ formats! {
     format = VirtualMachineDisk
     name = "Virtual Machine Disk"
     short_name = "VMDK"
-    media_type = "application/x-vmdk"
+    media_type = "application/x-virtualbox-vmdk"
     extension = "vmdk"
     kind = Disk
 
@@ -4143,7 +4147,7 @@ formats! {
     format = Wavpack
     name = "WavPack"
     short_name = "WV"
-    media_type = "audio/wavpack"
+    media_type = "audio/x-wavpack"
     extension = "wv"
     kind = Audio
 
@@ -4192,7 +4196,7 @@ formats! {
     format = WebassemblyText
     name = "WebAssembly Text"
     short_name = "WAT"
-    media_type = "text/wasm"
+    media_type = "text/x-wat"
     extension = "wat"
     kind = Other
 
@@ -4218,14 +4222,14 @@ formats! {
     format = WindowsAppBundle
     name = "Windows App Bundle"
     short_name = "APPXBUNDLE"
-    media_type = "application/vnd.ms-appx.bundle"
+    media_type = "application/appxbundle"
     extension = "appxbundle"
     kind = Package
 
     format = WindowsAppPackage
     name = "Windows App Package"
     short_name = "APPX"
-    media_type = "application/vnd.ms-appx"
+    media_type = "application/appx"
     extension = "appx"
     kind = Package
 
@@ -4295,7 +4299,7 @@ formats! {
     format = WindowsRecordedTvShow
     name = "Windows Recorded TV Show"
     short_name = "WTV"
-    media_type = "video/x-wtv"
+    media_type = "video/x-ms-wtv"
     extension = "wtv"
     kind = Video
 
@@ -4316,7 +4320,7 @@ formats! {
     format = WordperfectGraphics
     name = "WordPerfect Graphics"
     short_name = "WPG"
-    media_type = "application/vnd.wordperfect"
+    media_type = "application/x-wpg"
     extension = "wpg"
     kind = Image
 
