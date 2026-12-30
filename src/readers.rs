@@ -871,19 +871,19 @@ impl crate::FileFormat {
             // Reads the box type.
             let box_type = reader.read_bytes(4)?;
 
-            // Handles the extended box size.
-            let size = if size == 1 {
-                reader.read_u64_be()?
+            // Handles the extended box size, which makes the header larger.
+            let (size, header_size) = if size == 1 {
+                (reader.read_u64_be()?, 16)
             } else if size == 0 {
-                len.saturating_sub(reader.stream_position()?) + 8
+                (len.saturating_sub(reader.stream_position()?) + 8, 8)
             } else {
-                size as u64
+                (size as u64, 8)
             };
 
             // Checks the box type.
             match box_type.as_slice() {
                 b"moov" | b"trak" | b"mdia" => {}
-                b"hdlr" if size >= 20 => {
+                b"hdlr" if size >= header_size + 12 => {
                     // Reads the handler type.
                     reader.seek_relative(8)?;
                     let handler_type = reader.read_bytes(4)?;
@@ -897,15 +897,17 @@ impl crate::FileFormat {
                     }
 
                     // Seeks to the next box.
-                    reader.seek_relative(i64::try_from(size - 20).map_err(|_| {
+                    let size = i64::try_from(size - header_size - 12).map_err(|_| {
                         Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
-                    })?)?;
+                    })?;
+                    reader.seek_relative(size)?;
                 }
-                _ if size >= 8 => {
+                _ if size >= header_size => {
                     // Seeks to the next box.
-                    reader.seek_relative(i64::try_from(size - 8).map_err(|_| {
+                    let size = i64::try_from(size - header_size).map_err(|_| {
                         Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
-                    })?)?;
+                    })?;
+                    reader.seek_relative(size)?;
                 }
                 _ => break,
             }

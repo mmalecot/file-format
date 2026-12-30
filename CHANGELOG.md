@@ -137,6 +137,8 @@
 - Fix media types of 3MF, age encryption, AVIFS, BZ3, DER, DPX, DWG, DXF, J2C, MK3D, NDS, ODB, Opus,
   PCX, SF2, SHP, STL, SWF and USDA to use the ones that the IANA registers
 - Fix Microsoft Virtual Hard Disk (VHD) signature
+- Fix MPEG-4 Part 14 Video (MP4) files larger than 4 GB detected as MPEG-4 Part 14 (MP4) when using
+  `reader-mp4` feature
 - Fix Multi Layer Archive (MLA) signature for version 2 of the format
 - Fix Nikon Electronic File (NEF) signature, which missed most cameras
 - Fix Nintendo 64 ROM (N64) signature, which missed games with another clock rate

@@ -432,6 +432,21 @@ fn test_mpeg12_audio_layer3_extended_header_and_footer() {
     }
 }
 
+#[cfg(feature = "reader-mp4")]
+#[test]
+fn test_mpeg4_part14_large_box() {
+    // The size of the media data has 64 bits, and precedes the description of the tracks
+    let data = [
+        b"\0\0\0\x10ftypisom\0\0\0\0".as_slice(),
+        b"\0\0\0\x01mdat\0\0\0\0\0\0\x20\x00",
+        &[0; 0x2000 - 16],
+        b"\0\0\0\x30moov\0\0\0\x28trak\0\0\0\x20mdia",
+        b"\0\0\0\x18hdlr\0\0\0\0\0\0\0\0vide\0\0\0\0",
+    ];
+    let fmt = FileFormat::from_bytes(data.concat());
+    assert_eq!(fmt, FileFormat::Mpeg4Part14Video);
+}
+
 #[cfg(feature = "reader-zip")]
 #[test]
 fn test_musicxml_zip_in_other_containers() {
