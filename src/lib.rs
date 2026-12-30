@@ -130,6 +130,10 @@ identification.
   * [Blender (BLEND)](`FileFormat::Blender`)
   * [Gnumeric](`FileFormat::Gnumeric`)
   * [Scalable Vector Graphics GZIP (SVGZ)](`FileFormat::ScalableVectorGraphicsGzip`)
+- `reader-hdf5` - Enables [Hierarchical Data Format 5 (HDF5)](`FileFormat::HierarchicalDataFormat5`)
+  based file formats detection.
+  * [Bathymetric Attributed Grid (BAG)](`FileFormat::BathymetricAttributedGrid`)
+  * [Network Common Data Form (NetCDF)](`FileFormat::NetworkCommonDataForm`)
 - `reader-html` - Enables [HyperText Markup Language (HTML)](`FileFormat::HypertextMarkupLanguage`)
   detection for the documents that start with neither a document type nor their root element.
 - `reader-id3v2` - Enables [ID3v2 (ID3)](`FileFormat::Id3v2`) based file formats detection.

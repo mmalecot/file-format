@@ -32,6 +32,7 @@ reader = [
     "reader-ebml",
     "reader-exe",
     "reader-gzip",
+    "reader-hdf5",
     "reader-html",
     "reader-id3v2",
     "reader-jpeg",
@@ -51,6 +52,7 @@ reader-dmg = []
 reader-ebml = []
 reader-exe = []
 reader-gzip = []
+reader-hdf5 = []
 reader-html = []
 reader-id3v2 = []
 reader-jpeg = []

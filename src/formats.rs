@@ -476,6 +476,13 @@ formats! {
     extension = "avifs"
     kind = Image
 
+    format = BathymetricAttributedGrid
+    name = "Bathymetric Attributed Grid"
+    short_name = "BAG"
+    media_type = "application/x-bag"
+    extension = "bag"
+    kind = Geospatial
+
     format = BdavMpeg2TransportStream
     name = "BDAV MPEG-2 Transport Stream"
     short_name = "M2TS"
@@ -1154,6 +1161,13 @@ formats! {
     media_type = "image/x-hasselblad-3fr"
     extension = "3fr"
     kind = Image
+
+    format = HierarchicalDataFormat5
+    name = "Hierarchical Data Format 5"
+    short_name = "HDF5"
+    media_type = "application/vnd.hdfgroup.hdf5"
+    extension = "h5"
+    kind = Other
 
     format = HighEfficiencyImageCoding
     name = "High Efficiency Image Coding"
@@ -1982,6 +1996,13 @@ formats! {
     media_type = "application/x-neo-geo-pocket-rom"
     extension = "ngp"
     kind = Rom
+
+    format = NetworkCommonDataForm
+    name = "Network Common Data Form"
+    short_name = "NetCDF"
+    media_type = "application/x-netcdf"
+    extension = "nc"
+    kind = Other
 
     format = NewExecutable
     name = "New Executable"

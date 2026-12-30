@@ -710,6 +710,12 @@ signatures! {
     format = GameBoyRom
     value = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260
 
+    format = HierarchicalDataFormat5
+    value = b"\x89HDF\r\n\x1A\n"
+    value = b"\x89HDF\r\n\x1A\n" offset = 512
+    value = b"\x89HDF\r\n\x1A\n" offset = 1024
+    value = b"\x89HDF\r\n\x1A\n" offset = 2048
+
     format = HighEfficiencyImageCoding
     value = b"ftypheic" offset = 4
     value = b"ftypheim" offset = 4
@@ -1389,6 +1395,11 @@ signatures! {
 
     format = MusicalInstrumentDigitalInterface
     value = b"MThd"
+
+    format = NetworkCommonDataForm
+    value = b"CDF\x01"
+    value = b"CDF\x02"
+    value = b"CDF\x05"
 
     format = Nintendo64Rom
     value = b"\x12\x40\x80\x37"

@@ -89,6 +89,7 @@ identification.
 - `reader-ebml` - Enables Extensible Binary Meta Language (EBML) based file formats detection.
 - `reader-exe` - Enables MS-DOS Executable (EXE) based file formats detection.
 - `reader-gzip` - Enables gzip (GZ) based file formats detection.
+- `reader-hdf5` - Enables Hierarchical Data Format 5 (HDF5) based file formats detection.
 - `reader-html` - Enables HyperText Markup Language (HTML) file format detection.
 - `reader-id3v2` - Enables ID3v2 (ID3) based file formats detection.
 - `reader-jpeg` - Enables Joint Photographic Experts Group (JPEG) based file formats detection.
@@ -305,6 +306,7 @@ identification.
 
 ### Geospatial
 
+- Bathymetric Attributed Grid (BAG)
 - Flexible and Interoperable Data Transfer (FIT)
 - GPS Exchange Format (GPX)
 - GeoJSON
@@ -491,6 +493,7 @@ identification.
 - Flash CS5 Project (FLA)
 - Flash Project (FLA)
 - Flexible Image Transport System (FITS)
+- Hierarchical Data Format 5 (HDF5)
 - HyperText Markup Language (HTML)
 - ICC Profile (ICC)
 - JSON Feed
@@ -505,6 +508,7 @@ identification.
 - Microsoft Visual Studio Solution (SLN)
 - MusicXML
 - MusicXML ZIP (MXL)
+- Network Common Data Form (NetCDF)
 - Ogg Multiplexed Media (OGX)
 - PCAP Dump (PCAP)
 - PCAP Next Generation Dump (PCAPNG)

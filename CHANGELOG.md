@@ -5,6 +5,7 @@
 - Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
   end
 - Add `reader-gzip` feature to detect gzip-based file formats
+- Add `reader-hdf5` feature to detect file formats based on Hierarchical Data Format 5 (HDF5)
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
 - Add `reader-jpeg` feature to detect file formats based on Joint Photographic Experts Group (JPEG)
 - Add `reader-json` feature to detect file formats based on JavaScript Object Notation (JSON)
@@ -165,6 +166,7 @@
 - Apple Keynote (Keynote)
 - Apple Numbers (Numbers)
 - Apple Pages (Pages)
+- Bathymetric Attributed Grid (BAG)
 - CorelDRAW Drawing (CDR)
 - Digital Negative (DNG)
 - FlashPix (FPX)
@@ -176,6 +178,7 @@
 - Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
 - Hasselblad Raw (3FR)
+- Hierarchical Data Format 5 (HDF5)
 - InDesign Interchange (INX)
 - JavaScript Object Notation (JSON)
 - JSON Lines (JSONL)
@@ -188,6 +191,7 @@
 - Microsoft Excel Binary Workbook (XLSB)
 - MicroStation Design (DGN)
 - Multi-Picture Format (MPO)
+- Network Common Data Form (NetCDF)
 - OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Spreadsheet Flat XML (FODS)

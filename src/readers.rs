@@ -37,6 +37,8 @@ impl crate::FileFormat {
             Self::MsDosExecutable => Self::from_exe_reader(reader)?,
             #[cfg(feature = "reader-gzip")]
             Self::Gzip => Self::from_gzip(bytes).unwrap_or(fmt),
+            #[cfg(feature = "reader-hdf5")]
+            Self::HierarchicalDataFormat5 => Self::from_hdf5_reader(bytes, reader)?,
             #[cfg(feature = "reader-id3v2")]
             Self::Id3v2 => Self::from_id3v2_reader(reader)?,
             #[cfg(feature = "reader-jpeg")]
@@ -705,6 +707,47 @@ impl crate::FileFormat {
             Self::ScalableVectorGraphics => Some(Self::ScalableVectorGraphicsGzip),
             _ => None,
         }
+    }
+
+    /// Determines the file format from an HDF5 reader.
+    ///
+    /// `bytes` is the beginning of the data.
+    #[cfg(feature = "reader-hdf5")]
+    pub(crate) fn from_hdf5_reader<R: Read + Seek>(bytes: &[u8], mut reader: R) -> Result<Self> {
+        // Signature of the superblock, which other data can precede.
+        const SIGNATURE: &[u8] = b"\x89HDF\r\n\x1A\n";
+
+        // Name of the group that a Bathymetric Attributed Grid holds.
+        const BAG_GROUP: &[u8] = b"BAG_root";
+
+        // Signature of an object header, followed by its version.
+        const OBJECT_SIGNATURE: &[u8] = b"OHDR\x02";
+
+        // Flags of an object that tracks and indexes the order in which its attributes are created.
+        const CREATION_ORDER_FLAGS: u8 = 0x0C;
+
+        // Searches for the name of the group, which comes first.
+        if bytes[..bytes.len().min(1024)].holds(BAG_GROUP) {
+            return Ok(Self::BathymetricAttributedGrid);
+        }
+
+        // Finds the address of the header of the root group, which depends on the version.
+        let start = bytes.find(SIGNATURE).unwrap_or_default();
+        let address = match bytes.get(start + 8) {
+            Some(0) => bytes.u64_le_at(start + 64),
+            Some(1) => bytes.u64_le_at(start + 68),
+            _ => bytes.u64_le_at(start + 36),
+        };
+
+        // Checks the flags of the root group, which only the library of NetCDF sets.
+        let offset = address.unwrap_or_default().saturating_add(start as u64);
+        let header = read_at(bytes, &mut reader, offset, OBJECT_SIGNATURE.len() + 1)?;
+        Ok(match header.strip_prefix(OBJECT_SIGNATURE) {
+            Some([flags]) if flags & CREATION_ORDER_FLAGS == CREATION_ORDER_FLAGS => {
+                Self::NetworkCommonDataForm
+            }
+            _ => Self::HierarchicalDataFormat5,
+        })
     }
 
     /// Determines the file format from an ID3v2 reader.
