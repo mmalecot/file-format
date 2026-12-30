@@ -165,6 +165,7 @@
 - Fix thumbnails of XV detected as Portable Arbitrary Map (PAM)
 - Fix truncated files detected as Arbitrary Binary Data (BIN) when using reader features
 - Fix VirtualBox Virtual Disk Image (VDI) signature
+- Fix width and alignment ignored when displaying a `FileFormat`
 - Fix WordPerfect Document (WPD) detected as WordPerfect Presentations (SHW)
 - Fix WordPerfect Graphics (WPG) detected as WordPerfect Document (WPD)
 
