@@ -74,6 +74,16 @@ fn test_bzip2_in_text() {
 }
 
 #[test]
+fn test_common_object_file_format_in_other_data() {
+    // Nodes of a TIN of ArcInfo, whose first bytes are the ones of an object for Itanium
+    let data = b"\0\x02\0\x02\0\x02\0\x02\0\x84\x01\x84\0\x84\0\x84\0\x84\0\x04\x01\x1C";
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
+}
+
+#[test]
 fn test_cpio_afio() {
     let header = format!("070727{}m{}", "0".repeat(24), "0".repeat(85));
     assert_eq!(FileFormat::from_bytes(header), FileFormat::Cpio);
@@ -808,6 +818,18 @@ fn test_python_pickle_and_bytecode_versions() {
     ] {
         assert_eq!(FileFormat::from_bytes(data), fmt);
     }
+}
+
+#[test]
+fn test_shapefile_in_other_data() {
+    // The index of a grid of ArcInfo starts with the same number, but has no version
+    let mut data = [0; 108];
+    data[..8].copy_from_slice(b"\0\0\x27\x0A\xFF\xFF\xFC\x14");
+    data[27] = 54;
+    assert_eq!(
+        FileFormat::from_bytes(data),
+        FileFormat::ArbitraryBinaryData
+    );
 }
 
 #[cfg(feature = "reader-txt")]

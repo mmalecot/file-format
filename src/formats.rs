@@ -1224,10 +1224,11 @@ formats! {
         extension: "obj",
         kind: Executable,
         signatures: [
-            b"\x00\x02",
-            b"\x4C\x01",
-            b"\x64\x86",
-            b"\x64\xAA",
+            { 0: b"\x00\x02", 16: b"\x00\x00" },
+            { 0: b"\x4C\x01", 16: b"\x00\x00" },
+            { 0: b"\x4C\x01", 16: b"\x1C\x00" },
+            { 0: b"\x64\x86", 16: b"\x00\x00" },
+            { 0: b"\x64\xAA", 16: b"\x00\x00" },
         ],
     ),
 
@@ -5523,7 +5524,7 @@ formats! {
         media_type: "application/vnd.shp",
         extension: "shp",
         kind: Geospatial,
-        signatures: [b"\x00\x00\x27\x0A"],
+        signatures: [{ 0: b"\x00\x00\x27\x0A", 28: b"\xE8\x03\x00\x00" }],
     ),
 
     ShellScript: (

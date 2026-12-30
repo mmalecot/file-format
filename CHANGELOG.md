@@ -248,6 +248,8 @@
   ID3v2 ("id3" to "mp3"), IGES ("iges" to "igs"), J2C ("j2c" to "j2k"), JPX ("jpx" to "jpf"), Mach-O
   ("mach" to "dylib"), MathML ("mathml" to "mml"), ODEX ("dey" to "odex"), qcow ("qcow" to "qcow2"),
   Squashfs ("sqsh" to "squashfs"), TIFF ("tiff" to "tif")
+- Fix files of ArcInfo coverages, grids and TINs detected as Common Object File Format (COFF) and
+  Shapefile (SHP)
 - Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)
