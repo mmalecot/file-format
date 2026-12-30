@@ -78,7 +78,7 @@ impl FileFormat {
 
     /// Returns all file formats that use the given media type.
     ///
-    /// The lookup is case-insensitive.
+    /// The lookup is case-insensitive and ignores the parameters, such as `charset`.
     ///
     /// Multiple file formats can share the same media type, so this returns a slice.
     ///
@@ -92,15 +92,19 @@ impl FileFormat {
     /// let formats = FileFormat::from_media_type("image/jpeg");
     /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
     ///
-    /// // Case-insensitive.
+    /// // Case-insensitive and parameters are ignored.
     /// assert_eq!(
-    ///     FileFormat::from_media_type("IMAGE/JPEG"),
-    ///     FileFormat::from_media_type("image/jpeg")
+    ///     FileFormat::from_media_type("Text/HTML; charset=utf-8"),
+    ///     FileFormat::from_media_type("text/html")
     /// );
     ///```
     #[doc(alias = "mime")]
     #[must_use]
     pub fn from_media_type(media_type: &str) -> &'static [Self] {
+        let media_type = media_type
+            .split_once(';')
+            .map_or(media_type, |(media_type, _)| media_type)
+            .trim_ascii();
         MEDIA_TYPES.find(media_type.as_bytes(), |fmt| {
             fmt.media_type().eq_ignore_ascii_case(media_type)
         })

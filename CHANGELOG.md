@@ -13,6 +13,7 @@
 - Add `reader-tiff` feature to detect file formats based on Tag Image File Format (TIFF)
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 - Change `FileFormat::from_extension` argument type to also accept the extension of a `Path`
+- Change `FileFormat::from_media_type` to ignore parameters, as in `text/html; charset=utf-8`
 - Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
   and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 - Change the short name of `OpenXmlPaperSpecification` from "OXPS" to "OpenXPS"
