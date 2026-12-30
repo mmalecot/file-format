@@ -85,6 +85,12 @@ fn test_bzip2_in_text() {
 }
 
 #[test]
+fn test_cpio_afio() {
+    let header = format!("070727{}m{}", "0".repeat(24), "0".repeat(85));
+    assert_eq!(FileFormat::from_bytes(header), FileFormat::Cpio);
+}
+
+#[test]
 fn test_cpio_in_text() {
     for text in ["0707123456", "07071999,Alice"] {
         assert_ne!(FileFormat::from_bytes(text), FileFormat::Cpio);
