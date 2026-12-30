@@ -66,7 +66,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-file-format = "0.29"
+file-format = "0.30"
 ```
 
 ## Crate features

@@ -1,4 +1,4 @@
-# Version 0.30.0 (unreleased)
+# Version 0.30.0 (2026-12-30)
 
 ## API
 
