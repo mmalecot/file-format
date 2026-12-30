@@ -155,109 +155,19 @@ macro_rules! formats {
                     )*
                 }
             }
-
-            /// Returns all file formats of the given [`Kind`](crate::Kind).
-            ///
-            /// # Examples
-            ///
-            /// Basic usage:
-            ///
-            /// ```
-            /// use file_format::{FileFormat, Kind};
-            ///
-            /// let formats = FileFormat::from_kind(Kind::Image);
-            /// assert!(formats.contains(&FileFormat::PortableNetworkGraphics));
-            /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
-            ///```
-            pub fn from_kind(kind: crate::Kind) -> &'static [crate::FileFormat] {
-                static KIND: std::sync::OnceLock<std::collections::HashMap<crate::Kind, Vec<crate::FileFormat>>> =
-                    std::sync::OnceLock::new();
-                KIND.get_or_init(|| {
-                    let mut map: std::collections::HashMap<crate::Kind, Vec<crate::FileFormat>> =
-                        std::collections::HashMap::new();
-                    $(
-                        map.entry(crate::Kind::$kind).or_default().push(crate::FileFormat::$format);
-                    )*
-                    map
-                })
-                .get(&kind)
-                .map(Vec::as_slice)
-                .unwrap_or_default()
-            }
-
-            /// Returns all file formats that use the given file extension.
-            ///
-            /// The lookup is case-insensitive and a leading `.` is stripped automatically.
-            ///
-            /// Multiple file formats can share the same extension, so this returns a slice.
-            ///
-            /// # Examples
-            ///
-            /// Basic usage:
-            ///
-            /// ```
-            /// use file_format::FileFormat;
-            ///
-            /// let formats = FileFormat::from_extension("jpg");
-            /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
-            ///
-            /// // Case-insensitive and leading dot is stripped.
-            /// assert_eq!(FileFormat::from_extension(".JPG"), FileFormat::from_extension("jpg"));
-            ///```
-            pub fn from_extension(extension: &str) -> &'static [crate::FileFormat] {
-                static EXTENSION: std::sync::OnceLock<std::collections::HashMap<String, Vec<crate::FileFormat>>> =
-                    std::sync::OnceLock::new();
-                let extension = extension.strip_prefix('.').unwrap_or(extension);
-                let lower = extension.to_ascii_lowercase();
-                EXTENSION.get_or_init(|| {
-                    let mut map: std::collections::HashMap<String, Vec<crate::FileFormat>> =
-                        std::collections::HashMap::new();
-                    $(
-                        map.entry($extension.to_ascii_lowercase()).or_default().push(Self::$format);
-                    )*
-                    map
-                })
-                .get(&lower)
-                .map(Vec::as_slice)
-                .unwrap_or_default()
-            }
-
-            /// Returns all file formats that use the given media type.
-            ///
-            /// The lookup is case-insensitive.
-            ///
-            /// Multiple file formats can share the same media type, so this returns a slice.
-            ///
-            /// # Examples
-            ///
-            /// Basic usage:
-            ///
-            /// ```
-            /// use file_format::FileFormat;
-            ///
-            /// let formats = FileFormat::from_media_type("image/jpeg");
-            /// assert!(formats.contains(&FileFormat::JointPhotographicExpertsGroup));
-            ///
-            /// // Case-insensitive.
-            /// assert_eq!(FileFormat::from_media_type("IMAGE/JPEG"), FileFormat::from_media_type("image/jpeg"));
-            ///```
-            pub fn from_media_type(media_type: &str) -> &'static [crate::FileFormat] {
-                static MEDIA_TYPE: std::sync::OnceLock<std::collections::HashMap<String, Vec<crate::FileFormat>>> =
-                    std::sync::OnceLock::new();
-                let lower = media_type.to_ascii_lowercase();
-                MEDIA_TYPE.get_or_init(|| {
-                    let mut map: std::collections::HashMap<String, Vec<crate::FileFormat>> =
-                        std::collections::HashMap::new();
-                    $(
-                        map.entry($media_type.to_ascii_lowercase()).or_default().push(Self::$format);
-                    )*
-                    map
-                })
-                .get(lower.as_str())
-                .map(Vec::as_slice)
-                .unwrap_or_default()
-            }
         }
+
+        /// All the file formats.
+        pub(crate) const FORMATS: &[FileFormat] = &[$(FileFormat::$format),*];
+
+        /// Extensions of the file formats, in the same order.
+        pub(crate) const EXTENSIONS: &[&[u8]] = &[$($extension.as_bytes()),*];
+
+        /// Kinds of the file formats, in the same order.
+        pub(crate) const KINDS: &[&[u8]] = &[$(&[crate::Kind::$kind as u8]),*];
+
+        /// Media types of the file formats, in the same order.
+        pub(crate) const MEDIA_TYPES: &[&[u8]] = &[$($media_type.as_bytes()),*];
 
         #[cfg(feature = "serde")]
         impl_serde! { FileFormat { $($format)* } }

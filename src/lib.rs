@@ -314,6 +314,7 @@ mod bytes;
 mod formats;
 mod headers;
 mod inflate;
+mod lists;
 mod readers;
 mod signatures;
 mod texts;
