@@ -699,8 +699,11 @@ identification.
 
 - LRC
 - MPEG-4 Part 14 Subtitles (MP4)
+- MacCaption Closed Captions (MCC)
 - Matroska Subtitles (MKS)
+- Scenarist Closed Captions (SCC)
 - SubRip Text (SRT)
+- SubStation Alpha (SSA)
 - Synchronized Accessible Media Interchange (SAMI)
 - Timed Text Markup Language (TTML)
 - Universal Subtitle Format (USF)
@@ -710,6 +713,7 @@ identification.
 
 - 3rd Generation Partnership Project (3GPP)
 - 3rd Generation Partnership Project 2 (3GPP2)
+- 4X Movie (4XM)
 - Actions Media Video (AMV)
 - Apple QuickTime (MOV)
 - Apple iTunes Video (M4V)
@@ -717,9 +721,13 @@ identification.
 - Autodesk Animator (FLI)
 - Autodesk Animator Pro (FLC)
 - BDAV MPEG-2 Transport Stream (M2TS)
+- Bink Video (BIK)
+- Bink Video 2 (BK2)
+- Digital Video (DV)
 - Flash MP4 Protected Video (F4P)
 - Flash MP4 Video (F4V)
 - Flash Video (FLV)
+- IVF
 - JPEG 2000 Part 3 (MJ2)
 - MPEG-1/2 Video (MPG)
 - MPEG-2 Transport Stream (TS)
@@ -730,11 +738,18 @@ identification.
 - Matroska Video (MKV)
 - Microsoft Digital Video Recording (DVR-MS)
 - Moflex
+- NUT
+- Nullsoft Video (NSV)
+- NuppelVideo (NUV)
 - Ogg Media (OGM)
 - Ogg Theora (Theora)
+- Phantom Cine
+- REDCODE RAW (R3D)
 - RealVideo (RV)
 - Silicon Graphics Movie (SGI)
+- Smacker Video (SMK)
 - Sony Movie (MQV)
+- Vector Quantized Animation (VQA)
 - WebM
 - Windows Media Video (WMV)
 - Windows Recorded TV Show (WTV)

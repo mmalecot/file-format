@@ -560,6 +560,20 @@ formats! {
     extension = "brstm"
     kind = Audio
 
+    format = BinkVideo
+    name = "Bink Video"
+    short_name = "BIK"
+    media_type = "video/vnd.radgamettools.bink"
+    extension = "bik"
+    kind = Video
+
+    format = BinkVideo2
+    name = "Bink Video 2"
+    short_name = "BK2"
+    media_type = "video/vnd.radgamettools.bink"
+    extension = "bk2"
+    kind = Video
+
     format = Bittorrent
     name = "BitTorrent"
     short_name = "Torrent"
@@ -879,6 +893,13 @@ formats! {
     extension = "dtm"
     kind = Audio
 
+    format = DigitalVideo
+    name = "Digital Video"
+    short_name = "DV"
+    media_type = "video/dv"
+    extension = "dv"
+    kind = Video
+
     format = DigitrakkerModule
     name = "DigiTrakker Module"
     short_name = "MDL"
@@ -1169,6 +1190,13 @@ formats! {
     media_type = "application/fits"
     extension = "fits"
     kind = Other
+
+    format = FourXMovie
+    name = "4X Movie"
+    short_name = "4XM"
+    media_type = "video/x-4xmv"
+    extension = "4xm"
+    kind = Video
 
     format = FreeLosslessAudioCodec
     name = "Free Lossless Audio Codec"
@@ -1496,6 +1524,12 @@ formats! {
     extension = "iso"
     kind = Disk
 
+    format = Ivf
+    name = "IVF"
+    media_type = "video/x-ivf"
+    extension = "ivf"
+    kind = Video
+
     format = JavaArchive
     name = "Java Archive"
     short_name = "JAR"
@@ -1795,6 +1829,13 @@ formats! {
     media_type = "application/x-lzop"
     extension = "lzo"
     kind = Compressed
+
+    format = MaccaptionClosedCaptions
+    name = "MacCaption Closed Captions"
+    short_name = "MCC"
+    media_type = "application/x-mcc"
+    extension = "mcc"
+    kind = Subtitle
 
     format = MachO
     name = "Mach-O"
@@ -2349,6 +2390,26 @@ formats! {
     extension = "xci"
     kind = Rom
 
+    format = NullsoftVideo
+    name = "Nullsoft Video"
+    short_name = "NSV"
+    media_type = "video/x-nsv"
+    extension = "nsv"
+    kind = Video
+
+    format = Nuppelvideo
+    name = "NuppelVideo"
+    short_name = "NUV"
+    media_type = "video/x-nuv"
+    extension = "nuv"
+    kind = Video
+
+    format = Nut
+    name = "NUT"
+    media_type = "video/x-nut"
+    extension = "nut"
+    kind = Video
+
     format = ObjectFileFormat
     name = "Object File Format"
     short_name = "OFF"
@@ -2740,6 +2801,12 @@ formats! {
     extension = "asc"
     kind = Other
 
+    format = PhantomCine
+    name = "Phantom Cine"
+    media_type = "video/x-cine"
+    extension = "cine"
+    kind = Video
+
     format = PhaseOneRaw
     name = "Phase One Raw"
     short_name = "IIQ"
@@ -3004,6 +3071,13 @@ formats! {
     extension = "rpm"
     kind = Package
 
+    format = RedcodeRaw
+    name = "REDCODE RAW"
+    short_name = "R3D"
+    media_type = "video/x-red-r3d"
+    extension = "r3d"
+    kind = Video
+
     format = RichTextFormat
     name = "Rich Text Format"
     short_name = "RTF"
@@ -3058,6 +3132,13 @@ formats! {
     media_type = "image/svg+xml"
     extension = "svgz"
     kind = Image
+
+    format = ScenaristClosedCaptions
+    name = "Scenarist Closed Captions"
+    short_name = "SCC"
+    media_type = "application/x-scc"
+    extension = "scc"
+    kind = Subtitle
 
     format = ScreamTracker2Module
     name = "Scream Tracker 2 Module"
@@ -3160,6 +3241,13 @@ formats! {
     media_type = "application/vnd.sketchup.skp"
     extension = "skp"
     kind = Model
+
+    format = SmackerVideo
+    name = "Smacker Video"
+    short_name = "SMK"
+    media_type = "video/vnd.radgamettools.smacker"
+    extension = "smk"
+    kind = Video
 
     format = SmallWebFormat
     name = "Small Web Format"
@@ -3345,6 +3433,13 @@ formats! {
     short_name = "SRT"
     media_type = "application/x-subrip"
     extension = "srt"
+    kind = Subtitle
+
+    format = SubstationAlpha
+    name = "SubStation Alpha"
+    short_name = "SSA"
+    media_type = "text/x-ssa"
+    extension = "ass"
     kind = Subtitle
 
     format = SunRaster
@@ -3665,6 +3760,13 @@ formats! {
     media_type = "text/vcard"
     extension = "vcf"
     kind = Other
+
+    format = VectorQuantizedAnimation
+    name = "Vector Quantized Animation"
+    short_name = "VQA"
+    media_type = "video/x-vqa"
+    extension = "vqa"
+    kind = Video
 
     format = VirtualMachineDisk
     name = "Virtual Machine Disk"

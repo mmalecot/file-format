@@ -168,6 +168,7 @@
 
 ## New formats support
 
+- 4X Movie (4XM)
 - Advanced Module Format (AMF)
 - Apache ORC (ORC)
 - Apple iBooks (iBooks)
@@ -182,6 +183,8 @@
 - Binary Cafe Stream (BFSTM)
 - Binary CTR Stream (BCSTM)
 - Binary Revolution Stream (BRSTM)
+- Bink Video (BIK)
+- Bink Video 2 (BK2)
 - Blizzard Picture (BLP)
 - BSB Nautical Chart (KAP)
 - Computer Graphics Metafile (CGM)
@@ -195,6 +198,7 @@
 - Digital Speech Standard (DSS)
 - Digital Speech Standard Pro (DS2)
 - Digital Tracker Module (DTM)
+- Digital Video (DV)
 - DigiTrakker Module (MDL)
 - DTS Coherent Acoustics (DTS)
 - DTS-HD
@@ -217,6 +221,7 @@
 - Immersive Audio Model and Formats (IAMF)
 - InDesign Interchange (INX)
 - Interleaved Bitmap (ILBM)
+- IVF
 - JavaScript Object Notation (JSON)
 - JPEG XS (JXS)
 - JPEG XS Codestream (JXSC)
@@ -230,6 +235,7 @@
 - Liquid Tracker Module (LIQ)
 - LRC
 - Lytro Light Field Picture (LFP)
+- MacCaption Closed Captions (MCC)
 - MBTiles
 - MD5 Mesh
 - Microsoft Excel Binary Workbook (XLSB)
@@ -240,6 +246,9 @@
 - Multi-Picture Format (MPO)
 - MultiTracker Module (MTM)
 - Network Common Data Form (NetCDF)
+- Nullsoft Video (NSV)
+- NuppelVideo (NUV)
+- NUT
 - Object File Format (OFF)
 - OctaMED Module (MED)
 - Oktalyzer Module (OKT)
@@ -251,6 +260,7 @@
 - OpenStreetMap XML (OSM)
 - PaintShop Pro Image (PSP)
 - Pentax Electronic File (PEF)
+- Phantom Cine
 - Phase One Raw (IIQ)
 - PlayStation VAG (VAG)
 - PMTiles
@@ -264,15 +274,19 @@
 - Quattro Pro Spreadsheet (QPW)
 - QuickDraw Picture (PICT)
 - Real Tracker Module (RTM)
+- REDCODE RAW (R3D)
 - Samsung Raw (SRW)
 - SAS Data Set (SAS7BDAT)
 - Scalable Vector Graphics GZIP (SVGZ)
+- Scenarist Closed Captions (SCC)
 - Scream Tracker 2 Module (STM)
 - Sigma Raw (X3F)
+- Smacker Video (SMK)
 - SNES-SPC700 Sound File (SPC)
 - Sony Wave64 (W64)
 - StarView Metafile (SVM)
 - Stereolithography Binary (STL)
+- SubStation Alpha (SSA)
 - Sun Raster (RAS)
 - Symbolic Link (SYLK)
 - Synchronized Accessible Media Interchange (SAMI)
@@ -281,6 +295,7 @@
 - Truevision TGA (TGA)
 - TwinVQ (VQF)
 - Ultra Tracker Module (ULT)
+- Vector Quantized Animation (VQA)
 - Wavefront Object (OBJ)
 - X BitMap (XBM)
 - XML Schema Definition (XSD)

@@ -134,6 +134,9 @@ signatures! {
     value = b"-----BEGIN PGP SIGNATURE-----"
 
     // 28 bytes
+    format = MaccaptionClosedCaptions
+    value = b"File Format=MacCaption_MCC V"
+
     format = NeoGeoPocketRom
     value = b" LICENSED BY SNK CORPORATION"
     value = b"COPYRIGHT BY SNK CORPORATION"
@@ -164,6 +167,9 @@ signatures! {
     // 25 bytes
     format = AsylumMusicFormat
     value = b"ASYLUM Music Format V1.0\0"
+
+    format = Nut
+    value = b"nut/multimedia container\0"
 
     // 24 bytes
     format = AdobeIndesignDocument
@@ -325,6 +331,9 @@ signatures! {
     value = b"\xEF\xBB\xBF<score-timewise"
     value = b"<score-timewise"
 
+    format = ScenaristClosedCaptions
+    value = b"Scenarist_SCC V1.0"
+
     // 17 bytes
     format = Bittorrent
     value = b"d13:announce-list"
@@ -400,6 +409,10 @@ signatures! {
     value = b"StuffIt (c)1997" offset = 128, b"\x05" offset = 210
     value = b"SIT!" offset = 128, b"rLau" offset = 138
     value = b"SIT!", b"rLau" offset = 10
+
+    format = SubstationAlpha
+    value = b"[Script Info]"
+    value = b"\xEF\xBB\xBF[Script Info]"
 
     format = UniversalSubtitleFormat
     value = b"\xEF\xBB\xBF<USFSubtitles"
@@ -518,6 +531,10 @@ signatures! {
     format = MayaAscii
     value = b"//Maya ASCII"
 
+    format = Nuppelvideo
+    value = b"MythTVVideo\0"
+    value = b"NuppelVideo\0"
+
     format = OggOpus
     value = b"OggS", b"OpusHead" offset = 28
 
@@ -605,6 +622,9 @@ signatures! {
 
     format = OggMedia
     value = b"OggS", b"\x01video" offset = 28
+
+    format = PhantomCine
+    value = b"\x43\x49\x2C\x00", b"\x00" offset = 5, b"\x00" offset = 7, b"\x2C\x00\x00\x00" offset = 24
 
     format = Snappy
     value = b"\xFF\x06\0\0sNaPpY"
@@ -751,6 +771,9 @@ signatures! {
     format = FigmaDesign
     value = b"fig-kiwi"
 
+    format = FourXMovie
+    value = b"RIFF", b"4XMV" offset = 8
+
     format = GalaxyMusicSystemModule
     value = b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE"
     value = b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF"
@@ -794,6 +817,9 @@ signatures! {
     format = InterleavedBitmap
     value = b"FORM", b"ILBM" offset = 8
     value = b"FORM", b"PBM " offset = 8
+
+    format = Ivf
+    value = b"DKIF\0\0 \0"
 
     format = Jpeg2000Part1
     value = b"ftypJP2 " offset = 16
@@ -943,6 +969,9 @@ signatures! {
 
     format = UniversalSceneDescriptionBinary
     value = b"PXR-USDC"
+
+    format = VectorQuantizedAnimation
+    value = b"FORM", b"WVQA" offset = 8
 
     format = WaveformAudio
     value = b"BW64", b"WAVE" offset = 8
@@ -1143,6 +1172,9 @@ signatures! {
     format = DesignWebFormat
     value = b"(DWF V"
 
+    format = DigitalVideo
+    value = b"\x1F\x07\x00", b"\x3F\x07\x00" offset = 80
+
     format = GoogleDraco
     value = b"DRACO\x01"
     value = b"DRACO\x02"
@@ -1180,6 +1212,10 @@ signatures! {
 
     format = RealTrackerModule
     value = b"RTMM ", b"\x1A" offset = 37
+
+    format = RedcodeRaw
+    value = b"\x00\x00", b"RED1" offset = 4
+    value = b"\x00\x00", b"RED2" offset = 4
 
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
@@ -1438,6 +1474,27 @@ signatures! {
     format = BetterPortableGraphics
     value = b"BPG\xFB"
 
+    format = BinkVideo
+    value = b"BIKb"
+    value = b"BIKd"
+    value = b"BIKf"
+    value = b"BIKg"
+    value = b"BIKh"
+    value = b"BIKi"
+    value = b"BIKk"
+
+    format = BinkVideo2
+    value = b"KB2a"
+    value = b"KB2d"
+    value = b"KB2f"
+    value = b"KB2g"
+    value = b"KB2h"
+    value = b"KB2i"
+    value = b"KB2j"
+    value = b"KB2k"
+    value = b"KB2m"
+    value = b"KB2n"
+
     format = BmfontBinary
     value = b"BMF\x03"
 
@@ -1615,6 +1672,10 @@ signatures! {
     format = NintendoSwitchPackage
     value = b"PFS0"
 
+    format = NullsoftVideo
+    value = b"NSVf"
+    value = b"NSVs"
+
     format = OggMultiplexedMedia
     value = b"OggS"
 
@@ -1676,6 +1737,10 @@ signatures! {
 
     format = SigmaRaw
     value = b"FOVb"
+
+    format = SmackerVideo
+    value = b"SMK2"
+    value = b"SMK4"
 
     format = SonyDsdStreamFile
     value = b"DSD "

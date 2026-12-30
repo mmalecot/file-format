@@ -1,0 +1,55 @@
+File Format=MacCaption_MCC V1.0
+
+///////////////////////////////////////////////////////////////////////////////////
+// Computer Prompting and Captioning Company
+// Ancillary Data Packet Transfer File
+//
+// Permission to generate this format is granted provided that
+//   1. This ANC Transfer file format is used on an as-is basis and no warranty is given, and
+//   2. This entire descriptive information text is included in a generated .mcc file.
+//
+// General file format:
+//   HH:MM:SS:FF(tab)[Hexadecimal ANC data in groups of 2 characters]
+//     Hexadecimal data starts with the Ancillary Data Packet DID (Data ID defined in S291M)
+//       and concludes with the Check Sum following the User Data Words.
+//     Each time code line must contain at most one complete ancillary data packet.
+//     To transfer additional ANC Data successive lines may contain identical time code.
+//     Time Code Rate=[24, 25, 30, 30DF, 50, 60]
+//
+//   ANC data bytes may be represented by one ASCII character according to the following schema:
+//     G  FAh 00h 00h
+//     H  2 x (FAh 00h 00h)
+//     I  3 x (FAh 00h 00h)
+//     J  4 x (FAh 00h 00h)
+//     K  5 x (FAh 00h 00h)
+//     L  6 x (FAh 00h 00h)
+//     M  7 x (FAh 00h 00h)
+//     N  8 x (FAh 00h 00h)
+//     O  9 x (FAh 00h 00h)
+//     P  FBh 80h 80h
+//     Q  FCh 80h 80h
+//     R  FDh 80h 80h
+//     S  96h 69h
+//     T  61h 01h
+//     U  E1h 00h 00h 00h
+//     Z  00h
+//
+///////////////////////////////////////////////////////////////////////////////////
+
+UUID=00000000-0000-0000-0000-000000000000
+Creation Program=file-format
+Creation Date=Thursday, January 1, 2026
+Creation Time=00:00:00
+Time Code Rate=30DF
+
+00:00:00:00	6101499669494F43000072F4FC9420FD8080OO7400000BAB
+00:00:00:01	6101499669494F43000172F4FC9420FD8080OO74000109AB
+00:00:00:02	6101499669494F43000272F4FC9470FD8080OO740002B7AB
+00:00:00:03	6101499669494F43000372F4FC9470FD8080OO740003B5AB
+00:00:00:04	6101499669494F43000472F4FCC8E5FD8080OO7400040AAB
+00:00:00:05	6101499669494F43000572F4FCECECFD8080OO740005DDAB
+00:00:00:06	6101499669494F43000672F4FCEF80FD8080OO74000644AB
+00:00:00:07	6101499669494F43000772F4FC942FFD8080OO740007EEAB
+00:00:00:08	6101499669494F43000872F4FC942FFD8080OO740008ECAB
+00:00:01:00	6101499669494F43000972F4FC942CFD8080OO740009EDAB
+00:00:01:01	6101499669494F43000A72F4FC942CFD8080OO74000AEBAB
