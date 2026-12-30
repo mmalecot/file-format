@@ -1,0 +1,12 @@
+<SAMI>
+<HEAD>
+<TITLE>Fixture</TITLE>
+<STYLE TYPE="text/css"><!--
+.ENUSCC { Name: English; lang: en-US; SAMIType: CC; }
+--></STYLE>
+</HEAD>
+<BODY>
+<SYNC Start=0><P Class=ENUSCC>Hello
+<SYNC Start=1000><P Class=ENUSCC>&nbsp;
+</BODY>
+</SAMI>

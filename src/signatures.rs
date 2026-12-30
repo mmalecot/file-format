@@ -12,6 +12,12 @@ signatures! {
     value = b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version "
     value = b"Microsoft Visual Studio Solution File, Format Version "
 
+    // 54 bytes
+    format = PropertyListXml
+    value = b"<!DOCTYPE plist"
+    value = b"<plist"
+    value = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist"
+
     // 52 bytes
     format = Abiword
     value = b"\xEF\xBB\xBF<!DOCTYPE abiword PUBLIC", b"<abiword template=\"false\"" offset = 102
@@ -631,6 +637,11 @@ signatures! {
     value = b"\n1\n00:"
     value = b"0\n00:"
     value = b"1\n00:"
+
+    format = SynchronizedAccessibleMediaInterchange
+    value = b"<SAMI>"
+    value = b"<sami>"
+    value = b"\xEF\xBB\xBF<SAMI>"
 
     format = WebVideoTextTracks
     value = b"\xEF\xBB\xBFWEBVTT"

@@ -219,6 +219,7 @@ identification.
 - AbiWord Template (AWT)
 - Adobe InDesign Document (INDD)
 - DjVu
+- InDesign Interchange (INX)
 - InDesign Markup Language (IDML)
 - LaTeX (TeX)
 - Microsoft Publisher Document (PUB)
@@ -227,6 +228,7 @@ identification.
 - Microsoft Write (WRI)
 - Office Open XML Document (DOCX)
 - OpenDocument Text (ODT)
+- OpenDocument Text Flat XML (FODT)
 - OpenDocument Text Master (ODM)
 - OpenDocument Text Master Template (OTM)
 - OpenDocument Text Template (OTT)
@@ -301,6 +303,7 @@ identification.
 - Keyhole Markup Language (KML)
 - Keyhole Markup Language ZIP (KMZ)
 - MBTiles
+- OpenStreetMap XML (OSM)
 - PMTiles
 - Shapefile (SHP)
 - Training Center XML (TCX)
@@ -348,6 +351,7 @@ identification.
 - Nikon Electronic File (NEF)
 - Olympus Raw Format (ORF)
 - OpenDocument Graphics (ODG)
+- OpenDocument Graphics Flat XML (FODG)
 - OpenDocument Graphics Template (OTG)
 - OpenEXR (EXR)
 - OpenRaster (ORA)
@@ -488,6 +492,7 @@ identification.
 - Perl Script
 - Personal Storage Table (PST)
 - Plain Text (TXT)
+- Property List XML (PLIST)
 - Python Script
 - RealMedia (RM)
 - Really Simple Syndication (RSS)
@@ -501,6 +506,7 @@ identification.
 - WebAssembly Text (WAT)
 - WordPerfect Macro (WPM)
 - XML Localization Interchange File Format (XLIFF)
+- XML Schema Definition (XSD)
 - age encryption
 - gettext Machine Object (MO)
 - iCalendar (ICS)
@@ -544,6 +550,7 @@ identification.
 - Microsoft PowerPoint Presentation (PPT)
 - Office Open XML Presentation (PPTX)
 - OpenDocument Presentation (ODP)
+- OpenDocument Presentation Flat XML (FODP)
 - OpenDocument Presentation Template (OTP)
 - StarImpress (SDD)
 - Sun XML Impress (SXI)
@@ -570,11 +577,13 @@ identification.
 
 ### Spreadsheet
 
+- Gnumeric
 - Microsoft Excel Spreadsheet (XLS)
 - Microsoft Works 6 Spreadsheet (XLR)
 - Microsoft Works Spreadsheet (WKS)
 - Office Open XML Spreadsheet (XLSX)
 - OpenDocument Spreadsheet (ODS)
+- OpenDocument Spreadsheet Flat XML (FODS)
 - OpenDocument Spreadsheet Template (OTS)
 - StarCalc (SDC)
 - Sun XML Calc (SXC)
@@ -586,6 +595,7 @@ identification.
 - MPEG-4 Part 14 Subtitles (MP4)
 - Matroska Subtitles (MKS)
 - SubRip Text (SRT)
+- Synchronized Accessible Media Interchange (SAMI)
 - Timed Text Markup Language (TTML)
 - Universal Subtitle Format (USF)
 - Web Video Text Tracks (WebVTT)

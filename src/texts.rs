@@ -122,12 +122,36 @@ impl FileFormat {
             _ if namespace.starts_with("http://www.opengis.net/gml") => {
                 Self::GeographyMarkupLanguage
             }
+            "Workbook"
+                if namespace.starts_with("http://www.gnumeric.org/")
+                    || namespace.starts_with("http://www.gnome.org/gnumeric/") =>
+            {
+                Self::Gnumeric
+            }
             "gpx" => Self::GpsExchangeFormat,
             "html" => Self::HypertextMarkupLanguage,
+            "docu" if root.prolog.contains("<?aid ") => Self::IndesignInterchange,
             "kml" => Self::KeyholeMarkupLanguage,
             "math" => Self::MathematicalMarkupLanguage,
             "MPD" => Self::MpegDashMpd,
             "score-partwise" | "score-timewise" => Self::Musicxml,
+            "document" if namespace == "urn:oasis:names:tc:opendocument:xmlns:office:1.0" => {
+                match root.attribute("office:mimetype")? {
+                    "application/vnd.oasis.opendocument.graphics" => {
+                        Self::OpendocumentGraphicsFlatXml
+                    }
+                    "application/vnd.oasis.opendocument.presentation" => {
+                        Self::OpendocumentPresentationFlatXml
+                    }
+                    "application/vnd.oasis.opendocument.spreadsheet" => {
+                        Self::OpendocumentSpreadsheetFlatXml
+                    }
+                    "application/vnd.oasis.opendocument.text" => Self::OpendocumentTextFlatXml,
+                    _ => return None,
+                }
+            }
+            "osm" => Self::OpenstreetmapXml,
+            "plist" => Self::PropertyListXml,
             "rss" => Self::ReallySimpleSyndication,
             "SVG" | "svg" => Self::ScalableVectorGraphics,
             "Envelope"
@@ -135,6 +159,9 @@ impl FileFormat {
                     || namespace == "http://www.w3.org/2003/05/soap-envelope" =>
             {
                 Self::SimpleObjectAccessProtocol
+            }
+            _ if root.name.eq_ignore_ascii_case("sami") => {
+                Self::SynchronizedAccessibleMediaInterchange
             }
             "map" if root.attribute("orientation").is_some() => Self::TiledMapXml,
             "tileset" => Self::TiledTilesetXml,
@@ -147,6 +174,9 @@ impl FileFormat {
             "UOF" if holds("vnd.uof.text") => Self::UniformOfficeFormatText,
             "USFSubtitles" => Self::UniversalSubtitleFormat,
             "xliff" => Self::XmlLocalizationInterchangeFileFormat,
+            "schema" if namespace == "http://www.w3.org/2001/XMLSchema" => {
+                Self::XmlSchemaDefinition
+            }
             "playlist" if namespace == "http://xspf.org/ns/0/" => Self::XmlShareablePlaylistFormat,
             _ => return None,
         })
@@ -155,6 +185,8 @@ impl FileFormat {
 
 /// Start tag of the root element of a markup document.
 struct Root<'a> {
+    /// Comments, instructions and document type that precede the tag.
+    prolog: &'a str,
     /// Name of the element, with its namespace prefix.
     name: &'a str,
     /// Names and values of the attributes, the declarations of namespaces included.
@@ -165,7 +197,8 @@ struct Root<'a> {
 
 impl<'a> Root<'a> {
     /// Finds the tag after the comments, the instructions and the document type that can precede it.
-    fn find(mut text: &'a str) -> Option<Self> {
+    fn find(document: &'a str) -> Option<Self> {
+        let mut text = document;
         loop {
             let markup = text.trim_start().strip_prefix('<')?;
             text = if let Some(instruction) = markup.strip_prefix('?') {
@@ -178,6 +211,7 @@ impl<'a> Root<'a> {
                 let mut next_is = |word| words.next().is_some_and(|w| w.eq_ignore_ascii_case(word));
                 if next_is("doctype") && next_is("html") {
                     return Some(Self {
+                        prolog: "",
                         name: "html",
                         attributes: Vec::new(),
                         content: None,
@@ -192,13 +226,14 @@ impl<'a> Root<'a> {
                     .map_or(Some(("", declarations)), |text| text.split_once(']'))?;
                 end.split_once('>')?.1
             } else {
-                return Some(Self::parse(markup));
+                let prolog = &document[..document.len() - markup.len()];
+                return Some(Self::parse(prolog, markup));
             };
         }
     }
 
     /// Parses the tag from the name of the element.
-    fn parse(tag: &'a str) -> Self {
+    fn parse(prolog: &'a str, tag: &'a str) -> Self {
         let end = tag.find([' ', '\t', '\r', '\n', '/', '>']);
         let (name, mut tag) = tag.split_at(end.unwrap_or(tag.len()));
         let mut attributes = Vec::new();
@@ -226,6 +261,7 @@ impl<'a> Root<'a> {
             tag = next;
         };
         Self {
+            prolog,
             name,
             attributes,
             content,

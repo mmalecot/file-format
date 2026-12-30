@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<?aid style="33" type="document" DOMVersion="4.0" featureSet="256" ?>
+<docu Self="rc_d">
+	<colr clmd="e_prss" clsp="e_CMYK" clvl="x_4_D_0_D_0_D_0_D_100" pnam="c_Black" Self="rc_u1"/>
+	<csty pnam="k_[No character style]" Self="rc_u2"/>
+	<psty pnam="k_[No paragraph style]" Self="rc_u3"/>
+	<layr pnam="c_Layer 1" Self="rc_u4"/>
+	<sprd Self="rc_u5">
+		<page pnam="c_1" Self="rc_u6"/>
+	</sprd>
+	<cflo Self="rc_u7">
+		<txsr prst="o_u3" crst="o_u2" ptsz="U_12" font="c_Arial">
+			<pcnt>c_Hello</pcnt>
+		</txsr>
+	</cflo>
+</docu>

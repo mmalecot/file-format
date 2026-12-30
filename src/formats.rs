@@ -1024,6 +1024,12 @@ formats! {
     extension = "glyphs"
     kind = Font
 
+    format = Gnumeric
+    name = "Gnumeric"
+    media_type = "application/x-gnumeric"
+    extension = "gnumeric"
+    kind = Spreadsheet
+
     format = GoogleChromeExtension
     name = "Google Chrome Extension"
     short_name = "CRX"
@@ -1121,6 +1127,13 @@ formats! {
     media_type = "audio/x-it"
     extension = "it"
     kind = Audio
+
+    format = IndesignInterchange
+    name = "InDesign Interchange"
+    short_name = "INX"
+    media_type = "application/x-indesign-interchange"
+    extension = "inx"
+    kind = Document
 
     format = IndesignMarkupLanguage
     name = "InDesign Markup Language"
@@ -1986,6 +1999,13 @@ formats! {
     extension = "odg"
     kind = Image
 
+    format = OpendocumentGraphicsFlatXml
+    name = "OpenDocument Graphics Flat XML"
+    short_name = "FODG"
+    media_type = "application/vnd.oasis.opendocument.graphics-flat-xml"
+    extension = "fodg"
+    kind = Image
+
     format = OpendocumentGraphicsTemplate
     name = "OpenDocument Graphics Template"
     short_name = "OTG"
@@ -1998,6 +2018,13 @@ formats! {
     short_name = "ODP"
     media_type = "application/vnd.oasis.opendocument.presentation"
     extension = "odp"
+    kind = Presentation
+
+    format = OpendocumentPresentationFlatXml
+    name = "OpenDocument Presentation Flat XML"
+    short_name = "FODP"
+    media_type = "application/vnd.oasis.opendocument.presentation-flat-xml"
+    extension = "fodp"
     kind = Presentation
 
     format = OpendocumentPresentationTemplate
@@ -2014,6 +2041,13 @@ formats! {
     extension = "ods"
     kind = Spreadsheet
 
+    format = OpendocumentSpreadsheetFlatXml
+    name = "OpenDocument Spreadsheet Flat XML"
+    short_name = "FODS"
+    media_type = "application/vnd.oasis.opendocument.spreadsheet-flat-xml"
+    extension = "fods"
+    kind = Spreadsheet
+
     format = OpendocumentSpreadsheetTemplate
     name = "OpenDocument Spreadsheet Template"
     short_name = "OTS"
@@ -2026,6 +2060,13 @@ formats! {
     short_name = "ODT"
     media_type = "application/vnd.oasis.opendocument.text"
     extension = "odt"
+    kind = Document
+
+    format = OpendocumentTextFlatXml
+    name = "OpenDocument Text Flat XML"
+    short_name = "FODT"
+    media_type = "application/vnd.oasis.opendocument.text-flat-xml"
+    extension = "fodt"
     kind = Document
 
     format = OpendocumentTextMaster
@@ -2069,6 +2110,13 @@ formats! {
     media_type = "image/openraster"
     extension = "ora"
     kind = Image
+
+    format = OpenstreetmapXml
+    name = "OpenStreetMap XML"
+    short_name = "OSM"
+    media_type = "application/vnd.openstreetmap.data+xml"
+    extension = "osm"
+    kind = Geospatial
 
     format = Opentype
     name = "OpenType"
@@ -2291,6 +2339,13 @@ formats! {
     media_type = "application/postscript"
     extension = "ps"
     kind = Document
+
+    format = PropertyListXml
+    name = "Property List XML"
+    short_name = "PLIST"
+    media_type = "application/x-plist"
+    extension = "plist"
+    kind = Other
 
     format = PythonScript
     name = "Python Script"
@@ -2724,6 +2779,13 @@ formats! {
     media_type = "application/vnd.sun.xml.writer.template"
     extension = "stw"
     kind = Document
+
+    format = SynchronizedAccessibleMediaInterchange
+    name = "Synchronized Accessible Media Interchange"
+    short_name = "SAMI"
+    media_type = "application/x-sami"
+    extension = "smi"
+    kind = Subtitle
 
     format = TagImageFileFormat
     name = "Tag Image File Format"
@@ -3159,6 +3221,13 @@ formats! {
     short_name = "XLIFF"
     media_type = "application/xliff+xml"
     extension = "xlf"
+    kind = Other
+
+    format = XmlSchemaDefinition
+    name = "XML Schema Definition"
+    short_name = "XSD"
+    media_type = "application/xml"
+    extension = "xsd"
     kind = Other
 
     format = XmlShareablePlaylistFormat

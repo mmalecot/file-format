@@ -149,10 +149,20 @@
 ## New formats support
 
 - GeoPackage (GPKG)
+- Gnumeric
+- InDesign Interchange (INX)
 - KeePass Database (KDBX)
 - MBTiles
+- OpenDocument Graphics Flat XML (FODG)
+- OpenDocument Presentation Flat XML (FODP)
+- OpenDocument Spreadsheet Flat XML (FODS)
+- OpenDocument Text Flat XML (FODT)
+- OpenStreetMap XML (OSM)
 - PMTiles
+- Property List XML (PLIST)
 - SAS Data Set (SAS7BDAT)
+- Synchronized Accessible Media Interchange (SAMI)
+- XML Schema Definition (XSD)
 
 # Version 0.29.0 (2026-03-27)
 
