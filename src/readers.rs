@@ -621,7 +621,7 @@ impl FileFormat {
         };
 
         // Searches for the marker, since a text can hold the header.
-        let size = data.len()?.min(SEARCH_LIMIT as u64) as usize;
+        let size = data.len().min(SEARCH_LIMIT as u64) as usize;
         if !data.end(size)?.holds(EOF_MARKER) {
             return None;
         }
@@ -732,7 +732,7 @@ impl FileFormat {
 
         // Searches for the EOCD record at the end of the file, the only one whose fields lead to
         // its own offset.
-        let len = data.len()?;
+        let len = data.len();
         let size = len.min(EOCD_SEARCH_LIMIT);
         let (entry_count, directory_size, directory_offset) = data
             .end(size as usize)?
@@ -1211,7 +1211,7 @@ fn read_cfb_root_names(
     let sector_locations = sector_size / 4;
 
     // Browses the chain of directory sectors, which is endless if it is larger than the file.
-    let size_limit = data.len()?.min((ENTRY_LIMIT * ENTRY_SIZE) as u64) as usize;
+    let size_limit = data.len().min((ENTRY_LIMIT * ENTRY_SIZE) as u64) as usize;
     let mut directory = Vec::new();
     let mut location = directory_location;
     while directory.len() < size_limit && location <= LOCATION_LIMIT {
@@ -1515,7 +1515,7 @@ fn find_zip_directory(data: &mut Data<'_>) -> Option<(u64, u64)> {
     const LOCATOR_SIZE: u64 = 20;
 
     // Searches for the record from the end, by pages that overlap.
-    let len = data.len()?;
+    let len = data.len();
     let limit = len.saturating_sub(EOCD_LIMIT);
     let mut end = len;
     let record = loop {

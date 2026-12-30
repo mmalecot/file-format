@@ -4,6 +4,7 @@ use file_format::FileFormat;
 use std::{
     fs,
     io::{Cursor, Error, ErrorKind, Read, Result, Seek, SeekFrom},
+    path::PathBuf,
 };
 
 /// Reader that counts the bytes it is asked for, and that can return few of them or fail.
@@ -57,6 +58,20 @@ impl<R: Seek> Seek for TestReader<R> {
     }
 }
 
+/// Returns the paths and the content of all the fixtures.
+fn fixtures() -> impl Iterator<Item = (PathBuf, Vec<u8>)> {
+    fs::read_dir("fixtures")
+        .unwrap()
+        .map(|directory| directory.unwrap().path())
+        .filter(|path| path.is_dir())
+        .flat_map(|directory| fs::read_dir(directory).unwrap())
+        .map(|file| {
+            let path = file.unwrap().path();
+            let data = fs::read(&path).unwrap();
+            (path, data)
+        })
+}
+
 #[test]
 fn test_reader_failures() {
     let data = [b"\x89PNG\r\n\x1A\n".as_slice(), &[0; 100_000]].concat();
@@ -71,6 +86,22 @@ fn test_reader_failures() {
     let mut reader = TestReader::new(Cursor::new(&data));
     reader.failure = Some(1);
     assert_eq!(FileFormat::from_reader(reader).unwrap(), FileFormat::Zip);
+}
+
+#[test]
+fn test_reader_failures_after_first_page() {
+    // The file format is the one that the first page tells
+    for (path, mut data) in fixtures() {
+        data.resize(data.len().max(8_192), 0);
+        let mut reader = TestReader::new(Cursor::new(&data));
+        reader.failure = Some(1);
+        assert_eq!(
+            FileFormat::from_reader(reader).unwrap(),
+            FileFormat::from_bytes(&data[..4_096]),
+            "{}",
+            path.display()
+        );
+    }
 }
 
 #[test]
@@ -107,21 +138,13 @@ fn test_reader_position() {
 
 #[test]
 fn test_reader_short_reads() {
-    for directory in fs::read_dir("fixtures").unwrap() {
-        let directory = directory.unwrap();
-        if !directory.file_type().unwrap().is_dir() {
-            continue;
-        }
-        for file in fs::read_dir(directory.path()).unwrap() {
-            let path = file.unwrap().path();
-            let data = fs::read(&path).unwrap();
-            let fmt = FileFormat::from_bytes(&data);
-            for limit in [None, Some(1), Some(1_000)] {
-                let mut reader = TestReader::new(Cursor::new(&data));
-                reader.limit = limit;
-                let read_fmt = FileFormat::from_reader(reader).unwrap();
-                assert_eq!(read_fmt, fmt, "{}", path.display());
-            }
+    for (path, data) in fixtures() {
+        let fmt = FileFormat::from_bytes(&data);
+        for limit in [None, Some(1), Some(1_000)] {
+            let mut reader = TestReader::new(Cursor::new(&data));
+            reader.limit = limit;
+            let read_fmt = FileFormat::from_reader(reader).unwrap();
+            assert_eq!(read_fmt, fmt, "{}", path.display());
         }
     }
 }

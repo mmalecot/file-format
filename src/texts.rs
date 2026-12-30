@@ -121,7 +121,7 @@ impl FileFormat {
         let (mut size, mut control_count) = (bytes.len(), text.control_count);
         let mut is_plain = !matches!(text.encoding, Encoding::Unknown);
         let is_utf16 = matches!(bytes, [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..]);
-        let is_cut = data.len() > Some(bytes.len() as u64);
+        let is_cut = data.len() > bytes.len() as u64;
         if is_cut && !is_utf16 {
             let end = read_last_page(data);
             let Some(count) = count_controls(end) else {
@@ -1090,7 +1090,7 @@ fn read_last_tag(data: &mut Data<'_>) -> String {
     const END_LIMIT: u64 = 1024;
 
     // Turns UTF-16 into ASCII by removing the null bytes, since only tags are looked for.
-    let size = data.len().unwrap_or_default().min(END_LIMIT);
+    let size = data.len().min(END_LIMIT);
     let mut end = data.end(size as usize).unwrap_or_default().to_vec();
     end.retain(|&byte| byte != 0);
     String::from_utf8_lossy(&end).trim_end().to_owned()

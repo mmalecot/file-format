@@ -68,14 +68,24 @@ impl<'a> Data<'a> {
         &self.start[..self.start.len().min(PAGE_SIZE)]
     }
 
-    /// Returns the size of the data.
-    pub(crate) fn len(&mut self) -> Option<u64> {
-        if self.len.is_none() {
-            // Reads the last page at the same time, since it is often needed too.
-            self.read_block(SeekFrom::End(-(PAGE_SIZE as i64)), PAGE_SIZE)?;
-            self.len = Some(self.block_offset + PAGE_SIZE as u64);
+    /// Returns the size of the data, which is the one of the first page if the last one cannot be
+    /// read.
+    pub(crate) fn len(&mut self) -> u64 {
+        if let Some(len) = self.len {
+            return len;
         }
-        self.len
+
+        // Reads the last page at the same time, since it is often needed too.
+        let is_read = self
+            .read_block(SeekFrom::End(-(PAGE_SIZE as i64)), PAGE_SIZE)
+            .is_some();
+        let len = if is_read {
+            self.block_offset + PAGE_SIZE as u64
+        } else {
+            self.start.len() as u64
+        };
+        self.len = Some(len);
+        len
     }
 
     /// Reads more than a page at once from now on, for what is browsed from its start to its end.
@@ -110,7 +120,7 @@ impl<'a> Data<'a> {
     /// Returns the last bytes of the data, if they are as many. The size is at most the one of a
     /// page.
     pub(crate) fn end(&mut self, size: usize) -> Option<&[u8]> {
-        let offset = self.len()?.checked_sub(size as u64)?;
+        let offset = self.len().checked_sub(size as u64)?;
         self.read(offset, size)
     }
 

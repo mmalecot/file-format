@@ -59,7 +59,7 @@ fn from_skippable_frames(mut bytes: &[u8]) -> Option<FileFormat> {
 /// Checks the marks that start and end an ORC file, before the size of its last part.
 fn is_apache_orc(data: &mut Data<'_>) -> bool {
     data.start().starts_with(b"ORC")
-        && data.len() > Some(7)
+        && data.len() > 7
         && data.end(4).is_some_and(|end| end.starts_with(b"ORC"))
 }
 
@@ -85,7 +85,7 @@ fn is_audio_codec4(data: &mut Data<'_>) -> bool {
         return false;
     };
     let is_second_frame = frame_end(end).is_some();
-    is_second_frame || data.len() == Some(end)
+    is_second_frame || data.len() == end
 }
 
 /// Checks the header of a BSB nautical chart, whose text ends before the image.
@@ -134,10 +134,7 @@ fn is_data_fork_suitcase(data: &mut Data<'_>) -> bool {
     else {
         return false;
     };
-    if content < 16
-        || content + content_size > map
-        || map_size < 30
-        || data.len() < Some(map + map_size)
+    if content < 16 || content + content_size > map || map_size < 30 || data.len() < map + map_size
     {
         return false;
     }
@@ -185,7 +182,7 @@ fn is_dbase(data: &mut Data<'_>) -> bool {
         || !(1..=31).contains(&day)
         || record_size < 2
         || header_size < 65
-        || data.len() < Some(header_size as u64)
+        || data.len() < header_size as u64
     {
         return false;
     }
@@ -261,7 +258,7 @@ fn is_printer_font_metrics(data: &mut Data<'_>) -> bool {
     let start = data.start();
     start.u16_le_at(0) == Some(0x0100)
         && matches!(start.u16_le_at(66), Some(0x0080 | 0x0081))
-        && start.u32_le_at(2).map(u64::from) == data.len()
+        && start.u32_le_at(2).map(u64::from) == Some(data.len())
 }
 
 /// Checks the header of a module that Python compiled, whose size and first bytes depend on its
@@ -316,10 +313,7 @@ fn is_soundtracker_module(data: &mut Data<'_>) -> bool {
                 let pattern_count = orders.iter().max().map_or(0, |&index| u64::from(index) + 1);
                 let size = 600 + pattern_count * 1024 + samples_size;
                 // Some files have a few more bytes.
-                pattern_count <= 64
-                    && data
-                        .len()
-                        .is_some_and(|len| (size..=size + 4).contains(&len))
+                pattern_count <= 64 && (size..=size + 4).contains(&data.len())
             })
 }
 
@@ -327,7 +321,7 @@ fn is_soundtracker_module(data: &mut Data<'_>) -> bool {
 fn is_stereolithography(data: &mut Data<'_>) -> bool {
     data.start()
         .u32_le_at(80)
-        .is_some_and(|count| count > 0 && data.len() == Some(84 + 50 * u64::from(count)))
+        .is_some_and(|count| count > 0 && data.len() == 84 + 50 * u64::from(count))
 }
 
 /// Checks the first two records of a spreadsheet in Symbolic Link, since other texts can start with
@@ -414,5 +408,5 @@ fn is_truevision_tga(data: &mut Data<'_>) -> bool {
         && descriptor & 0xC0 == 0
         && descriptor & 0x0F <= 8
         && pixel_count > 0
-        && data.len() >= Some(start + min_size)
+        && data.len() >= start + min_size
 }

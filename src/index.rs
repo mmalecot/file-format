@@ -43,7 +43,7 @@ impl FileFormat {
     /// Attempts to identify the file format from the other signatures.
     pub(crate) fn from_far_signature(data: &mut Data<'_>) -> Option<Self> {
         // The size spares the reads after the end of the data.
-        data.len()?;
+        data.len();
         INDEX.find_far(data)
     }
 }
