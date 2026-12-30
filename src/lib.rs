@@ -251,6 +251,7 @@ identification.
 #[macro_use]
 mod macros;
 
+mod bytes;
 mod formats;
 mod headers;
 mod readers;
