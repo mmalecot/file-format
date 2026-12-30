@@ -113,7 +113,7 @@ def id3v2(version: int) -> bytes:
 for index, version in enumerate((2, 3, 4), 1):
     code = "from mutagen.id3 import ID3; tag = ID3(path); print(tag.version, tag['TIT2'])"
     reader = python(code, "mutagen", output=f"(2, {version}, 0) Hello")
-    fixture(f"metadata/id3v2_{index}.id3", opens=reader)(partial(id3v2, version))
+    fixture(f"metadata/id3v2_{index}.mp3", opens=reader)(partial(id3v2, version))
 
 
 @fixture(

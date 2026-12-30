@@ -23,13 +23,13 @@ def coff(machine: int, code: bytes, alignment: int) -> bytes:
 disassembled = command("llvm-objdump", "--disassemble", "{}", output="ret", quiet=True)
 
 
-@fixture("executable/common_object_file_format_1.coff", opens=disassembled)
+@fixture("executable/common_object_file_format_1.obj", opens=disassembled)
 def coff_x86_64() -> bytes:
     """An object for x86-64 whose function returns."""
     return coff(0x8664, bytes.fromhex("c3"), 0x60500020)
 
 
-@fixture("executable/common_object_file_format_2.coff", opens=disassembled)
+@fixture("executable/common_object_file_format_2.obj", opens=disassembled)
 def coff_arm64() -> bytes:
     """An object for ARM64 whose function returns."""
     return coff(0xAA64, bytes.fromhex("c0035fd6"), 0x60300020)
@@ -301,7 +301,7 @@ def dalvik_executable() -> bytes:
 
 # The version 4 of androguard does not open these files any more
 @fixture(
-    "executable/optimized_dalvik_executable.dey",
+    "executable/optimized_dalvik_executable.odex",
     opens=androguard("androguard<4", "bytecodes.dvm import DalvikOdexVMFormat"),
 )
 def optimized_dalvik_executable() -> bytes:
@@ -443,7 +443,7 @@ def mach_section(address: int, size: int, offset: int) -> bytes:
 
 
 @fixture(
-    "executable/mach_o_1.mach",
+    "executable/mach_o_1.dylib",
     opens=command("llvm-objdump", "--macho", "--disassemble", "{}", output="syscall", quiet=True),
 )
 def mach_o() -> bytes:
@@ -462,7 +462,7 @@ def mach_o() -> bytes:
 
 
 @fixture(
-    "executable/mach_o_2.mach",
+    "executable/mach_o_2.dylib",
     opens=command(
         *("llvm-objdump", "--macho", "--arch=all", "--disassemble", "{}"),
         output="arm64",

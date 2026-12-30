@@ -616,7 +616,7 @@ unpickled = python(
 )
 
 
-@fixture("other/python_pickle_1.pickle", opens=unpickled)
+@fixture("other/python_pickle_1.pkl", opens=unpickled)
 def python_pickle() -> bytes:
     """A dictionary of a text and a number, with the protocol 3."""
     # Protocol, empty dictionary, text, each one being stored in the memo, then number
@@ -625,7 +625,7 @@ def python_pickle() -> bytes:
     return values + b"s."
 
 
-@fixture("other/python_pickle_2.pickle", opens=unpickled)
+@fixture("other/python_pickle_2.pkl", opens=unpickled)
 def python_framed_pickle() -> bytes:
     """The same dictionary, with the protocol 4, which groups its instructions in frames."""
     # Empty dictionary, text, each one being stored in the memo, then number, addition, end

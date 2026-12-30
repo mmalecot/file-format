@@ -449,7 +449,7 @@ def seven_z() -> bytes:
 unsquashed = command("unsquashfs", "-cat", "{}", "hello.txt", output="Hello")
 
 
-@fixture("archive/squashfs_1.sqsh", opens=unsquashed)
+@fixture("archive/squashfs_1.squashfs", opens=unsquashed)
 def squashfs() -> bytes:
     """A stored file, in version 4 of the format."""
     none = 2**64 - 1
@@ -484,7 +484,7 @@ def squashfs() -> bytes:
     return header + TEXT + inodes + listings + owners + pack("<Q", third)
 
 
-@fixture("archive/squashfs_2.sqsh", opens=unsquashed)
+@fixture("archive/squashfs_2.squashfs", opens=unsquashed)
 def squashfs_big_endian() -> bytes:
     """A stored file, in version 3 of the format, for a big-endian system."""
 

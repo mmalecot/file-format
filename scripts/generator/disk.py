@@ -156,7 +156,7 @@ def microsoft_virtual_hard_disk_2() -> bytes:
     return start + zeros(megabyte) + align(align(table, 1 << 16) + values, megabyte)
 
 
-@fixture("disk/qemu_copy_on_write.qcow", opens=command("qemu-img", "check", "-f", "qcow2", "{}"))
+@fixture("disk/qemu_copy_on_write.qcow2", opens=command("qemu-img", "check", "-f", "qcow2", "{}"))
 def qemu_copy_on_write() -> bytes:
     """A disk of 1 MB without any allocated cluster, in version 3 of the format."""
     size, cluster = 1 << 20, 512

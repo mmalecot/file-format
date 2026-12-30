@@ -83,6 +83,10 @@
 //! The most common extension in practice, in lowercase. Exceptions: when casing is part of the
 //! format's identity at the OS level (e.g. `.Z` for UNIX compress, `.AppImage`).
 //!
+//! When several are as common, the one of the specification is preferred (e.g. `.jpf` for JPEG 2000
+//! Part 2). When the files usually have none, the most common among the others is used (e.g.
+//! `.dylib` for Mach-O).
+//!
 //! **Uniqueness is not guaranteed.** Multiple formats may share the same extension.
 //!
 //! ## Category (`kind`)
@@ -588,7 +592,7 @@ formats! {
     name = "AV1 Image File Format Sequence"
     short_name = "AVIFS"
     media_type = "image/avif"
-    extension = "avifs"
+    extension = "avif"
     kind = Image
 
     format = BasisUniversal
@@ -846,7 +850,7 @@ formats! {
     name = "Common Object File Format"
     short_name = "COFF"
     media_type = "application/x-coff"
-    extension = "coff"
+    extension = "obj"
     kind = Executable
 
     format = CompoundFileBinary
@@ -1597,7 +1601,7 @@ formats! {
     name = "ID3v2"
     short_name = "ID3"
     media_type = "application/x-id3v2"
-    extension = "id3"
+    extension = "mp3"
     kind = Metadata
 
     format = ImagoOrpheusModule
@@ -1639,7 +1643,7 @@ formats! {
     name = "Initial Graphics Exchange Specification"
     short_name = "IGES"
     media_type = "model/iges"
-    extension = "iges"
+    extension = "igs"
     kind = Model
 
     format = IntelligentImageQuality
@@ -1728,7 +1732,7 @@ formats! {
     name = "JPEG 2000 Codestream"
     short_name = "J2C"
     media_type = "image/j2c"
-    extension = "j2c"
+    extension = "j2k"
     kind = Image
 
     format = Jpeg2000Part1
@@ -1742,7 +1746,7 @@ formats! {
     name = "JPEG 2000 Part 2"
     short_name = "JPX"
     media_type = "image/jpx"
-    extension = "jpx"
+    extension = "jpf"
     kind = Image
 
     format = Jpeg2000Part6
@@ -2021,7 +2025,7 @@ formats! {
     format = MachO
     name = "Mach-O"
     media_type = "application/x-mach-binary"
-    extension = "mach"
+    extension = "dylib"
     kind = Executable
 
     format = MacosAlias
@@ -2069,7 +2073,7 @@ formats! {
     name = "Mathematical Markup Language"
     short_name = "MathML"
     media_type = "application/mathml+xml"
-    extension = "mathml"
+    extension = "mml"
     kind = Formula
 
     format = MatlabMatFile
@@ -3001,7 +3005,7 @@ formats! {
     name = "Optimized Dalvik Executable"
     short_name = "ODEX"
     media_type = "application/x-odex"
-    extension = "dey"
+    extension = "odex"
     kind = Executable
 
     format = PaintshopProImage
@@ -3328,7 +3332,7 @@ formats! {
     name = "Python Pickle"
     short_name = "Pickle"
     media_type = "application/x-python-pickle"
-    extension = "pickle"
+    extension = "pkl"
     kind = Other
 
     format = PythonScript
@@ -3341,7 +3345,7 @@ formats! {
     name = "QEMU Copy On Write"
     short_name = "qcow"
     media_type = "application/x-qemu-disk"
-    extension = "qcow"
+    extension = "qcow2"
     kind = Disk
 
     format = Quake2Model
@@ -3745,7 +3749,7 @@ formats! {
     format = Squashfs
     name = "Squashfs"
     media_type = "application/vnd.squashfs"
-    extension = "sqsh"
+    extension = "squashfs"
     kind = Archive
 
     format = StandardForTheExchangeOfProductModelData
@@ -3878,7 +3882,7 @@ formats! {
     name = "Tag Image File Format"
     short_name = "TIFF"
     media_type = "image/tiff"
-    extension = "tiff"
+    extension = "tif"
     kind = Image
 
     format = TapeArchive

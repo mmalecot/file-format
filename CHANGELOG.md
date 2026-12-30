@@ -196,6 +196,9 @@
 - Fix detection of XML-based formats to rely on the root element when using `reader-xml` feature
 - Fix excessive memory allocation on malformed ZIP files when using `reader-zip` feature
 - Fix extension and short name of OpenOffice.org XML Master Document (SXG)
+- Fix extensions of AVIFS (`avif`), COFF (`obj`), ID3v2 (`mp3`), IGES (`igs`), J2C (`j2k`), JPX
+  (`jpf`), Mach-O (`dylib`), MathML (`mml`), ODEX (`odex`), qcow (`qcow2`), Squashfs (`squashfs`)
+  and TIFF (`tif`) to use the most common ones
 - Fix font suitcases (DFONT) detected as Windows Icon (ICO)
 - Fix InDesign books and libraries detected as Adobe InDesign Document (INDD)
 - Fix keys and other DER structures detected as DER Certificate (DER)

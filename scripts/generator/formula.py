@@ -23,13 +23,13 @@ def formula(annotation: str = "") -> str:
     return f'<math xmlns="http://www.w3.org/1998/Math/MathML">{content}</math>'
 
 
-@fixture("formula/mathematical_markup_language_1.mathml", opens=fraction)
+@fixture("formula/mathematical_markup_language_1.mml", opens=fraction)
 def mathematical_markup_language() -> bytes:
     """A fraction, without XML declaration."""
     return formula().encode()
 
 
-@fixture("formula/mathematical_markup_language_2.mathml", opens=fraction)
+@fixture("formula/mathematical_markup_language_2.mml", opens=fraction)
 def mathematical_markup_language2() -> bytes:
     """A fraction, with an XML declaration and the document type of MathML 2."""
     url = "http://www.w3.org/Math/DTD/mathml2/mathml2.dtd"

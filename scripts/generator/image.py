@@ -197,7 +197,7 @@ def jpeg_ls() -> bytes:
 
 
 @fixture(
-    "image/jpeg2000_codestream.j2c",
+    "image/jpeg2000_codestream.j2k",
     opens=command("opj_decompress", "-i", "{}", "-o", "decoded.pgm"),
 )
 def jpeg2000_codestream() -> bytes:
@@ -241,7 +241,7 @@ def jpeg2000_part1() -> bytes:
 
 
 @fixture(
-    "image/jpeg2000_part2.jpx",
+    "image/jpeg2000_part2.jpf",
     opens=command(
         *("jasper", "--input", "{}", "--output", "decoded.pnm", "--output-format", "pnm"),
         quiet=True,
@@ -474,7 +474,7 @@ def sequence(
 for name, make, brands, image, options in (
     ("av1_image_file_format.avif", still, [b"avif", b"mif1", b"miaf"], AV1_IMAGE, ["avifdec"]),
     (
-        "av1_image_file_format_sequence.avifs",
+        "av1_image_file_format_sequence.avif",
         sequence,
         [b"avis", b"msf1", b"miaf"],
         AV1_IMAGE,

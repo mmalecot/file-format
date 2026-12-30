@@ -138,7 +138,7 @@ def sensor(width: int, height: int, depth: int, compression: int, data: bytes) -
     return {SUBFILE: ("I", 0), **size, **colors, **strip}
 
 
-@fixture("image/tag_image_file_format.tiff", opens=every(validated, magick))
+@fixture("image/tag_image_file_format.tif", opens=every(validated, magick))
 def tag_image_file_format() -> bytes:
     """One gray pixel."""
     size = {WIDTH: 1, HEIGHT: 1, DEPTH: 8, SAMPLES: 1, ROWS: 1}

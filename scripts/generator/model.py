@@ -353,7 +353,7 @@ END-ISO-10303-21;
 """.encode()
 
 
-@fixture("model/initial_graphics_exchange_specification.iges", opens=open_cascade("IGES"))
+@fixture("model/initial_graphics_exchange_specification.igs", opens=open_cascade("IGES"))
 def initial_graphics_exchange_specification() -> bytes:
     """An IGES 5.3 file with the outline of the triangle."""
 
