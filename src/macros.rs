@@ -56,7 +56,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Mpeg12AudioLayer3;
             /// assert_eq!(fmt.name(), "MPEG-1/2 Audio Layer 3");
             ///```
-            pub const fn name(&self) -> &str {
+            pub const fn name(&self) -> &'static str {
                 match self {
                     $(
                         Self::$format => $name,
@@ -81,7 +81,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::MusicalInstrumentDigitalInterface;
             /// assert_eq!(fmt.short_name(), Some("MIDI"));
             ///```
-            pub const fn short_name(&self) -> Option<&str> {
+            pub const fn short_name(&self) -> Option<&'static str> {
                 match self {
                     $(
                         $(Self::$format => Some($short_name),)?
@@ -106,7 +106,7 @@ macro_rules! formats {
             /// let fmt = FileFormat::Zstandard;
             /// assert_eq!(fmt.media_type(), "application/zstd");
             ///```
-            pub const fn media_type(&self) -> &str {
+            pub const fn media_type(&self) -> &'static str {
                 match self {
                     $(
                         Self::$format => $media_type,
@@ -128,7 +128,16 @@ macro_rules! formats {
             /// let fmt = FileFormat::WindowsMediaVideo;
             /// assert_eq!(fmt.extension(), "wmv");
             ///```
-            pub const fn extension(&self) -> &str {
+            ///
+            /// Names a file after its content:
+            ///
+            /// ```
+            /// use file_format::FileFormat;
+            ///
+            /// let extension = FileFormat::from_bytes(b"\xFF\xD8\xFF").extension();
+            /// assert_eq!(format!("photo.{extension}"), "photo.jpg");
+            ///```
+            pub const fn extension(&self) -> &'static str {
                 match self {
                     $(
                         Self::$format => $extension,

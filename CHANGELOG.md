@@ -12,6 +12,8 @@
 - Add `reader-json` feature to detect file formats based on JavaScript Object Notation (JSON)
 - Add `reader-tiff` feature to detect file formats based on Tag Image File Format (TIFF)
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
+- Change the return types of `FileFormat::extension`, `FileFormat::media_type`, `FileFormat::name`
+  and `FileFormat::short_name` from `&str` to `&'static str`, which outlives the format
 
 ## Improvements
 
