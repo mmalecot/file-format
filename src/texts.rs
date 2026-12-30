@@ -39,7 +39,7 @@ impl FileFormat {
     /// Determines the file format of an XML document.
     ///
     /// `bytes` is the beginning of the document.
-    #[cfg(feature = "reader-xml")]
+    #[cfg(any(feature = "reader-gzip", feature = "reader-xml"))]
     pub(crate) fn from_xml(bytes: &[u8]) -> Self {
         let (text, _) = match bytes {
             [0xFE, 0xFF, ..] | [0xFF, 0xFE, ..] => decode(bytes).unwrap_or_default(),

@@ -5,7 +5,10 @@
 //! is gated behind a corresponding `reader-*` feature flag.
 
 #[allow(unused_imports)]
-use crate::bytes::{FindBytes, GetNumber, ReadData};
+use crate::{
+    bytes::{FindBytes, GetNumber, ReadData},
+    inflate::inflate,
+};
 use std::io::*;
 
 impl crate::FileFormat {
@@ -32,6 +35,8 @@ impl crate::FileFormat {
             Self::ExtensibleBinaryMetaLanguage => Self::from_ebml_reader(reader)?,
             #[cfg(feature = "reader-exe")]
             Self::MsDosExecutable => Self::from_exe_reader(reader)?,
+            #[cfg(feature = "reader-gzip")]
+            Self::Gzip => Self::from_gzip(bytes).unwrap_or(fmt),
             #[cfg(feature = "reader-id3v2")]
             Self::Id3v2 => Self::from_id3v2_reader(reader)?,
             #[cfg(feature = "reader-mp4")]
@@ -648,6 +653,47 @@ impl crate::FileFormat {
 
         // Returns the default value.
         Ok(Self::MsDosExecutable)
+    }
+
+    /// Determines the file format of data compressed by gzip from their content.
+    ///
+    /// `bytes` is the beginning of the data.
+    #[cfg(feature = "reader-gzip")]
+    pub(crate) fn from_gzip(bytes: &[u8]) -> Option<Self> {
+        // Maximum size of the content that is decompressed.
+        const CONTENT_LIMIT: usize = 8192;
+
+        // Skips the header, whose fields depend on its flags: extra data, whose size comes first,
+        // then a name and a comment that a null byte ends, then a checksum.
+        let flags = *bytes.get(3)?;
+        let mut data = bytes.get(10..)?;
+        if flags & 0x04 != 0 {
+            data = data.get(2 + usize::from(data.u16_le_at(0)?)..)?;
+        }
+        for flag in [0x08, 0x10] {
+            if flags & flag != 0 {
+                data = data
+                    .split_at(data.iter().position(|&byte| byte == 0)? + 1)
+                    .1;
+            }
+        }
+        if flags & 0x02 != 0 {
+            data = data.get(2..)?;
+        }
+
+        // Determines the file format of the content, among the ones that are often compressed. The
+        // first bytes are enough to leave out most of the others.
+        let content = inflate(data, 16);
+        if content.starts_with(b"BLENDER") {
+            return Some(Self::Blender);
+        } else if !content.contains(&b'<') {
+            return None;
+        }
+        match Self::from_xml(&inflate(data, CONTENT_LIMIT)) {
+            Self::Gnumeric => Some(Self::Gnumeric),
+            Self::ScalableVectorGraphics => Some(Self::ScalableVectorGraphicsGzip),
+            _ => None,
+        }
     }
 
     /// Determines the file format from an ID3v2 reader.

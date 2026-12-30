@@ -2464,6 +2464,13 @@ formats! {
     extension = "svg"
     kind = Image
 
+    format = ScalableVectorGraphicsGzip
+    name = "Scalable Vector Graphics GZIP"
+    short_name = "SVGZ"
+    media_type = "image/svg+xml"
+    extension = "svgz"
+    kind = Image
+
     format = ScreamTracker3Module
     name = "Scream Tracker 3 Module"
     short_name = "S3M"

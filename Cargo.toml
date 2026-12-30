@@ -31,6 +31,7 @@ reader = [
     "reader-dmg",
     "reader-ebml",
     "reader-exe",
+    "reader-gzip",
     "reader-html",
     "reader-id3v2",
     "reader-mp4",
@@ -46,6 +47,7 @@ reader-cfb = []
 reader-dmg = []
 reader-ebml = []
 reader-exe = []
+reader-gzip = []
 reader-html = []
 reader-id3v2 = []
 reader-mp4 = []

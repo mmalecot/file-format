@@ -122,6 +122,10 @@ identification.
   * [Linear Executable (LE)](`FileFormat::LinearExecutable`)
   * [New Executable (NE)](`FileFormat::NewExecutable`)
   * [Portable Executable (PE)](`FileFormat::PortableExecutable`)
+- `reader-gzip` - Enables [gzip (GZ)](`FileFormat::Gzip`) based file formats detection.
+  * [Blender (BLEND)](`FileFormat::Blender`)
+  * [Gnumeric](`FileFormat::Gnumeric`)
+  * [Scalable Vector Graphics GZIP (SVGZ)](`FileFormat::ScalableVectorGraphicsGzip`)
 - `reader-html` - Enables [HyperText Markup Language (HTML)](`FileFormat::HypertextMarkupLanguage`)
   detection for the documents that start with neither a document type nor their root element.
 - `reader-id3v2` - Enables [ID3v2 (ID3)](`FileFormat::Id3v2`) based file formats detection.
@@ -265,6 +269,7 @@ mod macros;
 mod bytes;
 mod formats;
 mod headers;
+mod inflate;
 mod readers;
 mod signatures;
 mod texts;

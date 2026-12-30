@@ -200,6 +200,29 @@ fn test_google_draco_version1() {
     assert_eq!(fmt, FileFormat::GoogleDraco);
 }
 
+#[cfg(feature = "reader-gzip")]
+#[test]
+fn test_gzip_header_and_blocks() {
+    // The header can hold extra data, a name, a comment and a checksum
+    let header = b"\x1F\x8B\x08\x1E\0\0\0\0\0\xFF\x02\0ab name\0comment\0\x12\x34".as_slice();
+    for block in [
+        // Block that is not compressed
+        b"\x01\x06\0\xF9\xFF<svg/>".as_slice(),
+        // Codes that the format defines, and a repetition of the white space before the element
+        b"\x53\x50\x40\x00\x9B\xE2\xB2\x74\x7D\x3B\x00",
+        // Codes that the block defines, for a comment, the element and its content
+        b"\x9D\x8B\x3B\x16\x82\x30\x10\x00\x7B\x4E\x11\xAB\x54\x61\x23\x76\xBE\x90\xBB\x08\x84\x6C\x94\
+          \x9F\xC9\xC2\xA2\xA7\x17\xE8\x69\xEC\xE6\xBD\x99\x31\x17\xA5\x1E\x55\xDD\xB8\xD6\x63\x78\xBE\
+          \xBA\x7E\x18\xA7\x77\x4C\x34\x2F\xBC\x7E\xBE\xFF\x18\xA5\x6C\x66\xD2\xE2\xC5\xDA\x77\x43\x2A\
+          \x25\x12\x4D\x77\x00\x66\xCE\xF9\x96\x8F\xD1\x43\xA1\xB5\x86\xAD\x90\x82\x43\x43\x58\xCA\xAB\
+          \x96\x02\x5D\xF0\x48\x07\x5B\x13\x5D\x4D\x27\x12\xAC\xD9\x5F\x9B\xFD\x00",
+    ] {
+        let data = [header, block].concat();
+        let fmt = FileFormat::from_bytes(data);
+        assert_eq!(fmt, FileFormat::ScalableVectorGraphicsGzip);
+    }
+}
+
 #[cfg(feature = "reader-html")]
 #[test]
 fn test_hypertext_markup_language_encodings() {

@@ -4,6 +4,7 @@
 
 - Add `reader-dmg` feature to detect Apple Disk Image (DMG) files, whose only signature is at their
   end
+- Add `reader-gzip` feature to detect gzip-based file formats
 - Add `reader-html` feature to detect HyperText Markup Language (HTML) files without document type
 - Add `serde` feature to serialize and deserialize `FileFormat` and `Kind` by variant name
 
@@ -21,6 +22,7 @@
 - Improve Apple QuickTime (MOV) detection when it starts with a preview atom
 - Improve Autodesk Alias (WIRE) detection for version 9 and older
 - Improve BitTorrent (Torrent) detection for files without tracker
+- Improve Blender (BLEND) detection for compressed files when using `reader-gzip` feature
 - Improve Cineon (CIN) detection for files in little-endian order
 - Improve Common Object File Format (COFF) detection for ARM64
 - Improve detection of audio files that start with an ID3v2 tag when using `reader-id3v2` feature
@@ -161,6 +163,7 @@
 - PMTiles
 - Property List XML (PLIST)
 - SAS Data Set (SAS7BDAT)
+- Scalable Vector Graphics GZIP (SVGZ)
 - Synchronized Accessible Media Interchange (SAMI)
 - XML Schema Definition (XSD)
 
