@@ -144,6 +144,9 @@ signatures! {
     value = b"BEGIN:VCALENDAR\rVERSION:1.0"
 
     // 27 bytes
+    format = PaintshopProImage
+    value = b"Paint Shop Pro Image File\n\x1A"
+
     format = PemCertificate
     value = b"-----BEGIN CERTIFICATE-----"
 
@@ -486,6 +489,9 @@ signatures! {
     value = b"\0\0\0\x0CJXL \r\n\x87\n"
     value = b"\xFF\n"
 
+    format = JpegXs
+    value = b"\x00\x00\x00\x0C\x4A\x58\x53\x20\x0D\x0A\x87\x0A"
+
     format = KhronosTexture
     value = b"\xABKTX 11\xBB\r\n\x1A\n"
 
@@ -557,6 +563,10 @@ signatures! {
     value = b"S      1\r" offset = 72
     value = b"S0000001\n" offset = 72
     value = b"S0000001\r" offset = 72
+
+    format = MicrosoftPaint
+    value = b"DanM", b"\x00\x00\x00\x00\x00\x00" offset = 26
+    value = b"LinS", b"\x00\x00\x00\x00\x00\x00" offset = 26
 
     format = MicrosoftWorksDatabase
     value = b"\x20\x54\x02\x00\x00\x00\x05\x54\x02\x00"
@@ -683,6 +693,11 @@ signatures! {
     format = Av1ImageFileFormatSequence
     value = b"ftypavis" offset = 4
 
+    format = BlizzardPicture
+    value = b"\x42\x4C\x50\x31\x00\x00\x00\x00"
+    value = b"\x42\x4C\x50\x31\x01\x00\x00\x00"
+    value = b"\x42\x4C\x50\x32\x01\x00\x00\x00"
+
     format = BroadBandEbook
     value = b"L\0R\0F\0\0\0"
 
@@ -698,6 +713,9 @@ signatures! {
     format = ExperimentalComputingFacility
     value = b"gimp xcf"
 
+    format = ExtensibleImageSerializationFormat
+    value = b"XISF0100"
+
     format = Farbfeld
     value = b"farbfeld"
 
@@ -709,6 +727,10 @@ signatures! {
 
     format = GameBoyRom
     value = b"\xCE\xED\x66\x66\xCC\x0D\x00\x0B" offset = 260
+
+    format = GimpBrush
+    value = b"\x00\x00\x00\x02" offset = 4, b"GIMP" offset = 20
+    value = b"\x00\x00\x00\x03" offset = 4, b"GIMP" offset = 20
 
     format = HierarchicalDataFormat5
     value = b"\x89HDF\r\n\x1A\n"
@@ -736,6 +758,10 @@ signatures! {
     value = b"ftypavcs" offset = 4
     value = b"ftypmsf1" offset = 4
 
+    format = InterleavedBitmap
+    value = b"FORM", b"ILBM" offset = 8
+    value = b"FORM", b"PBM " offset = 8
+
     format = Jpeg2000Part1
     value = b"ftypJP2 " offset = 16
     value = b"ftypjp2 " offset = 16
@@ -754,6 +780,9 @@ signatures! {
 
     format = KeepassDatabase
     value = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
+
+    format = LytroLightFieldPicture
+    value = b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"
 
     format = MayaBinary
     value = b"FOR4", b"MAYA" offset = 8
@@ -964,6 +993,10 @@ signatures! {
     value = b"\xEF\xBB\xBF<kml"
     value = b"<kml"
 
+    format = KodakPhotoCd
+    value = b"PCD_OPA"
+    value = b"PCD_IPI" offset = 2048
+
     format = MetaInformationEncapsulation
     value = b"\x7E\x10\x04", b"0MIE" offset = 4
     value = b"\x7E\x18\x04", b"0MIE" offset = 4
@@ -1025,6 +1058,9 @@ signatures! {
     value = b"\0", b"skip" offset = 4
     value = b"\0", b"wide" offset = 4
 
+    format = BasisUniversal
+    value = b"\x73\x42\x13\x00\x4D\x00"
+
     format = CanonRaw2
     value = b"\x49\x49\x2A\x00", b"CR" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"CR" offset = 8
@@ -1074,8 +1110,16 @@ signatures! {
     value = b"\x00\x00\x02\x00\x01\x10"
     value = b"\x00\x00\x02\x00\x02\x10"
 
+    format = QuickdrawPicture
+    value = b"\x00\x11\x02\xFF\x0C\x00" offset = 10
+    value = b"\x00\x11\x02\xFF\x0C\x00" offset = 522
+    value = b"\x11\x01\x01\x00\x0A" offset = 522
+
     format = SevenZip
     value = b"7z\xBC\xAF\x27\x1C"
+
+    format = StarviewMetafile
+    value = b"VCLMTF"
 
     format = ThreeDimensionalStudio
     value = b"MM", not b"\x00\x2A" offset = 2, b"\x02" offset = 6, b"\n" offset = 8, b"==" offset = 16
@@ -1198,6 +1242,16 @@ signatures! {
     format = PortableDocumentFormat
     value = b"%PDF-"
 
+    format = ProgressiveGraphicsFile
+    value = b"\x50\x47\x46\x06"
+    value = b"\x50\x47\x46\x0E"
+    value = b"\x50\x47\x46\x16"
+    value = b"\x50\x47\x46\x1E"
+    value = b"\x50\x47\x46\x36", b"\x00" offset = 7
+    value = b"\x50\x47\x46\x3E", b"\x00" offset = 7
+    value = b"\x50\x47\x46\x76", b"\x00" offset = 7
+    value = b"\x50\x47\x46\x7E", b"\x00" offset = 7
+
     format = RichTextFormat
     value = b"{\\rtf"
 
@@ -1282,6 +1336,9 @@ signatures! {
     value = b"\x80\x2A\x5F\xD7"
     value = b"\xD7\x5F\x2A\x80"
 
+    format = Dcx
+    value = b"\xB1\x68\xDE\x3A"
+
     format = DigitalImagingAndCommunicationsInMedicine
     value = b"DICM" offset = 128
 
@@ -1341,6 +1398,9 @@ signatures! {
     format = JpegLs
     value = b"\xFF\xD8\xFF\xF7"
 
+    format = JpegXsCodestream
+    value = b"\xFF\x10\xFF\x50"
+
     format = LempelZivFiniteStateEntropy
     value = b"bvx-"
     value = b"bvx1"
@@ -1383,6 +1443,9 @@ signatures! {
     format = MicrostationDesign
     value = b"\x08\x09\xFE\x02"
     value = b"\xC8\x09\xFE\x02"
+
+    format = MinoltaRaw
+    value = b"\0MRM"
 
     format = Model3dBinary
     value = b"3DMO"
@@ -1480,8 +1543,14 @@ signatures! {
     format = Shapefile
     value = b"\0\0'\n"
 
+    format = SigmaRaw
+    value = b"FOVb"
+
     format = SonyDsdStreamFile
     value = b"DSD "
+
+    format = SunRaster
+    value = b"\x59\xA6\x6A\x95"
 
     format = TagImageFileFormat
     value = b"\x49\x49\x2A\x00"

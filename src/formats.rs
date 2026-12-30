@@ -490,6 +490,13 @@ formats! {
     extension = "avifs"
     kind = Image
 
+    format = BasisUniversal
+    name = "Basis Universal"
+    short_name = "Basis"
+    media_type = "image/x-basis"
+    extension = "basis"
+    kind = Image
+
     format = BathymetricAttributedGrid
     name = "Bathymetric Attributed Grid"
     short_name = "BAG"
@@ -524,6 +531,13 @@ formats! {
     media_type = "application/x-blender"
     extension = "blend"
     kind = Model
+
+    format = BlizzardPicture
+    name = "Blizzard Picture"
+    short_name = "BLP"
+    media_type = "image/x-blp"
+    extension = "blp"
+    kind = Image
 
     format = BmfontAscii
     name = "BMFont ASCII"
@@ -733,6 +747,12 @@ formats! {
     extension = "dbf"
     kind = Database
 
+    format = Dcx
+    name = "DCX"
+    media_type = "image/x-dcx"
+    extension = "dcx"
+    kind = Image
+
     format = DebianPackage
     name = "Debian Package"
     short_name = "DEB"
@@ -898,6 +918,13 @@ formats! {
     media_type = "application/x-ebml"
     extension = "ebml"
     kind = Other
+
+    format = ExtensibleImageSerializationFormat
+    name = "Extensible Image Serialization Format"
+    short_name = "XISF"
+    media_type = "image/x-xisf"
+    extension = "xisf"
+    kind = Image
 
     format = ExtensibleMarkupLanguage
     name = "Extensible Markup Language"
@@ -1122,6 +1149,13 @@ formats! {
     extension = "mo"
     kind = Other
 
+    format = GimpBrush
+    name = "GIMP Brush"
+    short_name = "GBR"
+    media_type = "image/x-gimp-gbr"
+    extension = "gbr"
+    kind = Image
+
     format = GlTransmissionFormat
     name = "GL Transmission Format"
     short_name = "glTF"
@@ -1309,6 +1343,13 @@ formats! {
     extension = "iqm"
     kind = Model
 
+    format = InterleavedBitmap
+    name = "Interleaved Bitmap"
+    short_name = "ILBM"
+    media_type = "image/x-ilbm"
+    extension = "iff"
+    kind = Image
+
     format = IosAppStorePackage
     name = "iOS App Store Package"
     short_name = "IPA"
@@ -1420,6 +1461,20 @@ formats! {
     extension = "jxl"
     kind = Image
 
+    format = JpegXs
+    name = "JPEG XS"
+    short_name = "JXS"
+    media_type = "image/jxs"
+    extension = "jxs"
+    kind = Image
+
+    format = JpegXsCodestream
+    name = "JPEG XS Codestream"
+    short_name = "JXSC"
+    media_type = "image/jxsc"
+    extension = "jxsc"
+    kind = Image
+
     format = JsonFeed
     name = "JSON Feed"
     media_type = "application/feed+json"
@@ -1486,6 +1541,13 @@ formats! {
     short_name = "DCR"
     media_type = "image/x-kodak-dcr"
     extension = "dcr"
+    kind = Image
+
+    format = KodakPhotoCd
+    name = "Kodak Photo CD"
+    short_name = "PCD"
+    media_type = "image/x-photo-cd"
+    extension = "pcd"
     kind = Image
 
     format = Larc
@@ -1567,6 +1629,13 @@ formats! {
     media_type = "text/x-lua"
     extension = "lua"
     kind = Other
+
+    format = LytroLightFieldPicture
+    name = "Lytro Light Field Picture"
+    short_name = "LFP"
+    media_type = "image/x-lytro-lfp"
+    extension = "lfp"
+    kind = Image
 
     format = Lz4
     name = "LZ4"
@@ -1745,6 +1814,13 @@ formats! {
     extension = "xls"
     kind = Spreadsheet
 
+    format = MicrosoftPaint
+    name = "Microsoft Paint"
+    short_name = "MSP"
+    media_type = "image/x-msp"
+    extension = "msp"
+    kind = Image
+
     format = MicrosoftPowerpointPresentation
     name = "Microsoft PowerPoint Presentation"
     short_name = "PPT"
@@ -1863,6 +1939,13 @@ formats! {
     media_type = "application/x-bentley-dgn"
     extension = "dgn"
     kind = Model
+
+    format = MinoltaRaw
+    name = "Minolta Raw"
+    short_name = "MRW"
+    media_type = "image/x-minolta-mrw"
+    extension = "mrw"
+    kind = Image
 
     format = Mobipocket
     name = "Mobipocket"
@@ -2379,6 +2462,13 @@ formats! {
     extension = "dey"
     kind = Executable
 
+    format = PaintshopProImage
+    name = "PaintShop Pro Image"
+    short_name = "PSP"
+    media_type = "image/x-paintshoppro"
+    extension = "pspimage"
+    kind = Image
+
     format = PanasonicRaw
     name = "Panasonic Raw"
     short_name = "RW2"
@@ -2601,6 +2691,13 @@ formats! {
     extension = "pfm"
     kind = Font
 
+    format = ProgressiveGraphicsFile
+    name = "Progressive Graphics File"
+    short_name = "PGF"
+    media_type = "image/x-pgf"
+    extension = "pgf"
+    kind = Image
+
     format = PropertyListXml
     name = "Property List XML"
     short_name = "PLIST"
@@ -2648,6 +2745,13 @@ formats! {
     media_type = "application/x-quattropro"
     extension = "qpw"
     kind = Spreadsheet
+
+    format = QuickdrawPicture
+    name = "QuickDraw Picture"
+    short_name = "PICT"
+    media_type = "image/x-pict"
+    extension = "pct"
+    kind = Image
 
     format = QuiteOkAudio
     name = "Quite OK Audio"
@@ -2807,6 +2911,13 @@ formats! {
     media_type = "audio/x-scpls"
     extension = "pls"
     kind = Playlist
+
+    format = SigmaRaw
+    name = "Sigma Raw"
+    short_name = "X3F"
+    media_type = "image/x-sigma-x3f"
+    extension = "x3f"
+    kind = Image
 
     format = SiliconGraphicsImage
     name = "Silicon Graphics Image"
@@ -2971,6 +3082,13 @@ formats! {
     extension = "smf"
     kind = Formula
 
+    format = StarviewMetafile
+    name = "StarView Metafile"
+    short_name = "SVM"
+    media_type = "image/x-svm"
+    extension = "svm"
+    kind = Image
+
     format = Starwriter
     name = "StarWriter"
     short_name = "SDW"
@@ -3012,6 +3130,13 @@ formats! {
     media_type = "application/x-subrip"
     extension = "srt"
     kind = Subtitle
+
+    format = SunRaster
+    name = "Sun Raster"
+    short_name = "RAS"
+    media_type = "image/x-sun-raster"
+    extension = "ras"
+    kind = Image
 
     format = SunXmlCalc
     name = "Sun XML Calc"
