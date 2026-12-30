@@ -118,6 +118,17 @@ fn test_sqlite3_endless_schema() {
 }
 
 #[test]
+fn test_tiff_numeric_make() {
+    // The maker of the camera is 9 numbers of 2 bytes instead of a text
+    let data = [
+        b"II*\0\x08\0\0\0".as_slice(),
+        b"\x01\0\x0F\x01\x03\0\x09\0\0\0\0\0\0\0",
+    ]
+    .concat();
+    assert_eq!(FileFormat::from_bytes(data), FileFormat::TagImageFileFormat);
+}
+
+#[test]
 fn test_truncated_files() {
     // The data end before what the readers look for
     for (data, fmt) in [

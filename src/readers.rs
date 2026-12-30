@@ -972,7 +972,7 @@ impl FileFormat {
                     COMPRESSION_TAG if index == 0 => {
                         is_old_jpeg = number(value) == OLD_JPEG_COMPRESSION;
                     }
-                    MAKE_TAG if index == 0 => {
+                    MAKE_TAG if index == 0 && value_size == 1 => {
                         make[..value.len()].copy_from_slice(value);
                     }
                     KODAK_TAG if index == 0 => fmt = Self::KodakDigitalCamera,
