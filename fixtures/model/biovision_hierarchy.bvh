@@ -1,0 +1,14 @@
+HIERARCHY
+ROOT Fixture
+{
+	OFFSET 0 0 0
+	CHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation
+	End Site
+	{
+		OFFSET 0 1 0
+	}
+}
+MOTION
+Frames: 1
+Frame Time: 0.033333
+1 2 3 0 0 0

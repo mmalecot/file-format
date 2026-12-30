@@ -52,6 +52,12 @@ signatures! {
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x05\x00\x00\x00" offset = 46
     value = b"\x49\x49\x2A\x00\x08\x00\x00\x00", b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00" offset = 10, b"\x0F\x01\x02\x00\x0B\x00\x00\x00" offset = 46
 
+    // 44 bytes
+    format = ProgramDatabase
+    value = b"Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0"
+    value = b"Microsoft C/C++ program database 2.00\r\n\x1AJG\0\0"
+    value = b"BSJB", b"PDB v1.0" offset = 16
+
     // 40 bytes
     format = Binhex
     value = b"(This file must be converted with BinHex"
@@ -348,6 +354,9 @@ signatures! {
     value = b"\x4C\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xC0\x00\x00\x00\x00\x00\x00\x46"
 
     // 19 bytes
+    format = AsciiSceneExport
+    value = b"*3DSMAX_ASCIIEXPORT"
+
     format = AutodeskAlias
     value = b"Alias PowerAnimator" offset = 12
     value = b"\x8FStudioPacketFile"
@@ -476,6 +485,13 @@ signatures! {
     value = b"\xB7\xD8\x00\x20\x37\x49\xDA\x11\xA6\x4E\x00\x07\xE9\x5E\xAD\x8D"
 
     // 15 bytes
+    format = BiovisionHierarchy
+    value = b"HIERARCHY\nROOT"
+    value = b"HIERARCHY\r\nROOT"
+
+    format = CaligariTruespace
+    value = b"Caligari V00.01"
+
     format = Fictionbook
     value = b"\xEF\xBB\xBF<FictionBook"
     value = b"<FictionBook"
@@ -533,6 +549,10 @@ signatures! {
     // 13 bytes
     format = Commodore64Cartridge
     value = b"C64 CARTRIDGE"
+
+    format = JupiterTessellation
+    value = b"Version ", b"\x00\x00\x00\x00\x00" offset = 80
+    value = b"Version ", b"\x01\x00\x00\x00\x00" offset = 80
 
     format = StandardForTheExchangeOfProductModelData
     value = b"ISO-10303-21;"
@@ -688,6 +708,9 @@ signatures! {
     value = b"\x00\x00\x02\x00\x04\x04\x05\x54\x02\x00"
     value = b"\xFF\x00\x02\x00\x04\x04\x05\x54\x02\x00"
 
+    format = Milkshape3d
+    value = b"MS3D000000"
+
     format = Mp3Url
     value = b"\xEF\xBB\xBF#EXTM3U"
     value = b"#EXTM3U"
@@ -839,8 +862,15 @@ signatures! {
     format = CompoundFileBinary
     value = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
 
+    format = DirectxModel
+    value = b"xof 0302"
+    value = b"xof 0303"
+
     format = DtsHd
     value = b"DTSHDHDR"
+
+    format = E57
+    value = b"ASTM-E57"
 
     format = EightBitSampledVoice
     value = b"FORM", b"8SVX" offset = 8
@@ -876,6 +906,13 @@ signatures! {
     format = GimpBrush
     value = b"\x00\x00\x00\x02" offset = 4, b"GIMP" offset = 20
     value = b"\x00\x00\x00\x03" offset = 4, b"GIMP" offset = 20
+
+    format = HalfLifeModel
+    value = b"\x49\x44\x53\x51\x0A\x00\x00\x00"
+    value = b"\x49\x44\x53\x54\x0A\x00\x00\x00"
+
+    format = HermesBytecode
+    value = b"\xC6\x1F\xBC\x03\xC1\x03\x19\x1F"
 
     format = HierarchicalDataFormat5
     value = b"\x89HDF\r\n\x1A\n"
@@ -929,6 +966,12 @@ signatures! {
     format = KeepassDatabase
     value = b"\x03\xD9\xA2\x9A\x67\xFB\x4B\xB5"
 
+    format = LightwaveObject
+    value = b"FORM", b"LWLO" offset = 8
+    value = b"FORM", b"LWO2" offset = 8
+    value = b"FORM", b"LWO3" offset = 8
+    value = b"FORM", b"LWOB" offset = 8
+
     format = Lotus123Worksheet
     value = b"\x00\x00\x02\x00\x04\x04"
     value = b"\x00\x00\x02\x00\x05\x04"
@@ -963,6 +1006,9 @@ signatures! {
 
     format = Mobipocket
     value = b"BOOKMOBI" offset = 60
+
+    format = ModoScene
+    value = b"FORM", b"LXOB" offset = 8
 
     format = Mpeg4Part14
     value = b"ftypARRI" offset = 4
@@ -1036,6 +1082,10 @@ signatures! {
     value = b"\x49\x49\x2A\x00", b"IIII" offset = 8
     value = b"\x4D\x4D\x00\x2A", b"MMMM" offset = 8
 
+    format = PolygonModelExtended
+    value = b"\x50\x4D\x58\x20\x00\x00\x00\x40"
+    value = b"\x50\x4D\x58\x20\x66\x66\x06\x40"
+
     format = PortableNetworkGraphics
     value = b"\x89PNG\r\n\x1A\n"
 
@@ -1043,8 +1093,21 @@ signatures! {
     value = b"PSM ", b"FILE" offset = 8
     value = b"\x50\x53\x4D\xFE", b"\x1A" offset = 63
 
+    format = Quake2Model
+    value = b"\x49\x44\x50\x32\x08\x00\x00\x00"
+
+    format = Quake3Model
+    value = b"\x49\x44\x50\x33\x0F\x00\x00\x00"
+
+    format = QuakeModel
+    value = b"\x49\x44\x50\x4F\x06\x00\x00\x00"
+
     format = QualcommPurevoice
     value = b"RIFF", b"QLCM" offset = 8
+
+    format = Quick3d
+    value = b"quick3Do"
+    value = b"quick3Ds"
 
     format = Realmedia
     value = b".RMF\0\0\0\x12"
@@ -1099,6 +1162,12 @@ signatures! {
     value = b"RIFF", b"XWMA" offset = 8
 
     // 7 bytes
+    format = Ac3d
+    value = b"AC3Db\n"
+    value = b"AC3Db\r\n"
+    value = b"AC3Dc\n"
+    value = b"AC3Dc\r\n"
+
     format = Ace
     value = b"**ACE**" offset = 7
 
@@ -1132,6 +1201,9 @@ signatures! {
 
     format = Blender
     value = b"BLENDER"
+
+    format = Blitz3d
+    value = b"BB3D", b"\x00\x00\x00" offset = 9
 
     format = CanonRaw3
     value = b"ftypcrx" offset = 4
@@ -1201,6 +1273,9 @@ signatures! {
 
     format = Pmtiles
     value = b"PMTiles"
+
+    format = PolygonModelData
+    value = b"\x50\x6D\x64\x00\x00\x80\x3F"
 
     format = ReallySimpleSyndication
     value = b"\xEF\xBB\xBF<rss"
@@ -1810,6 +1885,9 @@ signatures! {
 
     format = NintendoEntertainmentSystemRom
     value = b"NES\x1A"
+
+    format = NintendoRelocatableObject
+    value = b"NRO0" offset = 16
 
     format = NintendoSwitchExecutable
     value = b"NSO0"

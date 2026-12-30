@@ -169,6 +169,7 @@
 ## New formats support
 
 - 4X Movie (4XM)
+- AC3D
 - Adobe Font Metrics (AFM)
 - Advanced Module Format (AMF)
 - Ami Pro (SAM)
@@ -181,6 +182,7 @@
 - AppleSingle
 - AppleWorks (CWK)
 - ArcInfo Interchange File (E00)
+- ASCII Scene Export (ASE)
 - ASYLUM Music Format (AMF)
 - Audible Audio (AA)
 - Audio Codec 4 (AC-4)
@@ -192,8 +194,11 @@
 - BinHex (HQX)
 - Bink Video (BIK)
 - Bink Video 2 (BK2)
+- Biovision Hierarchy (BVH)
+- Blitz3D (B3D)
 - Blizzard Picture (BLP)
 - BSB Nautical Chart (KAP)
+- Caligari trueSpace (COB)
 - Common Data Format (CDF)
 - Computer Graphics Metafile (CGM)
 - Core Audio Format (CAF)
@@ -209,9 +214,11 @@
 - Digital Tracker Module (DTM)
 - Digital Video (DV)
 - DigiTrakker Module (MDL)
+- DirectX Model (X)
 - DTS Coherent Acoustics (DTS)
 - DTS-HD
 - DuckDB
+- E57
 - Extensible Image Serialization Format (XISF)
 - Farandole Composer Module (FAR)
 - FlashPix (FPX)
@@ -226,9 +233,11 @@
 - Glyph Bitmap Distribution Format (BDF)
 - Gnumeric
 - GRIB
+- Half-Life Model (MDL)
 - Hangul Word Processor (HWP)
 - Hangul Word Processor XML (HWPX)
 - Hasselblad Raw (3FR)
+- Hermes Bytecode (HBC)
 - Hierarchical Data Format 4 (HDF4)
 - Hierarchical Data Format 5 (HDF5)
 - Imago Orpheus Module (IMF)
@@ -240,12 +249,14 @@
 - JPEG XS (JXS)
 - JPEG XS Codestream (JXSC)
 - JSON Lines (JSONL)
+- Jupiter Tessellation (JT)
 - Jupyter Notebook
 - KeePass Database (KDBX)
 - Kodak Digital Camera (KDC)
 - Kodak Digital Camera Raw (DCR)
 - Kodak Photo CD (PCD)
 - Leaf Mosaic (MOS)
+- LightWave Object (LWO)
 - Liquid Tracker Module (LIQ)
 - Lotus 1-2-3 Worksheet (WK1)
 - Lotus Word Pro (LWP)
@@ -260,12 +271,15 @@
 - Microsoft Excel Binary Workbook (XLSB)
 - Microsoft Paint (MSP)
 - MicroStation Design (DGN)
+- MilkShape 3D (MS3D)
 - Minolta Raw (MRW)
+- Modo Scene (LXO)
 - Moflex
 - Multi-Picture Format (MPO)
 - MultiTracker Module (MTM)
 - National Imagery Transmission Format (NITF)
 - Network Common Data Form (NetCDF)
+- Nintendo Relocatable Object (NRO)
 - Nullsoft Video (NSV)
 - NuppelVideo (NUV)
 - NUT
@@ -286,17 +300,24 @@
 - PlayStation VAG (VAG)
 - PMTiles
 - Poly Tracker Module (PTM)
+- Polygon Model Data (PMD)
+- Polygon Model eXtended (PMX)
 - Portable Compiled Format (PCF)
 - Printer Font ASCII (PFA)
 - Printer Font Binary (PFB)
 - Printer Font Metrics (PFM)
+- Program Database (PDB)
 - Progressive Graphics File (PGF)
 - Property List Binary (PLIST)
 - Property List XML (PLIST)
 - ProTracker Studio Module (PSM)
 - Python Bytecode (PYC)
 - Python Pickle (Pickle)
+- Quake II Model (MD2)
+- Quake III Model (MD3)
+- Quake Model (MDL)
 - Quattro Pro Spreadsheet (QPW)
+- quick3D (Q3O)
 - QuickDraw Picture (PICT)
 - Real Tracker Module (RTM)
 - REDCODE RAW (R3D)

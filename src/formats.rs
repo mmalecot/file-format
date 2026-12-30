@@ -90,6 +90,12 @@ formats! {
     extension = "awt"
     kind = Document
 
+    format = Ac3d
+    name = "AC3D"
+    media_type = "model/x-ac3d"
+    extension = "ac"
+    kind = Model
+
     format = Ace
     name = "ACE"
     media_type = "application/x-ace-compressed"
@@ -406,6 +412,13 @@ formats! {
     extension = "e00"
     kind = Geospatial
 
+    format = AsciiSceneExport
+    name = "ASCII Scene Export"
+    short_name = "ASE"
+    media_type = "model/x-ase"
+    extension = "ase"
+    kind = Model
+
     format = AsylumMusicFormat
     name = "ASYLUM Music Format"
     short_name = "AMF"
@@ -621,6 +634,13 @@ formats! {
     extension = "bk2"
     kind = Video
 
+    format = BiovisionHierarchy
+    name = "Biovision Hierarchy"
+    short_name = "BVH"
+    media_type = "model/x-bvh"
+    extension = "bvh"
+    kind = Model
+
     format = Bittorrent
     name = "BitTorrent"
     short_name = "Torrent"
@@ -633,6 +653,13 @@ formats! {
     short_name = "BLEND"
     media_type = "application/x-blender"
     extension = "blend"
+    kind = Model
+
+    format = Blitz3d
+    name = "Blitz3D"
+    short_name = "B3D"
+    media_type = "model/x-b3d"
+    extension = "b3d"
     kind = Model
 
     format = BlizzardPicture
@@ -697,6 +724,13 @@ formats! {
     media_type = "application/vnd.ms-cab-compressed"
     extension = "cab"
     kind = Archive
+
+    format = CaligariTruespace
+    name = "Caligari trueSpace"
+    short_name = "COB"
+    media_type = "model/x-cob"
+    extension = "cob"
+    kind = Model
 
     format = CanonRaw
     name = "Canon Raw"
@@ -968,6 +1002,13 @@ formats! {
     extension = "mdl"
     kind = Audio
 
+    format = DirectxModel
+    name = "DirectX Model"
+    short_name = "X"
+    media_type = "application/directx"
+    extension = "x"
+    kind = Model
+
     format = Djvu
     name = "DjVu"
     media_type = "image/vnd.djvu"
@@ -1020,6 +1061,12 @@ formats! {
     media_type = "application/vnd.microsoft.portable-executable"
     extension = "dll"
     kind = Executable
+
+    format = E57
+    name = "E57"
+    media_type = "model/e57"
+    extension = "e57"
+    kind = Model
 
     format = EightBitSampledVoice
     name = "8-Bit Sampled Voice"
@@ -1450,6 +1497,13 @@ formats! {
     extension = "gz"
     kind = Compressed
 
+    format = HalfLifeModel
+    name = "Half-Life Model"
+    short_name = "MDL"
+    media_type = "model/x-half-life-mdl"
+    extension = "mdl"
+    kind = Model
+
     format = HangulWordProcessor
     name = "Hangul Word Processor"
     short_name = "HWP"
@@ -1470,6 +1524,13 @@ formats! {
     media_type = "image/x-hasselblad-3fr"
     extension = "3fr"
     kind = Image
+
+    format = HermesBytecode
+    name = "Hermes Bytecode"
+    short_name = "HBC"
+    media_type = "application/x-hermes-bytecode"
+    extension = "hbc"
+    kind = Executable
 
     format = HierarchicalDataFormat4
     name = "Hierarchical Data Format 4"
@@ -1748,6 +1809,13 @@ formats! {
     extension = "jsonl"
     kind = Other
 
+    format = JupiterTessellation
+    name = "Jupiter Tessellation"
+    short_name = "JT"
+    media_type = "model/jt"
+    extension = "jt"
+    kind = Model
+
     format = JupyterNotebook
     name = "Jupyter Notebook"
     media_type = "application/vnd.jupyter"
@@ -1850,6 +1918,13 @@ formats! {
     media_type = "application/x-lzh-compressed"
     extension = "lzh"
     kind = Archive
+
+    format = LightwaveObject
+    name = "LightWave Object"
+    short_name = "LWO"
+    media_type = "model/x-lwo"
+    extension = "lwo"
+    kind = Model
 
     format = LinearExecutable
     name = "Linear Executable"
@@ -2249,6 +2324,13 @@ formats! {
     extension = "dgn"
     kind = Model
 
+    format = Milkshape3d
+    name = "MilkShape 3D"
+    short_name = "MS3D"
+    media_type = "model/x-ms3d"
+    extension = "ms3d"
+    kind = Model
+
     format = MinoltaRaw
     name = "Minolta Raw"
     short_name = "MRW"
@@ -2275,6 +2357,13 @@ formats! {
     short_name = "M3D"
     media_type = "model/x-3d-model"
     extension = "m3d"
+    kind = Model
+
+    format = ModoScene
+    name = "Modo Scene"
+    short_name = "LXO"
+    media_type = "model/x-lxo"
+    extension = "lxo"
     kind = Model
 
     format = Moflex
@@ -2504,6 +2593,13 @@ formats! {
     media_type = "application/x-nintendo-nes-rom"
     extension = "nes"
     kind = Rom
+
+    format = NintendoRelocatableObject
+    name = "Nintendo Relocatable Object"
+    short_name = "NRO"
+    media_type = "application/x-nintendo-switch-nro"
+    extension = "nro"
+    kind = Executable
 
     format = NintendoSwitchExecutable
     name = "Nintendo Switch Executable"
@@ -3012,6 +3108,20 @@ formats! {
     extension = "ply"
     kind = Model
 
+    format = PolygonModelData
+    name = "Polygon Model Data"
+    short_name = "PMD"
+    media_type = "model/x-pmd"
+    extension = "pmd"
+    kind = Model
+
+    format = PolygonModelExtended
+    name = "Polygon Model eXtended"
+    short_name = "PMX"
+    media_type = "model/x-pmx"
+    extension = "pmx"
+    kind = Model
+
     format = PortableArbitraryMap
     name = "Portable Arbitrary Map"
     short_name = "PAM"
@@ -3103,6 +3213,13 @@ formats! {
     extension = "pfm"
     kind = Font
 
+    format = ProgramDatabase
+    name = "Program Database"
+    short_name = "PDB"
+    media_type = "application/x-ms-pdb"
+    extension = "pdb"
+    kind = Executable
+
     format = ProgressiveGraphicsFile
     name = "Progressive Graphics File"
     short_name = "PGF"
@@ -3158,6 +3275,27 @@ formats! {
     extension = "qcow"
     kind = Disk
 
+    format = Quake2Model
+    name = "Quake II Model"
+    short_name = "MD2"
+    media_type = "model/x-md2"
+    extension = "md2"
+    kind = Model
+
+    format = Quake3Model
+    name = "Quake III Model"
+    short_name = "MD3"
+    media_type = "model/x-md3"
+    extension = "md3"
+    kind = Model
+
+    format = QuakeModel
+    name = "Quake Model"
+    short_name = "MDL"
+    media_type = "model/x-quake-mdl"
+    extension = "mdl"
+    kind = Model
+
     format = QualcommPurevoice
     name = "Qualcomm PureVoice"
     short_name = "QCP"
@@ -3171,6 +3309,13 @@ formats! {
     media_type = "application/x-quattropro"
     extension = "qpw"
     kind = Spreadsheet
+
+    format = Quick3d
+    name = "quick3D"
+    short_name = "Q3O"
+    media_type = "model/x-q3o"
+    extension = "q3o"
+    kind = Model
 
     format = QuickdrawPicture
     name = "QuickDraw Picture"
