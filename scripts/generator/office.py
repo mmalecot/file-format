@@ -1,6 +1,18 @@
 """Structures that the documents of office suites share."""
 
-from containers import XML, Storage, compound_file, guid, pack, zeros, zip_file
+import plistlib
+
+from containers import (
+    CREATOR,
+    XML,
+    Storage,
+    compound_file,
+    guid,
+    pack,
+    varint,
+    zeros,
+    zip_file,
+)
 
 
 def record(kind: int, data: bytes = b"") -> bytes:
@@ -72,6 +84,18 @@ def open_office(media_type: str, kind: str, body: str) -> bytes:
             "META-INF/manifest.xml": manifest,
         }
     )
+
+
+def flat_open_document(kind: str, body: str, namespaces: str = "") -> bytes:
+    """Returns an OpenDocument document in one XML file, with a body such as `<office:text>…`."""
+    names = "urn:oasis:names:tc:opendocument:xmlns"
+    return (
+        f'{XML}<office:document xmlns:office="{names}:office:1.0"'
+        f' xmlns:text="{names}:text:1.0" xmlns:table="{names}:table:1.0"'
+        f' xmlns:draw="{names}:drawing:1.0"{namespaces} office:version="1.3"'
+        f' office:mimetype="application/vnd.oasis.opendocument.{kind}">'
+        f"<office:body>{body}</office:body></office:document>"
+    ).encode()
 
 
 def star_office(kind: str, program: str, class_id: str, streams: Storage) -> bytes:
@@ -173,3 +197,102 @@ def atom(kind: int, data: bytes = b"", instance: int = 0, version: int = 0) -> b
 def container(kind: int, *records: bytes, instance: int = 0) -> bytes:
     """Returns a record that holds other records."""
     return atom(kind, b"".join(records), instance, 15)
+
+
+def iwork_xml(name: str, root: str, body: str) -> bytes:
+    """Returns a document of iWork '09: the name of its XML file, its root and its content."""
+    names = "http://developer.apple.com/namespaces"
+    prefix = root.split(":")[0]
+    schema = "keynote2" if prefix == "key" else prefix
+    content = (
+        f'<?xml version="1.0"?>\n<{root} xmlns:sfa="{names}/sfa" xmlns:sf="{names}/sf"'
+        f' xmlns:{prefix}="{names}/{schema}" {prefix}:version="92008102400">{body}</{root}>'
+    )
+    history = plistlib.dumps([CREATOR])
+    return zip_file({name: content, "buildVersionHistory.plist": history}, deflated=[name])
+
+
+def protobuf(*fields: tuple[int, int | float | str | bytes]) -> bytes:
+    """Returns a message of Protocol Buffers: the number and the value of its fields."""
+    message = b""
+    for number, value in fields:
+        if isinstance(value, int):
+            message += varint(number << 3) + varint(value)
+        elif isinstance(value, float):
+            message += varint(number << 3 | 5) + pack("<f", value)
+        else:
+            data = value.encode() if isinstance(value, str) else value
+            message += varint(number << 3 | 2) + varint(len(data)) + data
+    return message
+
+
+def reference(number: int) -> bytes:
+    """Returns the message that refers to an object of an iWork 2013 document."""
+    return protobuf((1, number))
+
+
+def iwork_text(number: int, kind: int, text: str, *others: tuple[int, bytes]) -> tuple:
+    """Returns the object of a text of an iWork 2013 document, whose paragraph has the style 4."""
+    # Place of the first character, style
+    style = protobuf((1, protobuf((1, 0), (2, reference(4)))))
+    # Kind, stylesheet, text, styles of the paragraphs, part of the document
+    fields = [(1, kind), (2, reference(3)), (3, text), (5, style), (10, 1)]
+    return number, 2001, protobuf(*fields, *others)
+
+
+def iwork_archive(*objects: tuple[int, int, bytes]) -> bytes:
+    """Returns a component of an iWork 2013 document: number, type and message of its objects."""
+    data = b""
+    for number, kind, message in objects:
+        # Type, version and size of the message
+        details = protobuf((1, kind), (2, b"\1\0\5"), (3, len(message)))
+        header = protobuf((1, number), (2, details))
+        data += varint(len(header)) + header + message
+    # Snappy: size, then one run of literal bytes, whose size less one fits in its tag or follows it
+    size = len(data) - 1
+    more = size.to_bytes((size.bit_length() + 7) // 8, "little") if size > 59 else b""
+    tag = 59 + len(more) if more else size
+    block = varint(len(data)) + bytes([tag << 2]) + more + data
+    # Type of the chunk (compressed), size on three bytes
+    return pack("<I", len(block) << 8) + block
+
+
+def iwork(
+    styles: dict[int, int],
+    *components: tuple[str, list[int], list[tuple[int, int, bytes]]],
+    nested: bool = False,
+) -> bytes:
+    """Returns a document of iWork 2013: the name, the links and the objects of its components.
+
+    The first versions put the components in another archive, when they are `nested`.
+
+    A component has the number of its first object, and lists the other components that it uses.
+    The object 1 is the document, 2 describes the package, and 3 is the stylesheet, which every
+    component uses and whose styles, given by their number and type, set no property.
+    """
+    style = protobuf((1, protobuf((5, reference(3)))))
+    sheet = (3, 401, protobuf(*((1, reference(number)) for number in styles)))
+    definitions = [sheet, *((number, kind, style) for number, kind in styles.items())]
+    version = b"\1\2\0"
+    package = []
+    entries: dict[str, bytes | str] = {}
+    for name, links, objects in (*components, ("DocumentStylesheet", [], definitions)):
+        entries[f"Index/{name}.iwa"] = iwork_archive(*objects)
+        # Component, and its object when it is not the first one
+        used = [reference(link) for link in links]
+        if objects is not definitions:
+            used += [reference(3), *(protobuf((1, 3), (2, number)) for number in styles)]
+        # Number, name, versions of the format, objects of other components
+        fields = [(1, objects[0][0]), (2, name), (4, version), (5, version)]
+        package.append(protobuf(*fields, *((6, link) for link in used)))
+    last = max(number for _, _, objects in components for number, _, _ in objects)
+    metadata = [(1, last), *((3, component) for component in package), (5, version), (6, version)]
+    entries["Index/Metadata.iwa"] = iwork_archive((2, 11006, protobuf(*metadata)))
+    identifier = "00000000-0000-4000-8000-000000000001"
+    properties = {"documentUUID": identifier, "fileFormatVersion": "1.5.0", "isMultiPage": True}
+    if nested:
+        entries = {"Index.zip": zip_file(entries)}
+    entries["Metadata/DocumentIdentifier"] = identifier
+    entries["Metadata/Properties.plist"] = plistlib.dumps(properties, fmt=plistlib.FMT_BINARY)
+    entries["Metadata/BuildVersionHistory.plist"] = plistlib.dumps([CREATOR])
+    return zip_file(entries)

@@ -1,7 +1,10 @@
 """Archives."""
 
+import base64
 import hashlib
+import re
 import tempfile
+import uuid
 import zlib
 from collections.abc import Callable
 from pathlib import Path
@@ -108,6 +111,36 @@ def archived_by_robert_jung() -> bytes:
     # Start of the name after its path, attributes, chapters, name, comment
     entry += pack("<HHBB", 0, 32, 0, 0) + NAME + b"\0\0"
     return header(main) + header(entry) + TEXT + b"\x60\xea\0\0"
+
+
+@fixture(
+    "archive/binhex.hqx",
+    # The last versions of Python that read this format
+    opens=command(
+        *("uv", "run", "--quiet", "--no-project", "--python", "<3.11", "python", "-c"),
+        "import binhex, sys; binhex.hexbin(sys.argv[1], 'data'); print(open('data').read())",
+        "{}",
+        output="Hello",
+    ),
+)
+def binhex() -> bytes:
+    """A text without resources, in version 4.0 of the format."""
+
+    def checked(data: bytes) -> bytes:
+        return data + pack(">H", crc(data, 16, 0x1021))
+
+    # Version, type, creator, flags, sizes of the data and of the resources
+    header = bytes([len(NAME)]) + NAME + pack(">B4s4sHII", 0, b"TEXT", b"ttxt", 0, SIZE, 0)
+    data = checked(header) + checked(TEXT) + checked(b"")
+    # A marker, which is absent from these data, and a number replace the repeated bytes
+    data = re.sub(rb"(.)\1{2,}", lambda run: run[1] + bytes([0x90, len(run[0])]), data, flags=re.S)
+    # Groups of 6 bits, as in Base64 but with other characters
+    table = bytes.maketrans(
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+        b"!\"#$%&'()*+,-012345689@ABCDEFGHIJKLMNPQRSTUVXYZ[`abcdefhijklmpqr",
+    )
+    text = base64.b64encode(data).rstrip(b"=").translate(table)
+    return b"(This file must be converted with BinHex 4.0)\r\r:" + text + b":\r"
 
 
 @fixture("archive/cabinet.cab", opens=seven_zip("hello.txt"))
@@ -627,6 +660,32 @@ def unix_archiver_thin() -> bytes:
     names = align(NAME + b"/\n", 2, b"\n")
     # The name of the file is the offset of its path in this list
     return b"!<thin>\n" + b"%-48s%-10d`\n" % (b"//", len(names)) + names + ar_header(b"/0")
+
+
+@fixture(
+    "archive/web_archive.warc",
+    opens=python(
+        "from warcio.archiveiterator import ArchiveIterator\n"
+        "for record in ArchiveIterator(open(path, 'rb'), check_digests='raise'):\n"
+        "    print(record.rec_type, record.content_stream().read())",
+        "warcio",
+        output="resource b'Hello\\n'",
+    ),
+)
+def web_archive() -> bytes:
+    """A record of a text, in version 1.1 of the format."""
+    address = "http://example.com/hello.txt"
+    fields = {
+        "WARC-Type": "resource",
+        "WARC-Record-ID": f"<{uuid.uuid5(uuid.NAMESPACE_URL, address).urn}>",
+        "WARC-Date": "2026-01-01T00:00:00Z",
+        "WARC-Target-URI": address,
+        "WARC-Block-Digest": f"sha1:{base64.b32encode(sha1(TEXT)).decode()}",
+        "Content-Type": "text/plain",
+        "Content-Length": SIZE,
+    }
+    header = "WARC/1.1\r\n" + "".join(f"{name}: {value}\r\n" for name, value in fields.items())
+    return f"{header}\r\n".encode() + TEXT + b"\r\n\r\n"
 
 
 @fixture("archive/windows_imaging_format.wim", opens=seven_zip("hello.txt"))

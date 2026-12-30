@@ -1,13 +1,17 @@
 """Disk images."""
 
+import bz2
+import hmac
 from base64 import b64encode
 from collections.abc import Callable
+from hashlib import pbkdf2_hmac, sha1
 from pathlib import Path
 from shutil import copy
 from struct import unpack
 from tempfile import TemporaryDirectory
 from zlib import crc32
 
+from ciphers import aes_encrypt
 from containers import (
     CREATOR,
     DATE,
@@ -20,7 +24,7 @@ from containers import (
     zeros,
     zlib_stream,
 )
-from readers import command, every, seven_zip
+from readers import command, every, python, seven_zip
 from registry import Reader, fixture
 
 # Identifier written where a format asks for a random one
@@ -335,3 +339,65 @@ def apple_disk_image() -> bytes:
 def apple_disk_image_with_xz() -> bytes:
     """The same volume in an XZ stream, so that the file starts like an XZ file."""
     return disk_image(0x80000008, xz_stream)
+
+
+def decrypted(path: Path) -> None:
+    """Decrypts an image, then opens it as the other ones."""
+    with TemporaryDirectory() as directory:
+        image = Path(directory, "image.dmg")
+        python(
+            f"""
+from unittest.mock import Mock
+from archivey_dmg.encrypted_image import EncryptedDmgSource, Unlocker, read_header
+from archivey_dmg.udif import RangeSource
+data = open(path, "rb").read()
+source = RangeSource(lambda start, size: data[start : start + size], len(data))
+header = read_header(source)
+unlocker = Unlocker(source, header, Mock())
+keys, verdict = unlocker.check(b"Fixture")
+image = EncryptedDmgSource(source, header, keys, unlocker.ciphers)
+open({str(image)!r}, "wb").write(image.read_exact(0, header.data_size))
+""",
+            *("archivey-dmg==0.7.0", "cryptography"),
+        )(path)
+        opened(image)
+
+
+@fixture("disk/apple_disk_image_3.dmg", opens=decrypted)
+def apple_disk_image_with_encryption() -> bytes:
+    """The same volume, compressed with bzip2, in an image encrypted with the password `Fixture`."""
+
+    def encrypted(key: bytes, vector: bytes, data: bytes) -> bytes:
+        """Returns data encrypted with AES, each block being mixed with the previous one."""
+        result = b""
+        for at in range(0, len(data), 16):
+            mixed = zip(data[at : at + 16], vector, strict=True)
+            vector = aes_encrypt(key, bytes(a ^ b for a, b in mixed))
+            result += vector
+        return result
+
+    image = disk_image(0x80000006, bz2.compress)
+    size = 512
+    # A real image draws its keys, its salt and its vector at random
+    secret = sha1(IDENTIFIER).digest()
+    key, vector, turns = secret[:16], secret[:8], 1000
+    # Keys of the blocks and of their vectors, mark, padding
+    keys = align(key + secret + b"CKIE\0", 16, b"\7")
+    wrapping = pbkdf2_hmac("sha1", b"Fixture", secret, turns, 24)
+    keys = encrypted(wrapping, align(vector, 16), keys)
+    # Version, size of the vectors, mode (chained blocks), AES, size of its key, HMAC, size of its
+    # key
+    header = b"encrcdsa" + pack(">7I", 2, 16, 5, 0x80000001, 128, 91, 160)
+    # Identifier, size of the blocks, size and position of the image, number of ways to open it
+    header += IDENTIFIER + pack(">IQQI", size, len(image), 1024, 1)
+    # Kind (password), position and size of the only way
+    header += pack(">IQQ", 1, 96, 616)
+    # PBKDF2 with HMAC-SHA1, turns, salt and vector after their sizes
+    header += pack(">4I32sI32s", 103, 0, turns, len(secret), secret, len(vector), vector)
+    # Size of the key, AES, padding of PKCS #7, mode (chained blocks), keys after their size
+    header += pack(">5I", 192, 0x80000001, 7, 6, len(keys)) + keys
+    data = b""
+    for rank, at in enumerate(range(0, len(image), size)):
+        vector = hmac.digest(secret, pack(">I", rank), "sha1")[:16]
+        data += encrypted(key, vector, align(image[at : at + size], size))
+    return align(header, 1024) + data

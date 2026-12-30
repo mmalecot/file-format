@@ -2,8 +2,8 @@
 
 import hashlib
 import zlib
-from pathlib import Path
 
+from ciphers import BOX, aes_encrypt, multiply
 from containers import (
     CREATOR,
     DATE,
@@ -22,36 +22,43 @@ from containers import (
     pack,
     riff,
     riff_chunk,
+    varint,
     zeros,
 )
-from readers import command, python
+from readers import command, every, python
 from registry import Reader, fixture
 
 NAME = b"Fixture"
 
 
-def decoded(count: int, silent: bool = True) -> Reader:
+def decoded(count: int, silent: bool = True, strict: bool = True, demuxer: str = "") -> Reader:
     """Returns a reader that decodes a file, checksums included, into `count` samples.
 
     They must be null, unless `silent` is false because the decoder always makes some noise.
+    `strict` refuses the slightest error, and `demuxer` is for the files that are too short to be
+    recognized.
     """
+    checks = ["-xerror", "-err_detect", "crccheck+explode"] if strict else []
     mute = [] if silent else ["-af", "volume=0"]
+    if demuxer:
+        checks += ["-f", demuxer]
     return command(
-        *("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-err_detect", "crccheck+explode"),
-        *("-i", "{}", *mute, "-f", "md5", "-"),
+        *("ffmpeg", "-nostdin", "-v", "error", *checks),
+        # The bar hides the extension, which FFmpeg would trust in spite of a wrong signature
+        *("-i", "concat:{}|", *mute, "-f", "md5", "-"),
         output=hashlib.md5(zeros(2 * count)).hexdigest(),
-        quiet=True,
+        quiet=strict,
     )
 
 
-def several(*readers: Reader) -> Reader:
-    """Returns a reader that opens a file with several others, which check different things."""
-
-    def read(path: Path) -> None:
-        for reader in readers:
-            reader(path)
-
-    return read
+def dictated(kind: str, count: int, peak: int, password: str | None = None) -> Reader:
+    """Returns a reader that decodes a recording of speech and checks its loudest sample."""
+    return python(
+        f"import pydsscodec; sound = pydsscodec.decode_file(path, {password!r});"
+        "print(sound.format, sound.sample_count, round(max(map(abs, sound.samples))))",
+        "pydsscodec",
+        output=f"{kind} {count} {peak}\n",
+    )
 
 
 # Reads the title of an ID3v2 tag, which decoding alone would skip.
@@ -175,6 +182,34 @@ def waveform_audio_big_endian() -> bytes:
     return riff_chunk(b"RIFX", b"WAVE" + wave_format(">") + data, ">")
 
 
+@fixture("audio/sony_wave64.w64", opens=decoded(8))
+def sony_wave64() -> bytes:
+    """Eight silent samples, which need no alignment."""
+    suffix = guid("00000000-acf3-11d3-8cd1-00c04f8edb8a")[4:]
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        """Returns a chunk, whose size includes its identifier and itself."""
+        return kind + suffix + pack("<Q", 24 + len(data)) + data
+
+    chunks = chunk(b"fmt ", wave_format()[8:]) + chunk(b"data", b"\x80" * 8)
+    # Size of the file
+    header = guid("66666972-912e-11cf-a5d6-28db04c10000") + pack("<Q", 40 + len(chunks))
+    return header + b"wave" + suffix + chunks
+
+
+@fixture("audio/core_audio_format.caf", opens=decoded(1))
+def core_audio_format() -> bytes:
+    """One silent sample of 8 bits at 8 kHz."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return kind + pack(">Q", len(data)) + data
+
+    # Samples per second, codec, flags, bytes and samples by packet, channels, bits per sample
+    description = pack(">d4sIIIII", 8000, b"lpcm", 0, 1, 1, 1, 8)
+    # Version, flags, then the number of edits before the sample
+    return b"caff\0\1\0\0" + chunk(b"desc", description) + chunk(b"data", zeros(4) + b"\0")
+
+
 @fixture("audio/sony_dsd_stream_file.dsf", opens=decoded(1, silent=False))
 def sony_dsd_stream_file() -> bytes:
     """Eight silent samples of one bit. The format stores them by blocks of 4 KB."""
@@ -257,19 +292,19 @@ fdk_aac = command(
 )
 
 
-@fixture("audio/advanced_audio_coding_3.aac", opens=several(decoded(3 * 1024), fdk_aac))
+@fixture("audio/advanced_audio_coding_3.aac", opens=every(decoded(3 * 1024), fdk_aac))
 def advanced_audio_coding_mpeg4_with_checksum() -> bytes:
     """Three silent frames for MPEG-4, with checksums."""
     return adts(4, protected=True)
 
 
-@fixture("audio/advanced_audio_coding_4.aac", opens=several(decoded(3 * 1024), fdk_aac))
+@fixture("audio/advanced_audio_coding_4.aac", opens=every(decoded(3 * 1024), fdk_aac))
 def advanced_audio_coding_mpeg2_with_checksum() -> bytes:
     """Three silent frames for MPEG-2, with the checksums that Japanese television requires."""
     return adts(2, protected=True)
 
 
-@fixture("audio/advanced_audio_coding_5.aac", opens=several(decoded(3 * 1024), titled))
+@fixture("audio/advanced_audio_coding_5.aac", opens=every(decoded(3 * 1024), titled))
 def advanced_audio_coding_with_tag() -> bytes:
     """Three silent frames for MPEG-4, after an ID3v2 tag."""
     return tagged(adts(4))
@@ -292,6 +327,104 @@ def audio_codec3() -> bytes:
     data = zeros(2) + data + pack(">H", crc(data, 16, 0x8005))
     # The rest is unused, which makes the second checksum null too
     return (b"\x0b\x77" + data + zeros(48)) * 2
+
+
+def ac4_frame(number: int) -> bytes:
+    """Returns a silent frame of 2048 samples at 48 kHz, in version 2 of the format."""
+    # No more data, loudness (-31 dB) without details, one bit for the absence of compression, main
+    presentation = bits((0, 1), (124, 7), (0, 1), (1, 5), (0, 1), (0, 1), (0, 1))
+    # Simple codec, spectrum of a long block, no band, scale, no noise
+    audio = bits((0, 1), (0, 1), (1, 1), (0, 6), (0, 8), (0, 1))
+    # Size of the audio, no metadata, one bit for the absence of dialog enhancement, no payload
+    sound = bits((len(audio), 15), (0, 1)) + audio + bits((0, 4), (1, 7), (0, 1), (0, 1), (0, 1))
+    # Version, number, no delay, 48 kHz, 2048 samples, independent, one presentation, no gap or name
+    table = [(2, 2), (number, 10), (0, 1), (1, 1), (13, 4), (1, 1), (1, 1), (0, 1), (0, 1)]
+    # One group, version, compatibility, no identifier, no protection, no filter, first group
+    table += [(1, 1), (2, 2), (0, 3), (0, 1), (0, 10), (0, 1), (0, 3)]
+    # No option, no alternative, independent, first substream
+    table += [(0, 2), (0, 1), (1, 1), (0, 2)]
+    # Group with its substream, which is a mono channel: rate, unknown bit rate, independent, second
+    table += [(1, 1), (0, 1), (1, 1), (1, 1), (0, 1), (0, 1), (0, 1), (1, 1), (1, 2), (0, 1)]
+    # Number of substreams and their sizes
+    table += [(2, 2), (len(presentation), 11), (len(sound), 11)]
+    frame = bits(*table) + presentation + sound
+    frame = pack(">H", len(frame)) + frame
+    # Synchronization of the frames that end with a checksum
+    return b"\xac\x41" + frame + pack(">H", crc(frame, 16, 0x8005))
+
+
+@fixture(
+    "audio/audio_codec4.ac4",
+    opens=every(
+        command(
+            *("ffprobe", "-v", "error", "-f", "ac4", "-show_entries", "packet=pos"),
+            *("-of", "csv=p=0", "{}"),
+            output="0\n27\n54\n81\n",
+            quiet=True,
+        ),
+        python(
+            "from pymediainfo import MediaInfo; sound = MediaInfo.parse(path).audio_tracks[0];"
+            "print(sound.frame_count, sound.channel_layout, sound.dialogue_normalization)",
+            "pymediainfo",
+            output="4 M -31.00\n",
+        ),
+    ),
+)
+def audio_codec4() -> bytes:
+    """Four silent frames, as MediaInfo looks for this number."""
+    return b"".join(ac4_frame(number) for number in range(1, 5))
+
+
+def dts_frame() -> bytes:
+    """Returns a silent frame of 256 samples at 48 kHz."""
+    # A multiple of 7 bytes, which words of 14 bits can hold
+    size = 112
+    # Synchronization, normal frame, no missing sample, no checksum, blocks of 32 samples, size
+    fields = [(0x7FFE8001, 32), (1, 1), (31, 5), (0, 1), (256 // 32 - 1, 7), (size - 1, 14)]
+    # Mono, 48 kHz, 192 kbit/s, no option, no extension, no bass, no history, filter
+    fields += [(0, 6), (13, 4), (6, 5), (0, 5), (0, 4), (0, 1), (0, 2), (0, 1), (0, 1)]
+    # Version, copies, source of 16 bits, no difference between channels, loudness
+    fields += [(7, 4), (0, 2), (0, 3), (0, 2), (0, 4)]
+    # One subframe, one channel, two bands, none of them in high frequency, no joint coding
+    fields += [(0, 4), (0, 3), (0, 5), (1, 5), (0, 3)]
+    # Tables of the transients, scales, allocations and quantizers
+    fields += [(0, 2), (6, 3), (5, 3), (1, 1), *[(3, 2)] * 4, *[(7, 3)] * 5]
+    # One block of 8 samples by band, no prediction and no bit for both bands, end
+    fields += [(0, 2), (0, 3), (0, 2), (0, 2 * 4), (0xFFFF, 16)]
+    return bits(*fields).ljust(size, b"\0")
+
+
+# Order of the bytes in the words of 16 bits, and number of bits that they use
+for index, (order, width) in enumerate(((">", 16), ("<", 16), (">", 14), ("<", 14)), 1):
+
+    @fixture(f"audio/dts_coherent_acoustics_{index}.dts", opens=decoded(2 * 256, demuxer="dts"))
+    def dts_coherent_acoustics(order: str = order, width: int = width) -> bytes:
+        """Two silent frames, as decoders look for more than one."""
+        data = dts_frame() * 2
+        stream, starts = int.from_bytes(data), range(0, 8 * len(data), width)
+        words = [stream >> start & (1 << width) - 1 for start in reversed(starts)]
+        # The sign fills the unused bits
+        return b"".join(pack(f"{order}h", word - (word >> width - 1 << width)) for word in words)
+
+
+@fixture("audio/dts_hd.dtshd", opens=decoded(2 * 256))
+def dts_hd() -> bytes:
+    """Two silent frames of the core, without the extensions that high definition adds."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        data = align(data, 4)
+        return kind + pack(">Q", len(data)) + data
+
+    frame, count, rate = dts_frame(), 2, (48_000).to_bytes(3)
+    # Version, clock (48 kHz), time, unknown rate, presence of a core, presentations, extensions
+    header = chunk(b"DTSHDHDR", pack(">IBIBHBB", 0, 2 << 6, 0, 0, 8, 1, 0))
+    # Samples per second, kbit/s, channels (center), size of a frame
+    core = chunk(b"CORESSMD", rate + pack(">HHI", 192, 1, len(frame)))
+    # Presentation, presence of a core, samples per second
+    presentation = pack(">BH", 0, 1) + rate
+    # Frames, samples by frame, original samples, channels, delay
+    presentation += pack(">IHBIHH", count, 256, 0, 256 * count, 1, 0)
+    return header + core + chunk(b"AUPR-HDR", presentation) + chunk(b"STRMDATA", frame * count)
 
 
 def mpeg_audio(version: int, layer: int, size: int) -> bytes:
@@ -322,7 +455,7 @@ def mpeg1_audio_layer3() -> bytes:
     return mpeg_audio(1, 3, 96)
 
 
-@fixture("audio/mpeg12_audio_layer3_2.mp3", opens=several(decoded(2 * 1152), titled))
+@fixture("audio/mpeg12_audio_layer3_2.mp3", opens=every(decoded(2 * 1152), titled))
 def mpeg1_audio_layer3_with_tag() -> bytes:
     """Two silent frames for MPEG-1, after an ID3v2 tag."""
     return tagged(mpeg_audio(1, 3, 96))
@@ -363,7 +496,7 @@ def free_lossless_audio_codec() -> bytes:
     return b"fLaC\x80\0\0\x22" + FLAC_INFORMATION + flac_frame()
 
 
-@fixture("audio/free_lossless_audio_codec_2.flac", opens=several(decoded(FLAC_SAMPLES), titled))
+@fixture("audio/free_lossless_audio_codec_2.flac", opens=every(decoded(FLAC_SAMPLES), titled))
 def free_lossless_audio_codec_with_tag() -> bytes:
     """Sixteen silent samples after an ID3v2 tag."""
     return tagged(free_lossless_audio_codec())
@@ -403,7 +536,7 @@ def monkeys_audio_with_old_header() -> bytes:
 
 @fixture(
     "audio/monkeys_audio_3.ape",
-    opens=several(*(command("mac", "{}", mode, output="Success") for mode in ("-v", "-V"))),
+    opens=every(*(command("mac", "{}", mode, output="Success") for mode in ("-v", "-V"))),
 )
 def monkeys_audio_float() -> bytes:
     """One silent sample of 32 bits in floating point."""
@@ -449,6 +582,27 @@ def musepack_8() -> bytes:
     return b"MPCK" + header + gain + packet(b"AP", b"\0") + packet(b"SE")
 
 
+@fixture("audio/true_audio_1.tta", opens=decoded(1))
+def true_audio() -> bytes:
+    """One silent sample of 16 bits at 8 kHz."""
+
+    def checked(data: bytes) -> bytes:
+        return data + pack("<I", zlib.crc32(data))
+
+    # Codec (PCM), channels, bits per sample, samples per second, samples
+    header = b"TTA1" + pack("<HHHII", 1, 1, 16, 8000, 1)
+    # Difference with the prediction, whose first code takes 11 bits
+    frame = checked(bits((0, 11)))
+    # Sizes of the frames
+    return checked(header) + checked(pack("<I", len(frame))) + frame
+
+
+@fixture("audio/true_audio_2.tta", opens=every(decoded(1), titled))
+def true_audio_with_tag() -> bytes:
+    """One silent sample after an ID3v2 tag."""
+    return tagged(true_audio())
+
+
 @fixture("audio/quite_ok_audio.qoa", opens=decoded(1))
 def quite_ok_audio() -> bytes:
     """One silent sample at 8 kHz."""
@@ -456,6 +610,28 @@ def quite_ok_audio() -> bytes:
     data = pack(">8h", 0, 0, 0, -1, 0, 0, 0, 1) + zeros(8)
     # Samples of the file, channels and samples per second, samples and size of the frame
     return b"qoaf" + pack(">IIHH", 1, 1 << 24 | 8000, 1, 8 + len(data)) + data
+
+
+@fixture("audio/playstation_vag.vag", opens=decoded(2 * 28))
+def playstation_vag() -> bytes:
+    """A silent block of 28 samples at 8 kHz, then the one that stops the sound."""
+    # Version, reserved, size of the blocks, samples per second
+    header = b"VAGp" + pack(">IIII12x", 0x20, 0, 32, 8000) + NAME.ljust(16, b"\0")
+    return header + zeros(16) + b"\0\7" + b"\x77" * 14
+
+
+@fixture("audio/twinvq.vqf", opens=decoded(512, silent=False, strict=False))
+def twinvq() -> bytes:
+    """Three frames of 512 samples at 8 kHz, as decoders skip the first two."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return kind + pack(">I", len(data)) + data
+
+    data = zeros(3 * 64)
+    # Mono, kbit/s, kHz, security level
+    header = chunk(b"COMM", pack(">IIII", 0, 8, 8, 0)) + chunk(b"NAME", NAME)
+    header += chunk(b"DSIZ", pack(">I", len(data)))
+    return chunk(b"TWIN97012000", header) + b"DATA" + data
 
 
 @fixture("audio/wavpack.wv", opens=command("wvunpack", "-v", "-q", "{}", quiet=True))
@@ -685,6 +861,277 @@ def windows_media_audio() -> bytes:
     return item("75b22630-668e-11cf-a6d9-00aa0062ce6c", header) + data
 
 
+@fixture("audio/xwma.xwma", opens=decoded(7 * 1024))
+def xwma() -> bytes:
+    """Eight silent blocks of 1024 samples, in the smallest packet that XAudio2 accepts."""
+    size, count = 929, 8
+    # Codec (version 2), mono, samples and bytes per second, size of a packet, bits, no extension
+    header = pack("<HHIIHHH", 0x161, 1, 22_050, 2500, size, 16, 0)
+    # Bytes of samples up to the end of each packet
+    index = riff_chunk(b"dpds", pack("<I", 2 * 1024 * count))
+    # Number of the packet, then number of the blocks that it ends or starts
+    packet = bits((0, 4), (count + 1, 4)).ljust(size, b"\0")
+    return riff(b"XWMA", riff_chunk(b"fmt ", header), index, riff_chunk(b"data", packet))
+
+
+# First byte of the file, whose header can be marked as a redundant copy
+for index, first in enumerate((0xF8, 0xFC), 1):
+
+    @fixture(f"audio/immersive_audio_model_and_formats_{index}.iamf", opens=decoded(16))
+    def immersive_audio_model_and_formats(first: int = first) -> bytes:
+        """Sixteen silent samples of 16 bits at 48 kHz, in mono."""
+        samples, rate = 16, 48_000
+
+        def unit(kind: int, data: bytes) -> bytes:
+            return bytes([kind]) + varint(len(data)) + data
+
+        def gain(identifier: int) -> bytes:
+            """Returns a null gain, defined by each block of samples."""
+            return varint(identifier) + varint(rate) + pack(">Bh", 1 << 7, 0)
+
+        # Identifier, codec, samples by frame, none to skip, big-endian, bits, samples per second
+        codec = b"\0ipcm" + varint(samples) + pack(">hBBI", 0, 0, 16, rate)
+        # Identifier, channels, codec, one stream and its identifier, no parameter
+        sound = bytes([0, 0, 0, 1, 0, 0])
+        # One layer: mono, one stream, which is not coupled
+        sound += bytes([1 << 5, 0, 1, 0])
+        # Identifier, no label, one mix of one element: its identifier, no label, stereo rendering
+        mix = bytes([0, 0, 1, 1, 0, 0, 0]) + gain(0) + gain(1)
+        # One layout (stereo), no other measure, loudness and peak (silence)
+        mix += b"\1" + pack(">BBhh", 2 << 6, 0, -(1 << 15), -(1 << 15))
+        # Signature, profiles
+        file = unit(first, b"iamf\0\0") + unit(0 << 3, codec) + unit(1 << 3, sound)
+        return file + unit(2 << 3, mix) + unit(6 << 3, zeros(2 * samples))
+
+
+@fixture("audio/audible_audio.aa", opens=decoded(6 * 144, silent=False))
+def audible_audio() -> bytes:
+    """Six null frames of speech at 8.5 kbit/s.
+
+    Players decrypt them with a key of Audible, which gives a faint noise.
+    """
+    signature, sound = b"\x57\x90\x75\x36", zeros(6 * 19)
+
+    def pair(name: bytes, value: bytes) -> bytes:
+        return pack(">xII", len(name), len(value)) + name + value
+
+    pairs = [pair(b"title", NAME), pair(b"codec", b"acelp85")]
+    pairs += [pair(b"HeaderSeed", b"0"), pair(b"HeaderKey", b"0 0 0 0")]
+    blocks = {
+        1: pack(">I", 1 << 16) + signature + zeros(16),
+        2: pack(">I", len(pairs)) + b"".join(pairs),
+    }
+    start = 16 + 12 * (2 + len(blocks))
+    # Size and position of the only chapter
+    position = start + sum(map(len, blocks.values())) + 8
+    blocks[10] = pack(">II", len(sound), position) + sound
+    table = body = b""
+    for kind, data in blocks.items():
+        table += pack(">III", kind, start + len(body), len(data))
+        body += data
+    size = start + len(body)
+    # Number of blocks, reserved, then the first block, which is the whole file
+    header = pack(">I", size) + signature + pack(">IIIII", 1 + len(blocks), 0, 0, 0, size)
+    return header + table + body
+
+
+def dictation(identifier: bytes, first: int, codec: int, count: int, size: int) -> bytes:
+    """Returns a recording made of one block of `count` null frames of `size` bytes."""
+    # Version of the format, quality, reserved
+    header = pack("<HHI", *((1, 1) if identifier == b"dss" else (2, 3)), 0)
+    # Author, reserved, start and end
+    header += NAME.ljust(16 + 10, b"\0") + b"260101000000" * 2
+    # Duration in milliseconds, reserved, codec
+    header = (bytes([first]) + identifier + header).ljust(512, b"\0")
+    header += pack("<IIH", count * (16 if codec else 24), 0, codec)
+    # The first byte is the number of blocks of the header, except in the files of Philips
+    header = header.ljust(512 * (3 if first == 1 else first), b"\0")
+    # Order of the bytes, start of the first frame in words of 2 bytes, frames, codec
+    block = bytes([15, 3, count, 255, codec, 255]) + zeros(count * size)
+    return header + block.ljust(512, b"\0")
+
+
+# First bytes of the recordings of Olympus (2 and 3) and Grundig (6)
+for index, (first, *sound) in enumerate(
+    ((2, "dss_sp", 12 * 264, 14), (3, "dss_sp", 12 * 264, 14), (6, "grundig_sp", 12 * 384, 0)), 1
+):
+
+    @fixture(f"audio/digital_speech_standard_{index}.dss", opens=dictated(*sound))
+    def digital_speech_standard(first: int = first) -> bytes:
+        """Twelve null frames of 24 ms."""
+        return dictation(b"dss", first, codec=0, count=12, size=41)
+
+
+# First bytes of the recordings of Philips (1), Olympus (3) and Grundig (7)
+for index, first in enumerate((1, 3, 7), 1):
+
+    @fixture(
+        f"audio/digital_speech_standard_pro_{index}.ds2",
+        opens=dictated("ds2_qp", 9 * 256, 16),
+    )
+    def digital_speech_standard_pro(first: int = first) -> bytes:
+        """Nine null frames of 16 ms."""
+        return dictation(b"ds2", first, codec=6, count=9, size=56)
+
+
+def last_round_key(key: bytes) -> bytes:
+    """Returns the last of the keys that AES derives from a key of 16 bytes."""
+    value, constant = int.from_bytes(key), 1
+    for _ in range(10):
+        # The first word depends on the last one, then each word on the previous one
+        word = bytes(BOX[value >> shift & 0xFF] for shift in (16, 8, 0, 24))
+        value ^= (int.from_bytes(word) ^ constant << 24) << 96
+        value ^= value >> 32
+        value ^= value >> 64
+        constant = multiply(constant, 2)
+    return value.to_bytes(16)
+
+
+@fixture(
+    "audio/digital_speech_standard_pro_4.ds2",
+    opens=dictated("ds2_qp", 9 * 256, 16, password=NAME.decode()),
+)
+def digital_speech_standard_pro_encrypted() -> bytes:
+    """Nine null frames of 16 ms, encrypted with the password `Fixture`."""
+    data = dictation(b"enc", 3, codec=6, count=9, size=56)
+    digest = hashlib.sha1(NAME.ljust(16, b"\0")).digest()
+    key, sound = digest[:16], b""
+    for _ in range(31):
+        # The bytes of each word are swapped, and each block gives the key of the next one
+        block = aes_encrypt(key, zeros(16))
+        sound += bytes(block[at ^ 1] for at in range(16))
+        key = last_round_key(key)
+    # Kind (AES with 128 bits), null salt, checksum of the password
+    keys = pack("<H16x", 1) + digest[16:]
+    # The end of the block is not encrypted
+    return data[:0x146] + keys + data[0x146 + len(keys) : -506] + sound + data[-10:]
+
+
+def openmg(version: int) -> bytes:
+    """Returns a silent frame of ATRAC3, in stereo at 44.1 kHz."""
+    size = 304
+    # Version, size of the header, no encryption
+    header = b"EA3" + pack(">BHH24x", version, 96, 0xFFFF)
+    # Codec (ATRAC3), 44.1 kHz, size of a frame in words of 8 bytes
+    header += pack(">I", 1 << 13 | size // 8)
+    # Identifier, one band without gain, no tone, one subband, kind of its values, no value
+    channel = bits((0x28, 6), (0, 2), (0, 3), (0, 5), (0, 5), (0, 1), (0, 3))
+    return header.ljust(96, b"\0") + channel.ljust(size // 2, b"\0") * 2
+
+
+@fixture("audio/openmg_audio_1.oma", opens=decoded(2 * 1024))
+def openmg_audio() -> bytes:
+    """A silent frame."""
+    return openmg(1)
+
+
+@fixture("audio/openmg_audio_2.oma", opens=every(decoded(2 * 1024), titled))
+def openmg_audio_with_tag() -> bytes:
+    """A silent frame after a tag, which is an ID3v2 one under another name."""
+    return b"ea3" + tagged(openmg(3))[3:]
+
+
+# Samples of a frame of the ADPCM of Nintendo, then bytes and samples of a complete block
+NINTENDO_FRAME, NINTENDO_BLOCK, NINTENDO_SAMPLES = 14, 8192, 8192 * 14 // 8
+
+
+def nintendo_block(kind: bytes, data: bytes, order: str) -> bytes:
+    """Returns a block, whose size includes its identifier and itself."""
+    data = align(zeros(8) + data, 32)
+    return kind + pack(f"{order}I", len(data)) + data[8:]
+
+
+def nintendo_stream(identifier: bytes, order: str, version: int) -> bytes:
+    """Returns a silent frame at 8 kHz, for the 3DS and the consoles that followed it."""
+
+    def reference(kind: int, offset: int) -> bytes:
+        return pack(f"{order}HHi", kind, 0, offset)
+
+    none = reference(0, -1)
+    # Codec (ADPCM), no loop, mono, no region, samples per second
+    stream = pack(f"{order}BBBBI", 2, 0, 1, 0, 8000)
+    # Loop, samples, blocks, bytes and samples by block, then in the last one, with its padding
+    stream += pack(f"{order}IIIII", 0, NINTENDO_FRAME, 1, NINTENDO_BLOCK, NINTENDO_SAMPLES)
+    stream += pack(f"{order}III", 8, NINTENDO_FRAME, 32)
+    # Bytes and samples between two states of the decoder, samples
+    stream += pack(f"{order}II", 4, NINTENDO_SAMPLES) + reference(0x1F00, 24)
+    # Size of a region, regions
+    stream += pack(f"{order}HH", 256, 0) + none
+    # Channels, then the coefficients and the state of the decoder
+    channels = pack(f"{order}I", 1) + reference(0x4102, 12) + reference(0x300, 8) + zeros(46)
+    # Stream, tracks, channels
+    information = reference(0x4100, 24) + none + reference(0x101, 24 + len(stream))
+    blocks = {
+        0x4000: nintendo_block(b"INFO", information + stream + channels, order),
+        0x4001: nintendo_block(b"SEEK", zeros(4), order),
+        0x4002: nintendo_block(b"DATA", zeros(24 + 8), order),
+    }
+    table = body = b""
+    for kind, block in blocks.items():
+        table += reference(kind, 64 + len(body)) + pack(f"{order}I", len(block))
+        body += block
+    # Order of the bytes, size of the header, version, size of the file, number of blocks
+    header = pack(f"{order}HHIIHH", 0xFEFF, 64, version, 64 + len(body), len(blocks), 0)
+    return (identifier + header + table).ljust(64, b"\0") + body
+
+
+@fixture("audio/binary_ctr_stream.bcstm", opens=decoded(NINTENDO_FRAME))
+def binary_ctr_stream() -> bytes:
+    """A silent frame, for the 3DS."""
+    return nintendo_stream(b"CSTM", "<", 0x2020000)
+
+
+@fixture("audio/binary_cafe_stream_1.bfstm", opens=decoded(NINTENDO_FRAME))
+def binary_cafe_stream() -> bytes:
+    """A silent frame, for the Wii U."""
+    return nintendo_stream(b"FSTM", ">", 0x30000)
+
+
+@fixture("audio/binary_cafe_stream_2.bfstm", opens=decoded(NINTENDO_FRAME))
+def binary_cafe_stream_little_endian() -> bytes:
+    """A silent frame, for the Switch."""
+    return nintendo_stream(b"FSTM", "<", 0x30000)
+
+
+@fixture("audio/binary_revolution_stream.brstm", opens=decoded(NINTENDO_FRAME))
+def binary_revolution_stream() -> bytes:
+    """A silent frame at 8 kHz, for the Wii."""
+
+    def reference(offset: int, kind: int = 0) -> bytes:
+        return pack(">BBHI", 1, kind, 0, offset)
+
+    # Position of the samples, after the header, the two first blocks and the start of the last one
+    start = 64 + 192 + 32 + 32
+    # Codec (ADPCM), no loop, mono, samples per second
+    stream = pack(">BBBBHH", 2, 0, 1, 0, 8000, 0)
+    # Loop, samples, their position, blocks, bytes and samples by block
+    stream += pack(">IIIIII", 0, NINTENDO_FRAME, start, 1, NINTENDO_BLOCK, NINTENDO_SAMPLES)
+    # Bytes, samples and bytes with padding of the last block, samples and bytes between two states
+    stream += pack(">IIIII", 8, NINTENDO_FRAME, 32, NINTENDO_SAMPLES, 4)
+    offset = 24 + len(stream)
+    references = reference(24) + reference(offset)
+    # One track, whose description has a volume: this one, balance, channels and their numbers
+    tracks = pack(">BBH", 1, 1, 0) + reference(offset + 12, 1)
+    tracks += pack(">BBHIBBBB", 127, 64, 0, 0, 1, 0, 0, 0)
+    offset += len(tracks)
+    # One channel, then its description, its coefficients and the state of the decoder
+    channels = pack(">Bxxx", 1) + reference(offset + 12) + reference(offset + 20) + zeros(48)
+    head = references + reference(offset) + stream + tracks + channels
+    # Offset of the samples from this field
+    samples = pack(">I20x", 24) + zeros(8)
+    blocks = [
+        nintendo_block(kind, data, ">")
+        for kind, data in ((b"HEAD", head), (b"ADPC", zeros(4)), (b"DATA", samples))
+    ]
+    table, position = b"", 64
+    for block in blocks:
+        table += pack(">II", position, len(block))
+        position += len(block)
+    # Order of the bytes, version, size of the file and of the header, number of blocks
+    header = b"RSTM" + pack(">HHIHH", 0xFEFF, 0x100, position, 64, 2) + table
+    return header.ljust(64, b"\0") + b"".join(blocks)
+
+
 # Music
 
 
@@ -703,6 +1150,42 @@ def musical_instrument_digital_interface() -> bytes:
     # Time, event and its parameters: start and end of the note, end of the track
     track = b"\0\x90\x3c\x40" + b"\x60\x80\x3c\x40" + b"\0\xff\x2f\0"
     return header + riff_chunk(b"MTrk", track, ">")
+
+
+@fixture(
+    "audio/snes_spc700_sound_file.spc",
+    # Plays the program, which must not be silent
+    opens=command(
+        *("gst-launch-1.0", "-m", "filesrc", "location={}", "!", "typefind", "!", "gmedec"),
+        *("!", "cutter", "!", "fakesink"),
+        output="above=(boolean)true",
+    ),
+)
+def snes_spc700_sound_file() -> bytes:
+    """A program that plays a square wave, with the whole memory of the processor (64 KiB)."""
+    code, table, sound = 0x200, 0x300, 0x304
+    contents = {
+        # Test and control registers, as after a reset
+        0xF0: b"\x0a\x80",
+        # Register that starts the voices, first voice, then an endless loop
+        code: b"\x8f\x4c\xf2" + b"\x8f\1\xf3" + b"\x2f\xfe",
+        # Start of the sound and of its loop
+        table: pack("<HH", sound, sound),
+        # Range, end and loop, then 16 samples
+        sound: b"\xc3" + b"\x77" * 4 + b"\x88" * 4,
+    }
+    memory = bytearray(1 << 16)
+    for start, data in contents.items():
+        memory[start : start + len(data)] = data
+    # Volumes, pitch, gain, main volumes, page of the table, no echo
+    values = {0: 64, 1: 64, 3: 4, 7: 127, 0x0C: 64, 0x1C: 64, 0x5D: table >> 8, 0x6C: 32}
+    registers = bytes(values.get(number, 0) for number in range(128))
+    # Presence of a tag, version, then the program, A, X, Y, the status and the stack
+    header = b"SNES-SPC700 Sound File Data v0.30" + b"\x1a" * 3
+    header += pack("<BHBBBBB2x", 30, code, 0, 0, 0, 0, 0xEF)
+    # Title, game, dumper, comment and date, then the seconds to play and no fade
+    header += NAME.ljust(32 + 32 + 16 + 32 + 11, b"\0") + b"1\0\0" + b"0"
+    return header.ljust(256, b"\0") + memory + registers + zeros(64 + 64)
 
 
 def module(channels: int, identifier: bytes) -> bytes:

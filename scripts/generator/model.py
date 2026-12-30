@@ -2,9 +2,10 @@
 
 import json
 import re
+from base64 import b64encode
 from functools import partial
 from struct import unpack
-from zlib import crc32
+from zlib import adler32, crc32
 
 from containers import (
     CREATOR,
@@ -12,13 +13,16 @@ from containers import (
     OPEN_XML,
     XML,
     align,
+    bits,
     compound_file,
     deflate,
     guid,
+    iff,
     open_package,
     pack,
     reflected_crc,
     relationships,
+    riff_chunk,
     zeros,
     zip_file,
     zlib_stream,
@@ -38,7 +42,7 @@ def assimp(indices: str = "0, 1, 2", before: str = "") -> Reader:
     """Returns a reader that looks for the triangle with the Open Asset Import Library."""
     code = (
         f"{before}import assimp_py; mesh = assimp_py.import_file(path, 0).meshes[0];"
-        " print(list(mesh.vertices), list(mesh.indices))"
+        " print([number + 0 for number in mesh.vertices], list(mesh.indices))"
     )
     return python(code, "assimp-py", output=f"{[*map(float, NUMBERS)]} [{indices}]")
 
@@ -49,7 +53,7 @@ def rodeo(package: str, output: str = '"xyz":[0,0,0,1,0,0,0,1,0]') -> Reader:
         f'import {{ {package} as format }} from "@rodeo.build/{package}@0.2.0";'
         ' const file = new Uint8Array(await Bun.file("{}").arrayBuffer());'
         " const numbers = (_, value) => (ArrayBuffer.isView(value) ? [...value] : value);"
-        ' console.log(JSON.stringify(format.read(file, { name: "" }), numbers));'
+        ' console.log(JSON.stringify(await format.read(file, { name: "" }), numbers));'
     )
     return command("bun", "-e", code, output=output)
 
@@ -200,14 +204,14 @@ def inter_quake_export() -> bytes:
     return f"{header}{points}fm 0 1 2\n".encode()
 
 
-@fixture(
-    "model/stereolithography_ascii.stl",
-    opens=python(
-        "from stl import mesh; print(mesh.Mesh.from_file(path).vectors.tolist())",
-        "numpy-stl",
-        output=f"[{VERTICES}]",
-    ),
+STL = python(
+    "from stl import mesh; print(mesh.Mesh.from_file(path).vectors.tolist())",
+    "numpy-stl",
+    output=f"[{VERTICES}]",
 )
+
+
+@fixture("model/stereolithography_ascii.stl", opens=STL)
 def stereolithography_ascii() -> bytes:
     """A triangle."""
     points = "".join(f"      vertex {x} {y} {z}\n" for x, y, z in TRIANGLE)
@@ -215,6 +219,13 @@ def stereolithography_ascii() -> bytes:
         "solid Fixture\n  facet normal 0 0 1\n    outer loop\n"
         f"{points}    endloop\n  endfacet\nendsolid Fixture\n"
     ).encode()
+
+
+@fixture("model/stereolithography_binary.stl", opens=STL)
+def stereolithography_binary() -> bytes:
+    """A triangle, after 80 bytes whose content is free."""
+    # Number of triangles; normal, corners and attribute of the first one
+    return align(b"Fixture", 80) + pack("<I3f", 1, 0, 0, 1) + FLOATS + zeros(2)
 
 
 @fixture("model/virtual_reality_modeling_language.wrl", opens=rodeo("vrml"))
@@ -564,6 +575,73 @@ def threed_studio() -> bytes:
     )
 
 
+def lightwave(form: bytes, chunks: dict[bytes, bytes]) -> bytes:
+    """Returns an object of LightWave, or a scene of Modo, which has the same chunks."""
+    return iff(form, *(riff_chunk(kind, data, ">") for kind, data in chunks.items()))
+
+
+# Points, limits and polygons, as LightWave writes them since its version 6
+LIGHTWAVE = {
+    b"PNTS": pack(">9f", *NUMBERS),
+    b"BBOX": pack(">6f", 0, 0, 0, 1, 1, 0),
+    # Kind, number of corners, corners
+    b"POLS": b"FACE" + pack(">4H", 3, 0, 1, 2),
+}
+
+
+# Sees the triangle from the other side, as LightWave does
+LIGHTWAVE_READER = every(
+    assimp("2, 1, 0"), rodeo("lwo", '"name":"Fixture","xyz":[0,0,0,0,1,0,1,0,0]')
+)
+
+
+@fixture("model/lightwave_object_1.lwo", opens=LIGHTWAVE_READER)
+def lightwave_object() -> bytes:
+    """A triangle and its surface, in the format of LightWave 5 and earlier."""
+    return lightwave(
+        b"LWOB",
+        {
+            b"PNTS": LIGHTWAVE[b"PNTS"],
+            b"SRFS": b"Fixture\0",
+            # Number of corners, corners, surface, the first of which is 1
+            b"POLS": pack(">5H", 3, 0, 1, 2, 1),
+            # Name, color
+            b"SURF": b"Fixture\0COLR" + pack(">H4B", 4, 200, 200, 200, 0),
+        },
+    )
+
+
+@fixture("model/lightwave_object_2.lwo", opens=LIGHTWAVE_READER)
+def lightwave_object_2() -> bytes:
+    """A triangle and its surface, in the format of LightWave 6 and later."""
+    # Number, flags, pivot, empty name, no parent
+    layer = pack(">HH3fHh", 0, 0, 0, 0, 0, 0, -1)
+    # Kind, polygon, tag
+    tags = b"SURF" + pack(">HH", 0, 0)
+    # Name, no source, color and its envelope
+    surface = b"Fixture\0\0\0COLR" + pack(">H3fH", 14, 0.8, 0.8, 0.8, 0)
+    chunks = {b"TAGS": b"Fixture\0", b"LAYR": layer} | LIGHTWAVE
+    return lightwave(b"LWO2", chunks | {b"PTAG": tags, b"SURF": surface})
+
+
+@fixture("model/modo_scene.lxo", opens=assimp("2, 1, 0"))
+def modo_scene() -> bytes:
+    """A mesh of one triangle."""
+    # Version, application
+    version = pack(">II", 2, 1) + align(CREATOR.encode() + b"\0", 2)
+    # Number, flags, pivot, empty name, no parent, refinement of the surfaces and of the curves
+    layer = pack(">HH3fHh2f", 0, 1, 0, 0, 0, 0, -1, 2, 0.0872665)
+    # Matrix, item, refinement of the patches, reserved
+    layer += pack(">9fI4H", 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, 0, 0, 0)
+    # Kind, polygon, tag
+    tags = b"MATR" + pack(">HH", 0, 0)
+    # Kind, name, identifier; layer, flags, color
+    mesh = b"mesh\0\0Fixture\0" + pack(">I", 0)
+    mesh += b"LAYR" + pack(">HII4B", 12, 0, 1, 200, 200, 200, 255)
+    chunks = {b"VRSN": version, b"TAGS": b"Fixture\0", b"LAYR": layer} | LIGHTWAVE
+    return lightwave(b"LXOB", chunks | {b"PTAG": tags, b"ITEM": mesh})
+
+
 @fixture("model/three_dimensional_studio_max.max", opens=rodeo("max"))
 def threed_studio_max() -> bytes:
     """A triangle.
@@ -709,20 +787,8 @@ def filmbox() -> bytes:
     return data + bytes.fromhex("f85a8c6adef5d97eece90ce3758f290b")
 
 
-@fixture(
-    "model/gl_transmission_format_binary.glb",
-    opens=command(
-        *("bun", "-e"),
-        'import validator from "gltf-validator@2.0.0-dev.3.10";'
-        ' const file = new Uint8Array(await Bun.file("{}").arrayBuffer());'
-        " const { issues, info } = await validator.validateBytes(file);"
-        " const { numErrors, numWarnings, numInfos, numHints } = issues;"
-        " console.log(numErrors, numWarnings, numInfos, numHints, info.totalTriangleCount);",
-        output="0 0 0 0 1",
-    ),
-)
-def gl_transmission_format_binary() -> bytes:
-    """A glTF 2.0 scene with one triangle."""
+def gltf_scene(**buffer: str) -> bytes:
+    """Returns a glTF 2.0 scene with one triangle, whose vertices are in a buffer."""
     limits = {"min": [0, 0, 0], "max": [1, 1, 0]}
     document = {
         "asset": {"version": "2.0", "generator": CREATOR},
@@ -735,9 +801,34 @@ def gl_transmission_format_binary() -> bytes:
             {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"} | limits
         ],
         "bufferViews": [{"buffer": 0, "byteLength": 36, "target": 34962}],
-        "buffers": [{"byteLength": 36}],
+        "buffers": [{"byteLength": 36} | buffer],
     }
-    text = align(json.dumps(document, separators=(",", ":")).encode(), 4, b" ")
+    return json.dumps(document, separators=(",", ":")).encode()
+
+
+# Validates a scene with the validator of Khronos
+GLTF = command(
+    *("bun", "-e"),
+    'import validator from "gltf-validator@2.0.0-dev.3.10";'
+    ' const file = new Uint8Array(await Bun.file("{}").arrayBuffer());'
+    " const { issues, info } = await validator.validateBytes(file);"
+    " const { numErrors, numWarnings, numInfos, numHints } = issues;"
+    " console.log(numErrors, numWarnings, numInfos, numHints, info.totalTriangleCount);",
+    output="0 0 0 0 1",
+)
+
+
+@fixture("model/gl_transmission_format.gltf", opens=GLTF)
+def gl_transmission_format() -> bytes:
+    """A glTF 2.0 scene with one triangle, whose vertices are in a data URL."""
+    data = b64encode(FLOATS).decode()
+    return gltf_scene(uri=f"data:application/octet-stream;base64,{data}") + b"\n"
+
+
+@fixture("model/gl_transmission_format_binary.glb", opens=GLTF)
+def gl_transmission_format_binary() -> bytes:
+    """A glTF 2.0 scene with one triangle."""
+    text = align(gltf_scene(), 4, b" ")
     chunks = pack("<I", len(text)) + b"JSON" + text + pack("<I", 36) + b"BIN\0" + FLOATS
     return b"glTF" + pack("<II", 2, len(chunks) + 12) + chunks
 
@@ -774,6 +865,292 @@ def model3d_binary() -> bytes:
     # Polygon of three vertices, without texture nor normal
     body += chunk(b"MESH", bytes([0x30, 0, 1, 2])) + b"OMD3"
     return chunk(b"3DMO", body)
+
+
+@fixture("model/blitz3d.b3d", opens=assimp("2, 1, 0"))
+def blitz3d() -> bytes:
+    """A triangle."""
+
+    def chunk(kind: bytes, *content: bytes) -> bytes:
+        data = b"".join(content)
+        return kind + pack("<I", len(data)) + data
+
+    # Flags, number and size of the texture coordinates; positions
+    vertices = chunk(b"VRTS", zeros(12), FLOATS)
+    # No brush, corners
+    triangles = chunk(b"TRIS", pack("<4i", -1, 0, 1, 2))
+    mesh = chunk(b"MESH", pack("<i", -1), vertices, triangles)
+    # Name, position, scale, rotation, which is a quaternion
+    node = chunk(b"NODE", b"Fixture\0", pack("<10f", 0, 0, 0, 1, 1, 1, 1, 0, 0, 0), mesh)
+    return chunk(b"BB3D", pack("<i", 1), node)
+
+
+@fixture(
+    "model/milkshape3d.ms3d",
+    opens=every(assimp(), rodeo("ms3d", '"name":"Fixture","xyz":[0,0,0,1,0,0,0,1,0]')),
+)
+def milkshape3d() -> bytes:
+    """A triangle, in a group without material."""
+    data = b"MS3D000000" + pack("<iH", 4, 3)
+    # Flags, position, no bone, number of triangles that use the vertex
+    data += b"".join(pack("<B3fbB", 0, *point, -1, 1) for point in TRIANGLE)
+    # Number of triangles; flags, corners, normals, texture coordinates, smoothing group, group
+    data += pack("<5H15f2B", 1, 0, 0, 1, 2, *(0, 0, 1) * 3, *(0, 1, 0), *(1, 1, 0), 1, 0)
+    # Number of groups; flags, name, number of triangles and triangle, no material
+    data += pack("<HB32sHHb", 1, 0, b"Fixture", 1, 0, -1)
+    # Number of materials; frames per second, current time, number of frames; number of joints
+    data += pack("<HffiH", 0, 24, 1, 30, 0)
+    # Version of the comments, numbers of those of the groups, materials, joints and model
+    data += pack("<5i", 1, 0, 0, 0, 0)
+    # Version of the weights; no more bones, weights, free value
+    data += pack("<i", 2) + pack("<3b3BI", -1, -1, -1, 0, 0, 0, 0) * 3
+    # Version of the colors of the joints; version, size of the joints, transparency, its limit
+    return data + pack("<iifif", 1, 1, 1, 0, 0.5)
+
+
+@fixture("model/quick3d.q3o", opens=assimp())
+def quick3d() -> bytes:
+    """A triangle and its material, which ends with a texture that the specification forgets."""
+    # Numbers of vertices and of faces; corners and material of the first face
+    mesh = pack("<I", 3) + FLOATS + pack("<IH4I", 1, 3, 0, 1, 2, 0)
+    # Normals, no texture coordinate; center of mass, limits of each axis
+    mesh += pack("<I9fI", 3, *(0, 0, 1) * 3, 0) + pack("<9f", 1 / 3, 1 / 3, 0, 0, 1, 0, 1, 0, 0)
+    # Name; ambient, diffuse and specular colors, transparency, no texture
+    material = b"Fixture\0" + pack("<10fi", *(0.2, 0.2, 0.2), *(0.8, 0.8, 0.8), 1, 1, 1, 0, -1)
+    # Numbers of meshes, of materials and of textures
+    return b"quick3Do30" + pack("<3I", 1, 1, 0) + b"m" + mesh + b"c" + material
+
+
+@fixture(
+    "model/e57.e57",
+    opens=every(
+        python(
+            "import pye57; points = pye57.E57(path).read_scan_raw(0);"
+            " print(*(points[f'cartesian{axis}'].tolist() for axis in 'XYZ'))",
+            "pye57",
+            output="[0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [0.0, 0.0, 0.0]",
+        ),
+        rodeo("e57"),
+    ),
+)
+def e57() -> bytes:
+    """The corners of the triangle as a scan of three points, in a single page."""
+    # Kind, flags, size minus one, number of fields; size of each field, then their values
+    values = b"".join(pack("<3f", *axis) for axis in zip(*TRIANGLE, strict=True))
+    points = pack("<2B2H3H", 1, 0, 47, 3, 12, 12, 12) + values
+    # Kind, flags, size minus one, number of entries, level; first point and offset of an entry
+    index = pack("<2B2HB9x2Q", 0, 0, 31, 1, 0, 0, 80)
+    # Kind, size, offsets of the points and of the index
+    section = pack("<B7x3Q", 1, 112, 80, 128) + points + index
+    axes = "".join(f'<cartesian{axis} type="Float" precision="single"/>' for axis in "XYZ")
+    text = (
+        f'{XML}<e57Root type="Structure" xmlns="http://www.astm.org/COMMIT/E57/2010-e57-v1.0">'
+        '<formatName type="String">ASTM E57 3D Imaging Data File</formatName>'
+        '<guid type="String">{00000000-0000-0000-0000-000000000001}</guid>'
+        '<versionMajor type="Integer">1</versionMajor><versionMinor type="Integer">0</versionMinor>'
+        '<data3D type="Vector" allowHeterogeneousChildren="1"><vectorChild type="Structure">'
+        '<guid type="String">{00000000-0000-0000-0000-000000000002}</guid>'
+        '<name type="String">Fixture</name>'
+        '<points type="CompressedVector" fileOffset="48" recordCount="3">'
+        f'<prototype type="Structure">{axes}</prototype>'
+        '<codecs type="Vector" allowHeterogeneousChildren="1"/></points></vectorChild></data3D>'
+        "</e57Root>\n"
+    )
+    document = align(text.encode(), 4, b" ")
+    # Version, size of the file, offset and size of the document, size of a page
+    header = b"ASTM-E57" + pack("<2I4Q", 1, 0, 1024, 160, len(document), 1024)
+    page = align(header + section + document, 1020)
+    # A page ends with its CRC-32C
+    return page + pack(">I", ~reflected_crc(page, 0x82F63B78, 0xFFFFFFFF) & 0xFFFFFFFF)
+
+
+def jupiter_mesh() -> bytes:
+    """Returns the triangle as a mesh of JT 9, closed by a second triangle that is not real."""
+    mask = 0xFFFFFFFF
+
+    def packet(values: list[int]) -> bytes:
+        """Returns integers, written as their limits then their differences from the least one."""
+        if not values:
+            return zeros(4)
+        limits = min(values), max(values)
+        # The limits are signed, and the first bit says that all the differences have the same size
+        sizes = [max(value, ~value).bit_length() + 1 for value in limits]
+        fields = [(0, 1), *((size, 6) for size in sizes)]
+        fields += [
+            (value & (1 << size) - 1, size) for value, size in zip(limits, sizes, strict=True)
+        ]
+        fields += [(value - limits[0], (limits[1] - limits[0]).bit_length()) for value in values]
+        words = align(bits(*fields), 4)
+        text = b"".join(words[start : start + 4][::-1] for start in range(0, len(words), 4))
+        # Number of values, method, number of bits
+        return pack("<IBI", len(values), 1, sum(size for _, size in fields)) + text
+
+    def hashed(values: list[int], previous: int, size: int | None = None) -> int:
+        """Returns the hash of Bob Jenkins of 32-bit integers, or of `size` shorter ones."""
+        first = second = 0x9E3779B9
+        for start in range(0, len(values) + 1, 3):
+            group = values[start : start + 3]
+            if len(group) < 3:
+                group = [*group, 0, 0][:2] + [len(values) if size is None else size]
+            first, second, previous = first + group[0], second + group[1], previous + group[2]
+            for right, left, last in (13, 8, 13), (12, 16, 5), (3, 10, 15):
+                first = (first - second - previous & mask) ^ (previous & mask) >> right
+                second = (second - previous - first ^ first << left) & mask
+                previous = (previous - first - second & mask) ^ second >> last
+        return previous
+
+    symbols = [
+        # Triangles around each vertex, by context
+        *([2, 2], [2], [], [], [], [], [], []),
+        # Corners, group and flag of each triangle
+        *([3, 3], [0, -1], [0, 1]),
+        # Changes of attributes around each vertex, by context; vertices visited twice
+        *([0, 0, 0], *[[]] * 12),
+    ]
+    # Versions, kind of the coordinates, version, object of the vertices, version
+    mesh = pack("<2HQHIH", 1, 1, 2, 1, 1, 1) + b"".join(map(packet, symbols))
+    check = 0
+    for number, values in enumerate(symbols):
+        # The flags are the only integers of 16 bits
+        check = hashed([1 << 16], check, 2) if number == 10 else hashed(values, check)
+    # Hash, kind of the coordinates, no quantization, number of vertices, no attribute
+    mesh += pack("<IQ4B2I", check, 2, 0, 0, 0, 0, 3, 0)
+    # Number of vertices, number of axes; limits and quantization of each axis
+    mesh += pack("<IB", 3, 3) + b"".join(pack("<2fB", 0, limit, 0) for limit in (1, 1, 0))
+    check = 0
+    for axis in zip(*TRIANGLE, strict=True):
+        # Exponents and mantissas of the coordinates, which are 0 or 1
+        mesh += packet([127 * value for value in axis]) + packet([0, 0, 0])
+        for value in axis:
+            check = hashed([0x3F800000 * value], check)
+    # Hash, version
+    return mesh + pack("<IH", check, 1)
+
+
+@fixture(
+    "model/jupiter_tessellation.jt",
+    opens=rodeo("jt", '"name":"Fixture.part","xyz":[0,0,0,1,0,0,0,1,0]'),
+)
+def jupiter_tessellation() -> bytes:
+    """A part made of one triangle, in the format of JT 9.5."""
+    kinds = "10dd10{}-2ac8-11d1-9b6b-0080c7bb5997"
+    identifiers = {kind: guid(f"00000000-0000-0000-0000-{kind:012}") for kind in (1, 6)}
+
+    def item(identifier: str, base: int, number: int, body: bytes) -> bytes:
+        return pack("<I", len(body) + 21) + guid(identifier) + pack("<BI", base, number) + body
+
+    def segment(kind: int, data: bytes) -> bytes:
+        return identifiers[kind] + pack("<2I", kind, len(data) + 24) + data
+
+    def text(number: int, value: str) -> bytes:
+        """Returns a property, which is a text."""
+        body = pack("<HIHI", 1, 0, 1, len(value)) + value.encode("utf-16-le")
+        return item(kinds.format("6e"), 5, number, body)
+
+    def node(*children: int) -> bytes:
+        """Returns the start of a node: version, flags, attributes, version and children."""
+        return pack("<H2IHI", 1, 0, 0, 1, len(children)) + pack(f"<{len(children)}I", *children)
+
+    end = pack("<I", 16) + b"\xff" * 16
+    # Limits; area, ranges of the numbers of vertices, of nodes and of polygons
+    box, counts = pack("<6f", 0, 0, 0, 1, 1, 0), pack("<f6I", 0.5, 3, 3, 1, 1, 1, 1)
+    # Flags, name of the file
+    tree = item(kinds.format("3e"), 1, 1, node(2) + pack("<2I", 1, 0) + box + counts + box)
+    # Versions
+    tree += item("ce357244-38fb-11d1-a506-006097bdc6e1", 1, 2, node(3) + pack("<2HI", 1, 1, 0))
+    # Size in memory, compression, version, kind of the coordinates, quantization
+    body = pack("<H2IH", 1, 0, 0, 1) + box * 2 + counts + pack("<IfHQ4B", 0, 0, 1, 2, 0, 0, 0, 0)
+    tree += item(kinds.format("77"), 2, 3, body) + end
+    names = "JT_PROP_MEASUREMENT_UNITS", "millimeters", "JT_PROP_NAME", "Fixture.part"
+    for number, name in enumerate((*names, "JT_LLPROP_SHAPEIMPL"), 4):
+        tree += text(number, name)
+    # Version, flags, version, segment of the shape, its kind, its object, reserved
+    link = pack("<HIH", 1, 0, 1) + identifiers[6] + pack("<3I", 6, 10, 1)
+    tree += item("e0b05be5-fbbd-11d1-a3a7-00aa00d10954", 8, 9, link) + end
+    # Version, number of objects, then the names and the values of their properties
+    tree += pack("<HI", 1, 2) + pack("<6I", 2, 4, 5, 6, 7, 0) + pack("<4I", 3, 8, 9, 0)
+
+    # Version, no property
+    shape = item(kinds.format("ab"), 4, 0, jupiter_mesh()) + end + pack("<HI", 1, 0)
+    # Compression, size, method
+    data = zlib_stream(tree)
+    segments = {6: segment(6, shape), 1: segment(1, pack("<2IB", 2, len(data) + 1, 2) + data)}
+    # Version, order of the bytes, reserved, offset of the table, segment of the tree
+    header = f"Version 9.5 JT  {CREATOR}".ljust(75).encode() + b" \n\r\n "
+    header += pack("<B2I", 0, 0, 105) + identifiers[1]
+    table, offset = pack("<I", len(segments)), 105 + 4 + 28 * len(segments)
+    for kind, content in segments.items():
+        table += identifiers[kind] + pack("<3I", offset, len(content), kind << 24)
+        offset += len(content)
+    return header + table + b"".join(segments.values())
+
+
+def mikumikudance(kind: str, position: str) -> Reader:
+    """Returns a reader that writes a model of MikuMikuDance again and looks for the same bytes.
+
+    `position` is the attribute that holds the position of a vertex.
+    """
+    code = (
+        f"import io; from pymeshio.{kind} import reader, writer;"
+        " model, copy = reader.read_from_file(path), io.BytesIO(); writer.write(copy, model);"
+        " print(copy.getvalue() == open(path, 'rb').read(), model.indices,"
+        f" *(vertex.{position}.to_tuple() for vertex in model.vertices))"
+    )
+    points = "(0.0, 0.0, 0.0) (1.0, 0.0, 0.0) (0.0, 1.0, 0.0)"
+    return python(code, "pymeshio", output=f"True [0, 1, 2] {points}")
+
+
+@fixture("model/polygon_model_extended.pmx", opens=mikumikudance("pmx", "position"))
+def polygon_model_extended() -> bytes:
+    """A triangle with its material, its bone and the two groups that every model has."""
+
+    def texts(*values: str) -> bytes:
+        encoded = [value.encode("utf-16-le") for value in values]
+        return b"".join(pack("<I", len(text)) + text for text in encoded)
+
+    # Version; UTF-16, no more texture coordinates, size of the six kinds of indexes
+    data = b"PMX " + pack("<f9B", 2, 8, 0, 0, 1, 1, 1, 1, 1, 1)
+    # Names and comments, in Japanese then in English, as everywhere
+    data += texts("Fixture", "Fixture", "", "") + pack("<I", 3)
+    # Position, normal, texture coordinates, a single bone, scale of the edge
+    data += b"".join(pack("<8fBbf", *point, 0, 0, 1, 0, 0, 0, 0, 1) for point in TRIANGLE)
+    # Corners; numbers of textures and of materials
+    data += pack("<I3B2I", 3, 0, 1, 2, 0, 1) + texts("Fixture", "Fixture")
+    # Diffuse and specular colors, shininess, ambient color
+    data += pack("<11f", *(0.8, 0.8, 0.8, 1), 0, 0, 0, 5, 0.4, 0.4, 0.4)
+    # Flags; color and size of the edge; no texture nor sphere, shared shading; number of corners
+    data += pack("<B5f2b3B", 0, 0, 0, 0, 1, 1, -1, -1, 0, 1, 0) + texts("") + pack("<I", 3)
+    # Bone that can move: position, no parent, layer, flags, position of its end
+    data += pack("<I", 1) + texts("Fixture", "Fixture")
+    data += pack("<3fbiH3f", 0, 0, 0, -1, 0, 0x1E, 0, 0, 1)
+    # No morph; groups, which are special, with the bone and nothing
+    data += pack("<2I", 0, 2) + texts("Root", "Root") + pack("<BI2B", 1, 1, 0, 0)
+    data += texts("表情", "Exp") + pack("<BI", 1, 0)
+    # Numbers of rigid bodies and of joints
+    return data + pack("<2I", 0, 0)
+
+
+@fixture("model/polygon_model_data.pmd", opens=mikumikudance("pmd", "pos"))
+def polygon_model_data() -> bytes:
+    """A triangle with its material and its bone."""
+    data = b"Pmd" + pack("<f20s256sI", 1, b"Fixture", b"", 3)
+    # Position, normal, texture coordinates, bones, weight of the first one, no edge
+    data += b"".join(pack("<8f2H2B", *point, 0, 0, 1, 0, 0, 0, 0, 100, 1) for point in TRIANGLE)
+    # Corners; number of materials
+    data += pack("<I3HI", 3, 0, 1, 2, 1)
+    # Diffuse color, opacity, shininess, specular and ambient colors
+    data += pack("<11f", 0.8, 0.8, 0.8, 1, 5, 0, 0, 0, 0.4, 0.4, 0.4)
+    # Shading, no edge, number of corners, texture
+    data += pack("<2BI20s", 0, 0, 3, b"")
+    # Number of bones; name, no parent, no end, kind, no inverse kinematics, position
+    data += pack("<H20s2HBH3f", 1, b"Fixture", 0xFFFF, 0xFFFF, 1, 0, 0, 0, 0)
+    # Numbers of inverse kinematics and of expressions, then in the lists: expressions and groups
+    data += pack("<HHBBI", 0, 0, 0, 0, 0)
+    # English name and comment, English name of the bone
+    data += pack("<B20s256s20s", 1, b"Fixture", b"", b"Fixture")
+    # Textures of the shadings; numbers of rigid bodies and of joints
+    data += b"".join(pack("100s", b"toon%02d.bmp" % index) for index in range(1, 11))
+    return data + pack("<2I", 0, 0)
 
 
 @fixture(
@@ -1607,6 +1984,151 @@ def design_web_format_xps() -> bytes:
             f"{folder}/_rels/descriptor.xml.rels": relationships(
                 {drawing: f"{autodesk}/graphics2dresource"}
             ),
+        }
+    )
+
+
+# Looks for the outline of the triangle in a design of either format
+MICROSTATION = every(
+    python(
+        """
+import ezdgn
+design = ezdgn.open_document(path)
+if isinstance(design, ezdgn.V8Document):
+    [shape] = design.models[0].entities
+    points = [point.master[:2] for point in shape.data.vertices]
+else:
+    [shape] = design.entities
+    points = shape.vertices_master
+print(shape.dxftype(), *points)
+""",
+        "ezdgn",
+        output="SHAPE (0.0, 0.0) (1.0, 0.0) (0.0, 1.0) (0.0, 0.0)",
+    ),
+    rodeo("dgn", '"points":[{"x":0,"y":0},{"x":1,"y":0},{"x":0,"y":1}'),
+)
+
+
+@fixture("model/microstation_design_1.dgn", opens=MICROSTATION)
+def microstation_design() -> bytes:
+    """The outline of the triangle, in the format of MicroStation 95.
+
+    The settings, whose size is fixed, only hold the units.
+    """
+
+    def integer(value: int) -> bytes:
+        """Returns a 32-bit integer, whose most significant half comes first."""
+        return pack("<HH", value >> 16, value & 0xFFFF)
+
+    def item(kind: int, level: int, data: bytes) -> bytes:
+        """Returns an element, whose size is in 16-bit words without the first two ones."""
+        return pack("<BBH", level, kind, len(data) // 2) + data
+
+    # Subunits per unit, positions per subunit, names of the units
+    settings = zeros(1108) + integer(1000) + integer(1) + b"m mm" + zeros(412)
+    # The limits of an element have the opposite of their sign bit
+    limits = b"".join(integer(value | 1 << 31) for value in (0, 0, 0, 1000, 1000, 0))
+    corners = (*TRIANGLE, TRIANGLE[0])
+    points = b"".join(integer(1000 * x) + integer(1000 * y) for x, y, _ in corners)
+    # Group, words before the attributes, properties, style and weight, color, number of corners
+    shape = limits + pack("<3HBBH", 0, 19, 0, 0, 0, 4) + points
+    # Settings, digitizer, symbology of the levels
+    header = item(9, 8, settings) + item(8, 0, zeros(352)) + item(10, 0, zeros(152))
+    return header + item(6, 1, shape) + b"\xff\xff"
+
+
+def zlib_runs(data: bytes) -> bytes:
+    """Returns a zlib stream that only shortens null bytes, which depends on no compressor."""
+    # Last block, whose codes are fixed
+    codes = "110"
+    for run in re.findall(rb"\0{4,}|.", data, re.DOTALL):
+        codes += f"{run[0] + 0x30:08b}" if run[0] < 144 else f"{run[0] + 0x100:09b}"
+        rest = len(run) - 1
+        while rest:
+            # Copies of the last byte, by 258 or by 3 to 10
+            size = 258 if rest == 258 or rest > 260 else min(rest, 10)
+            size -= 2 * (rest - size in (1, 2))
+            codes += "1100010100000" if size == 258 else f"{size - 2:07b}00000"
+            rest -= size
+    codes += "0000000"
+    stream = int(codes[::-1], 2).to_bytes((len(codes) + 7) // 8, "little")
+    return b"\x78\x01" + stream + pack(">I", adler32(data))
+
+
+@fixture("model/microstation_design_2.dgn", opens=MICROSTATION)
+def microstation_design_v8() -> bytes:
+    """The outline of the triangle, in the format of MicroStation V8.
+
+    Bentley does not document this format: this is what other programs know of it. It takes 5 KB,
+    since a compound file stores its thirteen entries by sectors of 512 bytes.
+    """
+
+    def block(size: int, fields: dict[int, bytes]) -> bytes:
+        """Returns null bytes, with fields at some offsets."""
+        data = bytearray(size)
+        for offset, field in fields.items():
+            data[offset : offset + len(field)] = field
+        return bytes(data)
+
+    def item(
+        kind: int, group: int, size: int, fields: dict[int, bytes], texts: dict[int, str]
+    ) -> bytes:
+        """Returns an element, followed by its texts."""
+        links = b""
+        for number, text in texts.items():
+            # Size in 16-bit words without the first one, kind, number, size of the text
+            words = (len(text) + 19) // 8 * 4
+            links += pack("<2BH2I", words - 1, 0x10, 0x56D2, number, len(text)) + text.encode()
+            links = align(links, 8)
+        # Kind and flags, sizes in 16-bit words with and without the texts, group, identifier, date
+        start = pack("<4IQd", kind, (size + len(links)) // 2, size // 2, group, kind & 0xFF, date)
+        return zeros(4) + block(size, {0: start} | fields) + links
+
+    def page(*items: bytes) -> bytes:
+        # Number of elements, version, number of the page, number of elements
+        return pack("<4I", len(items), 2, 1, len(items)) + zlib_runs(b"".join(items))
+
+    date, scale, level = 1000.0 * DATE, 1000, 64
+    limits = pack("<6q", 0, 0, 0, scale, scale, 0)
+    # Version 5 of the format, last identifier, date
+    header = {0x114: pack("<3I", 8, 5, 2), 0x128: pack("<I", 96), 0x130: pack("<d", date)}
+    # Number of models; flags, number, date, sizes of the entry, of its name and of its description
+    index = pack("<4I", 0xAA00BA11, 4, 1, 0) + pack("<2Id4H8x", 0, 0, date, 46, 14, 0, 0)
+    settings = {
+        0x3C: pack("<5I", 10, 17, 1, 17, 17),
+        # Meter and millimeter, as numbers of them in a meter
+        0x50: pack("<4d", 1, 1, 1000, 1),
+        0x88: pack("<d", date),
+        0x90: limits,
+        # Positions per meter
+        0xE0: pack("<3d", scale, 1, 1),
+        0x168: pack("<3d", 1000, 1000, 1),
+    }
+    # The high bits of a kind tell a drawing in two dimensions, a graphic, a table and its entries
+    model = item(0x800042, 32, 0x1F0, settings, {1: "Fixture", 19: "m", 20: "mm"})
+    corners = [scale * number for point in (*TRIANGLE, TRIANGLE[0]) for number in point[:2]]
+    outline = {0x38: limits, 0x68: pack("<I", 4), 0x70: pack("<8d", *corners)}
+    # Number, no parent, displayed and printed
+    layer = {0x20: pack("<IiI", level, -1, 0x600000)}
+    return compound_file(
+        {
+            "Dgn~H": pack("<I16x", 0x40001) + zlib_runs(block(1576, header)),
+            "Dgn~S": b"\xff" * 208,
+            "Dgn~Mf": zlib_runs(block(276, {0: pack("<H", 0x110)})),
+            "Dgn^Ix": {"Dgn~Mix": zlib_runs(index + "Fixture".encode("utf-16-le"))},
+            "Dgn-Md": {
+                "#000000": {
+                    # Number of pages
+                    "Dgn~Mh": zlib_runs(block(0x1000, {0: pack("<I", 1)}) + model),
+                    "Dgn^G": {"$1": page(item(0x10000006, level, 176, outline, {}))},
+                }
+            },
+            "Dgn^Nm": {
+                "$1": page(
+                    item(0x20000060, 1, 64, {0x20: pack("<I", 1)}, {}),
+                    item(0x4000005F, 1, 104, layer, {1: "Default"}),
+                )
+            },
         }
     )
 

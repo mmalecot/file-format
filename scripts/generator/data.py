@@ -6,7 +6,9 @@ import hmac
 import lzma
 import struct
 import zlib
+from collections.abc import Callable
 from functools import partial
+from itertools import accumulate
 
 from containers import (
     CREATOR,
@@ -29,7 +31,8 @@ from containers import (
     zlib_stream,
 )
 from other import armor, der_certificate, notes, rows
-from readers import command, python, seven_zip
+from package import message
+from readers import command, every, python, seven_zip
 from registry import Reader, fixture
 
 # Plain data and generic containers
@@ -93,6 +96,68 @@ def extensible_binary_meta_language() -> bytes:
     limits = element("42F2", b"\4") + element("42F3", b"\x08")
     document = element("4282", b"fixture") + element("4287", b"\1") + element("4285", b"\1")
     return element("1A45DFA3", versions, limits, document) + element("81", element("82", b"Hello"))
+
+
+@fixture(
+    "other/property_list_binary.plist",
+    opens=python(
+        "import plistlib; print(plistlib.load(open(path, 'rb')))", output="{'Name': 'Fixture'}"
+    ),
+)
+def property_list_binary() -> bytes:
+    """A dictionary with a text."""
+    # Kind and size of each object: a pair and the numbers of its texts, then these texts
+    objects = [b"\xd1\1\2", b"\x54Name", b"\x57Fixture"]
+    data, places = b"bplist00", b""
+    for content in objects:
+        places += bytes([len(data)])
+        data += content
+    # Sizes of the places and of the numbers, count, main object, position of the places
+    return data + places + pack(">6xBBQQQ", 1, 1, len(objects), 0, len(data))
+
+
+def apple_file(signature: int, system: bytes, *parts: tuple[int, bytes]) -> bytes:
+    """Returns the parts of a file of a Macintosh, from their kinds and their contents."""
+    # Signature, version, system that the file comes from, number of parts
+    header = pack(">II16sH", signature, 0x20000, system, len(parts))
+    start, contents = len(header) + 12 * len(parts), b""
+    for kind, content in parts:
+        header += pack(">III", kind, start + len(contents), len(content))
+        contents += content
+    return header + contents
+
+
+@fixture(
+    "other/apple_single.as",
+    opens=every(
+        command("cp2", "list", "{}", output="Fixture"),
+        command("cp2", "print", "{}", output="Hello"),
+    ),
+)
+def apple_single() -> bytes:
+    """A file with its name."""
+    return apple_file(0x51600, b"", (3, b"Fixture"), (1, b"Hello"))
+
+
+@fixture(
+    "other/apple_double.adf", opens=command("exiftool", "-XAttrFixture", "{}", output=": Hello")
+)
+def apple_double() -> bytes:
+    """An attribute that macOS keeps next to a file, on a system that has no place for it."""
+    name, value = b"fixture\0", b"Hello"
+    # Positions count from the beginning of the file, where its header, the places of both parts,
+    # the information for the Finder and a padding come first
+    start = 26 + 2 * 12 + 32 + 2
+    size = 36 + 11 + len(name)
+    size += -size % 4
+    place = start + size
+    # Number of the file, end, place and size of the values, flags, number of attributes
+    attributes = b"ATTR" + pack(">4I12xHH", 0, place + len(value), place, len(value), 0, 1)
+    # Place and size of the value, flags, size of the name
+    attributes += pack(">IIHB", place, len(value), 0, len(name)) + name
+    information = zeros(34) + attributes.ljust(size, b"\0") + value
+    # The second part, for the resources, is empty
+    return apple_file(0x51607, b"Mac OS X".ljust(16), (9, information), (2, b""))
 
 
 # Tables
@@ -263,6 +328,38 @@ def apache_parquet() -> bytes:
 
 
 @fixture(
+    "other/apache_orc.orc",
+    opens=python(
+        "from pyarrow import orc; print(orc.read_table(path).to_pylist())",
+        "pyarrow",
+        output="[{'text': 'Hello'}]",
+    ),
+)
+def apache_orc() -> bytes:
+    """A column with a text."""
+    # Text, then a run of one length
+    streams = b"Hello", b"\xff\5"
+    data = b"".join(streams)
+    # Kinds (data, lengths), column and size of the streams, encodings of both columns (direct)
+    end = message(
+        *((1, message((1, kind), (2, 1), (3, len(part)))) for kind, part in enumerate(streams, 1)),
+        *[(2, message((1, 0)))] * 2,
+    )
+    magic = b"ORC"
+    body = magic + data + end
+    # Position, sizes of the index, of the data and of their description, number of rows
+    stripe = message((1, len(magic)), (2, 0), (3, len(data)), (4, len(end)), (5, 1))
+    # Structure, with its only field, which is a text
+    types = message((1, 12), (2, b"\1"), (3, b"text")), message((1, 7))
+    # Sizes of the signature and of the body, stripes, types, number of rows, no index
+    footer = message((1, len(magic)), (2, len(body)), (3, stripe), *((4, kind) for kind in types))
+    footer += message((6, 1), (8, 0))
+    # Size of the footer, no compression, version (0.12), no statistics, signature
+    postscript = message((1, len(footer)), (2, 0), (4, b"\0\x0c"), (5, 0), (8000, magic))
+    return body + footer + postscript + bytes([len(postscript)])
+
+
+@fixture(
     "other/android_resource_storage_container.arsc",
     opens=python(
         "from androguard.core.axml import ARSCParser; file = ARSCParser(open(path, 'rb').read());"
@@ -405,6 +502,336 @@ def icc_profile() -> bytes:
     header += zeros(28) + white + zeros(4)
     identifier = hashlib.md5(header.ljust(128, b"\0") + table + body).digest()
     return (header + identifier).ljust(128, b"\0") + table + body
+
+
+# Scientific data
+
+# Messages that describe an object of Hierarchical Data Format 5: kind and content
+type Message = tuple[int, bytes]
+
+# Address of what does not exist
+UNDEFINED = b"\xff" * 8
+
+
+def hdf5_integer(size: int, signed: bool = False) -> bytes:
+    """Returns the type of a number, from its size in bytes."""
+    # Class, sign, size, first bit, number of bits
+    return pack("<BB2xIHH", 0x10, 8 * signed, size, 0, 8 * size)
+
+
+def hdf5_text(size: int) -> bytes:
+    """Returns the type of a text, from its size."""
+    return pack("<B3xI", 0x13, size)
+
+
+def hdf5_space(*sizes: int) -> Message:
+    """Returns the dimensions of an array, or those of a single value."""
+    return 1, pack(f"<BB6x{len(sizes)}Q", 1, len(sizes), *sizes)
+
+
+def hdf5_attribute(name: str, kind: bytes, value: bytes) -> Message:
+    """Returns an attribute with a single value."""
+    _, space = hdf5_space()
+    # Version, sizes of the name, of the type and of the dimensions, encoding (ASCII)
+    sizes = pack("<BxHHHx", 3, len(name) + 1, len(kind), len(space))
+    return 12, sizes + name.encode() + b"\0" + kind + space + value
+
+
+def hdf5_label(name: str, text: str) -> Message:
+    """Returns an attribute with a text."""
+    return hdf5_attribute(name, hdf5_text(len(text)), text.encode())
+
+
+def hdf5_values(kind: bytes, sizes: tuple[int, ...], data: bytes) -> list[Message]:
+    """Returns the description of an array, with its values."""
+    # Default value: version, early allocation, written at that time, defined, empty
+    default = pack("<4BI", 2, 1, 0, 1, 0)
+    # Version, place (here), size
+    return [hdf5_space(*sizes), (3, kind), (5, default), (8, pack("<BBH", 3, 0, len(data)) + data)]
+
+
+def hdf5_object(*messages: Message) -> bytes:
+    """Returns the description of an object, in the version that most programs write."""
+    data = b""
+    for kind, content in messages:
+        content = align(content, 8)
+        data += pack("<HHB3x", kind, len(content), 0) + content
+    # Version, number of messages, references, size
+    return pack("<BxHII4x", 1, len(messages), 1, len(data)) + data
+
+
+def hdf5_group(
+    children: dict[str, bytes | Callable[..., bytes]], *attributes: Message, address: int
+) -> bytes:
+    """Returns a group of at most four objects, followed by them.
+
+    Those that are groups themselves are functions, which expect their `address` too.
+    """
+    # The names start with an empty one and end with a free block: no other one, size
+    places, names = {}, zeros(8)
+    for name in sorted(children):
+        places[name] = len(names)
+        names += align(name.encode() + b"\0", 8)
+    free = len(names)
+    names += pack("<QQ", 1, 16)
+
+    tree = address + len(hdf5_object((17, zeros(16)), *attributes))
+    heap = tree + 64
+    node = heap + 32 + len(names)
+    position, entries, objects = node + 8 + 4 * 40, b"", b""
+    for name, place in places.items():
+        child = children[name]
+        content = child if isinstance(child, bytes) else child(address=position)
+        # Name, address, nothing cached
+        entries += pack("<QQ24x", place, position)
+        objects += content
+        position += len(content)
+    header = hdf5_object((17, pack("<QQ", tree, heap)), *attributes)
+    # Kind (group), level, number of nodes, siblings, first name, node, last name, free room
+    header += b"TREE" + pack("<BBH", 0, 0, 1) + UNDEFINED * 2
+    header += pack("<QQQ16x", 0, node, max(places.values()))
+    # Version, size, first free block, address of the names
+    header += b"HEAP" + pack("<B3xQQQ", 0, len(names), free, heap + 32) + names
+    # Version, number of objects
+    return header + b"SNOD" + pack("<BxH", 1, len(children)) + entries.ljust(160, b"\0") + objects
+
+
+def lookup3(data: bytes) -> bytes:
+    """Returns the checksum of the latest structures, a function of Bob Jenkins."""
+    mask = 0xFFFFFFFF
+
+    def rotate(value: int, count: int) -> int:
+        return (value << count | value >> 32 - count) & mask
+
+    a = b = c = 0xDEADBEEF + len(data) & mask
+    words = list(struct.iter_unpack("<3I", align(data, 12)))
+    for index, (first, second, third) in enumerate(words, 1):
+        a, b, c = a + first & mask, b + second & mask, c + third & mask
+        for count in (4, 6, 8, 16, 19, 4) if index < len(words) else ():
+            a = a - c & mask ^ rotate(c, count)
+            a, b, c = b, c + b & mask, a
+    for count in (14, 11, 25, 16, 4, 14, 24):
+        a, b, c = b, (c ^ b) - rotate(b, count) & mask, a
+    return pack("<I", b)
+
+
+def hdf5_file(root: Callable[..., bytes], version: int = 0, base: int = 0) -> bytes:
+    """Returns a file from its main group, a function that expects its `address`.
+
+    The first structure has the version 0 or 2. `base` is the position of the file in another one.
+    """
+    signature, address = b"\x89HDF\r\n\x1a\n", 48 if version else 96
+    content = root(address=address)
+    end = pack("<Q", base + address + len(content))
+    if version:
+        # Version, size of the addresses and of the sizes, flags, base, no extension
+        header = signature + pack("<4BQ", version, 8, 8, 0, base) + UNDEFINED
+        header += end + pack("<Q", address)
+        return header + lookup3(header) + content
+    # Versions, size of the addresses and of the sizes, halves of the capacities of the groups
+    header = signature + pack("<5xBBxHH4x", 8, 8, 2, 1)
+    # Base, no free space, end, no driver, then no name, address of the main group, nothing cached
+    header += pack("<Q", base) + UNDEFINED + end + UNDEFINED
+    return header + pack("<QQ24x", 0, address) + content
+
+
+@fixture(
+    "other/hierarchical_data_format5.h5",
+    opens=python("import h5py; print(h5py.File(path)['text'][()])", "h5py", output="b'Hello'"),
+)
+def hierarchical_data_format_5() -> bytes:
+    """A text."""
+    text = hdf5_object(*hdf5_values(hdf5_text(5), (), b"Hello"))
+    return hdf5_file(partial(hdf5_group, {"text": text}))
+
+
+@fixture(
+    "other/hierarchical_data_format4.hdf",
+    opens=python(
+        "from pyhdf.SD import SD; print(SD(path).select('Data-Set-1').get())",
+        *("pyhdf", "numpy"),
+        output="[42]",
+    ),
+)
+def hierarchical_data_format_4() -> bytes:
+    """An array of one number."""
+    kind, sizes, values, group = 106, 701, 702, 720
+    # Version, type and size in bits of the numbers, byte order (big-endian)
+    objects = {kind: pack(">4B", 1, 24, 32, 1)}
+    # Number of dimensions, length of the only one, types of the values and of their scale
+    objects[sizes] = pack(">HI4H", 1, 1, *(kind, 1) * 2)
+    objects[values] = pack(">I", 42)
+    objects[group] = pack(">4H", sizes, 1, values, 1)
+    # Number of objects, no other list of them
+    header, content = b"\x0e\x03\x13\x01" + pack(">HI", len(objects), 0), b""
+    start = len(header) + 12 * len(objects)
+    for tag, data in objects.items():
+        header += pack(">HHII", tag, 1, start + len(content), len(data))
+        content += data
+    return header + content
+
+
+def network_common_data_form(version: int) -> bytes:
+    """A number, in one of the versions of the classic format."""
+    # The second version has larger positions, and the last one larger sizes too
+    size, place = "Q" if version == 5 else "I", "I" if version == 1 else "Q"
+
+    def text(value: str) -> bytes:
+        return pack(f">{size}", len(value)) + align(value.encode(), 4)
+
+    none, one = pack(f">I{size}", 0, 0), pack(f">{size}", 1)
+    # No record nor dimension, attributes: name, type (text), value
+    header = b"CDF" + bytes([version]) + pack(f">{size}", 0) + none
+    header += pack(">I", 12) + one + text("title") + pack(">I", 2) + text("Fixture")
+    # Variables: name, no dimension nor attribute, type (integer), size, position
+    header += pack(">I", 11) + one + text("number") + pack(f">{size}", 0) + none
+    header += pack(f">I{size}", 4, 4)
+    return header + pack(f">{place}", len(header) + struct.calcsize(place)) + pack(">I", 42)
+
+
+def network_common_data_form_4(version: int) -> bytes:
+    """A number, in the format based on HDF5, whose first structure has the given version."""
+
+    def ordered(attributes: list[Message], *messages: Message) -> bytes:
+        """Returns the description of an object that keeps the order of its attributes."""
+        # Version, order tracked and indexed, count, no index since there are few of them
+        count = (21, pack("<BBH", 0, 3, len(attributes)) + UNDEFINED * 3)
+        parts = [(0, *part) for part in (*messages, count)]
+        parts += [(order, *attribute) for order, attribute in enumerate(attributes)]
+        data = b"".join(
+            pack("<BHBH", kind, len(content), 0, order) + content for order, kind, content in parts
+        )
+        # Version, order tracked and indexed, size
+        header = b"OHDR" + pack("<BBH", 2, 0b1101, len(data)) + data
+        return header + lookup3(header)
+
+    def root(address: int) -> bytes:
+        attributes = [hdf5_label("title", "Fixture")]
+        attributes.append(hdf5_label("_NCProperties", f"version=2,{CREATOR}=1"))
+        number = ordered([], *hdf5_values(hdf5_integer(4, signed=True), (), pack("<I", 42)))
+
+        def group(place: int) -> bytes:
+            # Version, order tracked and indexed, count, no index
+            links = [(2, pack("<BBQ", 0, 3, 1) + UNDEFINED * 3), (10, b"\0\0")]
+            # Version, with an order, order, size of the name, name, address
+            links.append((6, pack("<BBQB6sQ", 1, 4, 0, 6, b"number", place)))
+            return ordered(attributes, *links)
+
+        return group(address + len(group(0))) + number
+
+    return hdf5_file(root, version)
+
+
+def dataset(model: str) -> Reader:
+    """Returns a reader that finds the number, in a file of the given model."""
+    return python(
+        "import netCDF4; file = netCDF4.Dataset(path);"
+        "print(file.data_model, file.title, file['number'][...])",
+        "netCDF4",
+        output=f"{model} Fixture 42",
+    )
+
+
+models = {1: "NETCDF3_CLASSIC", 2: "NETCDF3_64BIT_OFFSET", 5: "NETCDF3_64BIT_DATA"}
+for index, (version, model) in enumerate(models.items(), 1):
+    fixture(f"other/network_common_data_form_{index}.nc", opens=dataset(model))(
+        partial(network_common_data_form, version)
+    )
+# The first structure has the version 2 since the release 4.9 of the library, and 0 before
+for index, version in enumerate((2, 0), 4):
+    fixture(f"other/network_common_data_form_{index}.nc", opens=dataset("NETCDF4"))(
+        partial(network_common_data_form_4, version)
+    )
+
+
+def common_data_format(version: int, release: int) -> bytes:
+    """A text."""
+    # The third version has larger sizes, positions and names
+    place, name = ("q", "256s") if version == 3 else ("i", "64s")
+
+    def record(kind: int, layout: str, *values: int | bytes) -> bytes:
+        data = pack(f">i{layout.replace('*', place)}", kind, *values)
+        return pack(f">{place}", struct.calcsize(place) + len(data)) + data
+
+    # The positions, which the first turn finds, do not change the sizes
+    places = [0] * 5
+    for _ in range(2):
+        summary, variable, index, values, end = places
+        records = [
+            # Summary, version, encoding (little-endian), flags (single file, rows first), reserved,
+            # program (Python), reserved, no copyright notice of the library
+            record(1, "*9i256s", summary, version, release, 6, 3, 0, 0, 0, 2, -1, b""),
+            # First variables of both kinds, first attribute, end, numbers of variables and of
+            # attributes, last record, no dimension, number of the others, no free record, reserved
+            record(2, "4*5i*3i", 0, variable, 0, end, 0, 0, -1, 0, 1, 0, 0, -1, -1),
+            # Next variable, type (text), last record, indexes, flags (it varies), reserved, length,
+            # number, no compression, records by block, name, no dimension
+            record(
+                *(8, f"*2i2*7i*i{name}i", 0, 51, 0, index, index),
+                *(1, 0, 0, -1, -1, 5, 0, -1, 1, b"text", 0),
+            ),
+            # Next index, room and number of the entries, first and last records, their position
+            record(6, "*4i*", 0, 1, 1, 0, 0, values),
+            record(7, "5s", b"Hello"),
+        ]
+        places = list(accumulate(map(len, records), initial=8))[1:]
+    # The second number tells that the file is not compressed
+    return pack(">II", 0xCDF30001 if version == 3 else 0xCDF26002, 0xFFFF) + b"".join(records)
+
+
+for index, (version, release) in enumerate(((3, 9), (2, 7)), 1):
+    fixture(
+        f"other/common_data_format_{index}.cdf",
+        opens=python(
+            "import cdflib; file = cdflib.CDF(path); print(file.cdf_info().Version, file['text'])",
+            "cdflib",
+            output=f"{version}.{release}.0 ['Hello']",
+        ),
+    )(partial(common_data_format, version, release))
+
+
+def matlab_header(level: str, version: int) -> bytes:
+    """Returns the beginning of a MAT-file: a text, the version and the byte order."""
+    text = f"MATLAB {level} MAT-file, written by {CREATOR}"
+    return text.encode().ljust(116) + zeros(8) + pack("<H", version) + b"IM"
+
+
+@fixture(
+    "other/matlab_mat_file_1.mat",
+    opens=python(
+        "from scipy import io; file = io.loadmat(path);"
+        "print(file['__header__'], file['__version__'], file['number'])",
+        "scipy",
+        output=f"b'MATLAB 5.0 MAT-file, written by {CREATOR}' 1.0 [[42]]",
+    ),
+)
+def matlab_mat_file_5() -> bytes:
+    """A number."""
+
+    def part(kind: int, data: bytes) -> bytes:
+        return pack("<II", kind, len(data)) + align(data, 8)
+
+    # Class (32-bit integers), dimensions, name, values
+    matrix = part(6, pack("<II", 12, 0)) + part(5, pack("<II", 1, 1))
+    matrix += part(1, b"number") + part(5, pack("<I", 42))
+    return matlab_header("5.0", 0x100) + part(14, matrix)
+
+
+@fixture(
+    "other/matlab_mat_file_2.mat",
+    opens=python(
+        "import mat73; from scipy.io.matlab import matfile_version;"
+        "print(matfile_version(path), mat73.loadmat(path))",
+        *("mat73", "scipy"),
+        output="(2, 0) {'number': array(42, dtype=int32)}",
+    ),
+)
+def matlab_mat_file_7_3() -> bytes:
+    """A number, in the version based on HDF5."""
+    values = hdf5_values(hdf5_integer(4, signed=True), (1, 1), pack("<I", 42))
+    number = hdf5_object(*values, hdf5_label("MATLAB_class", "int32"))
+    header = matlab_header("7.3", 0x200).ljust(512, b"\0")
+    return header + hdf5_file(partial(hdf5_group, {"number": number}), base=len(header))
 
 
 # Translations

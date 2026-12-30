@@ -2,6 +2,7 @@
 
 import struct
 import zlib
+from collections.abc import Container
 from dataclasses import dataclass
 
 pack = struct.pack
@@ -115,18 +116,19 @@ def png(*before: bytes, after: bytes = b"") -> bytes:
 # ZIP and the formats based on it
 
 
-def zip_file(entries: dict[str, bytes | str]) -> bytes:
-    """Returns a ZIP archive that stores its entries in the given order, without compression."""
+def zip_file(entries: dict[str, bytes | str], deflated: Container[str] = ()) -> bytes:
+    """Returns a ZIP archive of entries in the given order, stored unless listed as deflated."""
     body = directory = b""
     for path, content in entries.items():
         name = path.encode()
         data = content.encode() if isinstance(content, str) else content
+        method, packed = (8, deflate(data)) if path in deflated else (0, data)
         # Version, flags, method, time, date (2026-01-01), CRC-32, sizes, length of the name
-        header = pack("<HHHHH", 20, 0, 0, 0, 0x5C21)
-        header += pack("<IIIHH", zlib.crc32(data), len(data), len(data), len(name), 0)
+        header = pack("<HHHHH", 20, 0, method, 0, 0x5C21)
+        header += pack("<IIIHH", zlib.crc32(data), len(packed), len(data), len(name), 0)
         attributes = pack("<HHHII", 0, 0, 0, 0, len(body))
         directory += b"PK\x01\x02" + pack("<H", 20) + header + attributes + name
-        body += b"PK\x03\x04" + header + name + data
+        body += b"PK\x03\x04" + header + name + packed
     count = len(entries)
     end = pack("<HHHHIIH", 0, 0, count, count, len(directory), len(body), 0)
     return body + directory + b"PK\x05\x06" + end

@@ -1,9 +1,11 @@
 """Fonts."""
 
+import json
 import struct
+from itertools import accumulate
 
 from containers import DATE, align, pack, zeros
-from readers import command, python
+from readers import command, every, python
 from registry import Reader, fixture
 
 UNITS = 1000
@@ -332,3 +334,255 @@ def bmfont_binary() -> bytes:
     font += block(3, b"fixture.png\0")
     # Character, position, size, offset, advance, image, channels (all)
     return b"BMF\3" + font + block(4, pack("<IHHHHhhhBB", 65, 0, 0, 1, 1, 0, 0, 2, 0, 15))
+
+
+# Fonts and metrics of PostScript
+
+# Runs the program of a font, then measures the letter A
+measured = command(
+    *("gs", "-q", "-dBATCH", "-dNODISPLAY", "--permit-file-read={}", "-c"),
+    "({}) (r) file .loadfont /Fixture findfont 1000 scalefont setfont"
+    " 0 0 moveto (A) false charpath pathbbox 4 array astore ==",
+    output="[0.0 0.0 500.0 500.0]",
+)
+
+
+def type1(kind: str) -> tuple[bytes, bytes, bytes]:
+    """Returns the three parts of a Type 1 font: clear text, encrypted program and end.
+
+    It has an empty glyph and a triangle for the letter A.
+    """
+
+    def encrypted(data: bytes, key: int) -> bytes:
+        """Returns encrypted data, after four bytes that the readers skip."""
+        result = b""
+        for byte in zeros(4) + data:
+            result += bytes([byte ^ key >> 8])
+            key = (result[-1] + key) * 52845 + 22719 & 0xFFFF
+        return result
+
+    def operation(code: int, *values: int) -> bytes:
+        """Returns an operation after its values, which are 32-bit numbers."""
+        return b"".join(b"\xff" + pack(">i", value) for value in values) + bytes([code])
+
+    clear = f"""\
+%!{kind}-1.0: Fixture 1.0
+9 dict begin
+/FontName /Fixture def
+/PaintType 0 def
+/FontType 1 def
+/FontMatrix [0.001 0 0 0.001 0 0] readonly def
+/Encoding 256 array 0 1 255 {{1 index exch /.notdef put}} for
+dup 65 /A put readonly def
+/FontBBox {{0 0 500 500}} readonly def
+currentdict end
+currentfile eexec
+""".encode()
+    # Left side and width, then horizontal move, horizontal line, line and closing
+    start, end = operation(13, 0, 500), operation(14)
+    outline = operation(22, 0) + operation(6, 500) + operation(5, -250, 500) + operation(9)
+    glyphs = b""
+    for name, code in {b".notdef": start + end, b"A": start + outline + end}.items():
+        data = encrypted(code, 4330)
+        glyphs += b"/%b %d RD %b ND\n" % (name, len(data), data)
+    program = (
+        b"""\
+dup /Private 7 dict dup begin
+/RD {string currentfile exch readstring pop} executeonly def
+/ND {noaccess def} executeonly def
+/NP {noaccess put} executeonly def
+/BlueValues [] def
+/MinFeature {16 16} def
+/password 5839 def
+2 index /CharStrings 2 dict dup begin
+%bend
+end
+readonly put
+noaccess put
+dup /FontName get exch definefont pop
+mark currentfile closefile
+"""
+        % glyphs
+    )
+    return clear, encrypted(program, 55665), (b"0" * 64 + b"\n") * 8 + b"cleartomark\n"
+
+
+@fixture("font/printer_font_ascii.pfa", opens=measured)
+def printer_font_ascii() -> bytes:
+    """A triangle for the letter A, with the first line that the specification asks for."""
+    clear, program, end = type1("FontType1")
+    rows = [program[at : at + 32].hex() for at in range(0, len(program), 32)]
+    return clear + "\n".join([*rows, ""]).encode() + end
+
+
+@fixture("font/printer_font_binary.pfb", opens=measured)
+def printer_font_binary() -> bytes:
+    """A triangle for the letter A, with the first line of the fonts of Adobe."""
+    clear, program, end = type1("PS-AdobeFont")
+    segments = (1, clear), (2, program), (1, end)
+    # Marker, kind (text or binary data) and size of each segment, end of the file
+    return b"".join(pack("<BBI", 128, *(k, len(d))) + d for k, d in segments) + b"\x80\3"
+
+
+@fixture(
+    "font/adobe_font_metrics.afm",
+    opens=python(
+        "from fontTools.afmLib import AFM; from reportlab.pdfbase.pdfmetrics import parseAFMFile;"
+        "print(parseAFMFile(path)[0]['FontName'], AFM(path)['A'])",
+        *("fonttools", "reportlab"),
+        output="Fixture (65, 500, (0, 0, 500, 500))",
+    ),
+)
+def adobe_font_metrics() -> bytes:
+    """The width and the box of the letter A."""
+    return b"""\
+StartFontMetrics 4.1
+FontName Fixture
+FontBBox 0 0 500 500
+StartCharMetrics 1
+C 65 ; WX 500 ; N A ; B 0 0 500 500 ;
+EndCharMetrics
+EndFontMetrics
+"""
+
+
+@fixture(
+    "font/printer_font_metrics.pfm",
+    opens=every(
+        command("exiftool", "-PostScriptFontName", "-Ascent", "{}", output="Fixture"),
+        # Attaches the metrics to the font above, then measures the kerning
+        python(
+            "import freetype; font = freetype.Face(path.replace('metrics.pfm', 'binary.pfb'));"
+            "font.attach_file(path); print(font.get_kerning('A', 'A', 2).x)",
+            "freetype-py",
+            output="-50",
+        ),
+    ),
+)
+def printer_font_metrics() -> bytes:
+    """The width of the letter A, and the kerning of two of them."""
+    names = b"PostScript\0", b"Fixture\0", b"Fixture\0"
+    width = pack("<H", 500)
+    # Number of pairs, first and second characters, distance
+    kerning = pack("<HBBh", 1, 65, 65, -50)
+    # Positions of the metrics, of the names, of the width, of the kerning, and size of the file
+    sizes = [52, *map(len, names), len(width), len(kerning)]
+    start, device, family, name, widths, pairs, size = accumulate(sizes, initial=147)
+    # Version, size, copyright, type (outlines of a printer), point size, resolutions, ascent,
+    # leadings
+    header = pack("<HI60s7H", 256, size, b"Fixture", 129, 10, 300, 300, 500, 0, 0)
+    # Italic, underlined, struck out, weight, character set, width (variable), height, pitch and
+    # family, average and largest widths
+    header += pack("<3BHBHHBHH", 0, 0, 0, 400, 0, 0, 1000, 49, 500, 500)
+    # First, last, default and breaking characters, unused size, device, family, no bitmap
+    header += pack("<4BH4I", 65, 65, 0, 0, 0, device, family, 0, 0)
+    # Size, metrics, widths, no origin, kerning by pairs, no other one, name, reserved field
+    header += pack("<H7I", 30, start, widths, 0, pairs, 0, name, 0)
+    # Size, point size, orientation, height, scales, units, heights and depth of the letters
+    header += pack("<11h", 52, 240, 0, 1000, 3, 1000, 1000, 500, 500, 500, 0)
+    # Slant, positions and sizes of the indexes, then of the underlines and of the strikeout
+    header += pack("<13h", 0, -500, 250, 500, 500, 100, 50, 50, 100, 25, 25, 250, 50)
+    # Numbers of pairs and of the other kernings
+    return header + pack("<HH", 1, 0) + b"".join(names) + width + kerning
+
+
+# Bitmap fonts
+
+BITMAP_PROPERTIES = {
+    "FAMILY_NAME": "Fixture",
+    "PIXEL_SIZE": 1,
+    "CHARSET_REGISTRY": "ISO10646",
+    "CHARSET_ENCODING": "1",
+    "FONT_ASCENT": 1,
+    "FONT_DESCENT": 0,
+}
+
+# Draws the letter A
+dotted = python(
+    "from PIL import ImageFont; font = ImageFont.truetype(path, 1);"
+    "print(font.getname()[0], font.getmask('A').getbbox(), font.getlength('A'))",
+    "pillow",
+    output="Fixture (0, 0, 1, 1) 1.0",
+)
+
+
+@fixture("font/glyph_bitmap_distribution_format.bdf", opens=dotted)
+def glyph_bitmap_distribution_format() -> bytes:
+    """A pixel for the letter A."""
+    # The texts are between double quotes
+    properties = [f"{name} {json.dumps(value)}" for name, value in BITMAP_PROPERTIES.items()]
+    header = ["STARTFONT 2.1", "FONT Fixture", "SIZE 1 72 72", "FONTBOUNDINGBOX 1 1 0 0"]
+    header += [f"STARTPROPERTIES {len(properties)}", *properties, "ENDPROPERTIES", "CHARS 1"]
+    glyph = ["STARTCHAR A", "ENCODING 65", "SWIDTH 1000 0", "DWIDTH 1 0", "BBX 1 1 0 0"]
+    return "\n".join([*header, *glyph, "BITMAP", "80", "ENDCHAR", "ENDFONT", ""]).encode()
+
+
+@fixture("font/portable_compiled_format.pcf", opens=dotted)
+def portable_compiled_format() -> bytes:
+    """A pixel for the letter A, in the tables that an X server needs."""
+    texts = entries = b""
+    for name, value in BITMAP_PROPERTIES.items():
+        entries += pack("<I", len(texts))
+        texts += name.encode() + b"\0"
+        if isinstance(value, str):
+            entries += pack("<BI", 1, len(texts))
+            texts += value.encode() + b"\0"
+        else:
+            entries += pack("<BI", 0, value)
+    count = pack("<I", 1)
+    # Left and right sides, width, ascent, descent, attributes
+    metrics = pack("<6h", 0, 1, 1, 1, 0, 0)
+    tables = {
+        # Properties: number, positions of the names, kinds, values, then the texts
+        1: pack("<I", len(BITMAP_PROPERTIES)) + align(entries, 4) + pack("<I", len(texts)) + texts,
+        # Accelerators: no overlap, constant metrics that fill the cell, constant width, ink inside
+        # the cell, same metrics for the ink, left to right, ascent, descent, overlap, extremes
+        2: pack("<8B3I", 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0) + metrics * 2,
+        4: count + metrics,
+        # Bitmaps: position, sizes for the four alignments of the rows, only row
+        8: count + pack("<5I", 0, 1, 2, 4, 8) + b"\x80",
+        # Encoding: first and last characters, first and last rows, default character, glyph
+        32: pack("<6H", 65, 65, 0, 0, 65, 0),
+    }
+    # Numbers in little-endian order, bits from the most significant one, rows of bytes
+    order = pack("<I", 8)
+    directory = body = b""
+    for kind, content in tables.items():
+        data = align(order + content, 4)
+        position = 8 + 16 * len(tables) + len(body)
+        directory += pack("<I", kind) + order + pack("<II", len(data), position)
+        body += data
+    return b"\1fcp" + pack("<I", len(tables)) + directory + body
+
+
+@fixture(
+    "font/data_fork_suitcase.dfont",
+    opens=python(
+        "from fontTools.ttLib import TTFont;"
+        "font = TTFont(path, res_name_or_index=1, checkChecksums=2);"
+        "[font[name] for name in font.keys()];"
+        "from PIL import ImageFont; print(ImageFont.truetype(path, 40).getmask('A').getbbox())",
+        *("fonttools", "pillow"),
+        output="(0, 0, 20, 20)",
+    ),
+)
+def data_fork_suitcase() -> bytes:
+    """A triangle for the letter A, in the resources of a font and of its family."""
+    # Flags (no table of widths), identifier, first and last characters, then ascent, descent,
+    # leading and greatest width of a font of one point, in 4096ths
+    family = pack(">8h", 0x4000, 1024, 65, 65, 2048, 0, 0, 2048)
+    # No other table, no style, version, then the only font: size and style (any), identifier
+    family += zeros(12 + 18 + 4) + pack(">5h", 1, 0, 0, 0, 1024)
+    types = references = data = b""
+    resources = {b"FOND": (0, family), b"sfnt": (-1, sfnt(tables()))}
+    for kind, (name, content) in resources.items():
+        # Kind, number of resources less one, position of the references
+        types += kind + pack(">HH", 0, 2 + 8 * len(resources) + len(references))
+        # Identifier, position of the name, no attribute, position of the content, reserved field
+        references += pack(">HhII", 1024, name, len(data), 0)
+        data += pack(">I", len(content)) + content
+    lists = pack(">H", len(resources) - 1) + types + references
+    # Map: reserved fields, no attribute, positions of the lists and of the names
+    index = zeros(24) + pack(">HH", 28, 28 + len(lists)) + lists + b"\7Fixture"
+    # Positions and sizes of the data and of the map, space for the system
+    return pack(">4I", 256, 256 + len(data), len(data), len(index)) + zeros(240) + data + index

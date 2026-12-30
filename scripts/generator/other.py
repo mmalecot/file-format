@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ciphers import aes_encrypt
 from containers import CREATOR, DATE, XML, der, pack, zeros
-from readers import MissingProgram, command, python, xmllint
+from readers import MissingProgram, command, every, python, xmllint
 from registry import Reader, fixture
 
 type Text = Callable[[], str]
@@ -126,6 +126,62 @@ def hypertext_markup_language_as_xml() -> bytes:
     <svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>
   </body>
 </html>
+""".encode()
+
+
+@fixture(
+    "other/hypertext_markup_language_3.html",
+    opens=python(
+        "import html5lib; parser = html5lib.HTMLParser(); page = parser.parse(open(path, 'rb'));"
+        "print([error for _, error, _ in parser.errors], *''.join(page.itertext()).split())",
+        "html5lib",
+        output="['expected-doctype-but-got-start-tag'] Fixture Hello",
+    ),
+)
+def hypertext_markup_language_without_type() -> bytes:
+    """A page without its type and optional tags, after an empty line and a comment."""
+    return b"""
+<!-- Fixture -->
+<title>Fixture</title>
+<p>Hello</p>
+"""
+
+
+@fixture(
+    "other/property_list_xml.plist",
+    opens=every(
+        xmllint, command("plistutil", "-i", "{}", "-f", "json", output='"Name": "Fixture"')
+    ),
+)
+def property_list_xml() -> bytes:
+    """A dictionary of one key."""
+    return f"""\
+{XML}<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" \
+"http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Name</key>
+  <string>Fixture</string>
+</dict>
+</plist>
+""".encode()
+
+
+@fixture(
+    "other/xml_schema_definition.xsd",
+    opens=python(
+        "import xmlschema; valid = xmlschema.XMLSchema(path).is_valid;"
+        "print(valid('<greeting>Hello</greeting>'), valid('<farewell>Hello</farewell>'))",
+        "xmlschema",
+        output="True False",
+    ),
+)
+def xml_schema_definition() -> bytes:
+    """A schema of the documents that contain a greeting."""
+    return f"""\
+{XML}<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="greeting" type="xs:string"/>
+</xs:schema>
 """.encode()
 
 
@@ -364,6 +420,71 @@ def vcalendar() -> bytes:
 def vcard() -> bytes:
     """A name."""
     return lines("BEGIN:VCARD", "VERSION:3.0", "N:Fixture;;;;", "FN:Fixture", "END:VCARD")
+
+
+def parsed(output: str) -> Reader:
+    """Returns a reader that parses a JSON text strictly and writes it on one line."""
+    code = "console.log(JSON.stringify(JSON.parse(fs.readFileSync('{}'))))"
+    return command("node", "-e", code, output=output)
+
+
+@fixture(
+    "other/javascript_object_notation_1.json",
+    opens=parsed(
+        r'{"string":"\"Hello\", é\n","number":-0.25,"object":{},"array":[1,2],'
+        '"true":true,"false":false,"null":null}'
+    ),
+)
+def javascript_object_notation() -> bytes:
+    """An object with a value of each type, on several lines."""
+    return rb"""{
+  "string": "\"Hello\", \u00e9\n",
+  "number": -2.5e-1,
+  "object": {},
+  "array": [1, 2],
+  "true": true,
+  "false": false,
+  "null": null
+}
+"""
+
+
+@fixture("other/javascript_object_notation_2.json", opens=parsed('[{"id":1,"name":"Fixture"}]\n'))
+def javascript_object_notation_array() -> bytes:
+    """An array on one line, without any space."""
+    return b'[{"id":1,"name":"Fixture"}]'
+
+
+@fixture(
+    "other/json_lines.jsonl",
+    opens=python(
+        "import jsonlines; print(*jsonlines.open(path))",
+        "jsonlines",
+        output="{'id': 1, 'name': 'Fixture'} {'id': 2, 'name': 'Hello'}\n",
+    ),
+)
+def json_lines() -> bytes:
+    """Two objects, one on each line."""
+    return b"""\
+{"id":1,"name":"Fixture"}
+{"id":2,"name":"Hello"}
+"""
+
+
+@fixture(
+    "document/jupyter_notebook.ipynb",
+    opens=python(
+        "import nbformat; notebook = nbformat.read(path, nbformat.NO_CONVERT);"
+        "nbformat.validate(notebook); print(notebook.nbformat, notebook.cells[0].source)",
+        "nbformat",
+        output="4 Hello",
+    ),
+)
+def jupyter_notebook() -> bytes:
+    """A notebook of one text, whose keys are in the order in which Jupyter sorts them."""
+    cell = {"cell_type": "markdown", "id": "fixture", "metadata": {}, "source": ["Hello"]}
+    notebook = {"cells": [cell], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    return f"{json.dumps(notebook, indent=1)}\n".encode()
 
 
 # Feed of one item

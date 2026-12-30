@@ -4,8 +4,8 @@ import hashlib
 import zlib
 from pathlib import Path
 
-from containers import CREATOR, DATE, align, pack, zeros
-from readers import Reader, command, emulator, python
+from containers import CREATOR, DATE, align, guid, pack, zeros
+from readers import Reader, command, emulator, every, python
 from registry import fixture
 
 
@@ -512,6 +512,210 @@ def nintendo_switch_executable() -> bytes:
     header += zeros(32) + pack("<III", *map(len, segments)) + zeros(28) + zeros(24)
     header += b"".join(hashlib.sha256(segment).digest() for segment in segments)
     return header + b"\0" + b"".join(segments)
+
+
+@fixture(
+    "executable/program_database_1.pdb",
+    opens=command("llvm-pdbutil", "dump", "--summary", "--types", "{}", output="`Fixture`"),
+)
+def program_database() -> bytes:
+    """The debug information of Visual C++ for a program that uses a structure."""
+    identifier = guid("00000000-0000-0000-0000-000000000001")
+    # Version, date, age, identifier
+    information = pack("<III", 20000404, DATE, 1) + identifier
+    # Names of the streams (none): size, then number of entries, capacity, two sets of bits
+    information += pack("<IIIII", 0, 0, 1, 0, 0)
+    # Kind, number of members, options (declaration), their list, base, methods, size, name
+    structure = pack("<HHHIIIH", 0x1505, 0, 0x80, 0, 0, 0, 0) + b"Fixture\0\xf2\xf1"
+    # Version, size of this header, first number, last number, size of the types
+    types = pack("<IIIII", 20040203, 56, 0x1000, 0x1001, len(structure) + 2)
+    # Streams of the hashes (none), size of a hash, number of groups, parts of the hashes
+    types += pack("<HHII", 0xFFFF, 0xFFFF, 4, 0x3FFFF) + zeros(24)
+    types += pack("<H", len(structure)) + structure
+    # Signature, version, age, then streams of the symbols (none) and versions of the linker
+    modules = pack("<iIIHHHHHH", -1, 19990903, 1, 0xFFFF, 0x8E00, 0xFFFF, 0, 0xFFFF, 0)
+    # Sizes of the lists (none), flags, processor (x86-64), reserved
+    modules += zeros(32) + pack("<HHI", 0, 0x8664, 0)
+    streams = (b"", information, types, modules)
+    # Number of streams, size and block of each one
+    directory = pack("<I4I", len(streams), *map(len, streams)) + pack("<III", 5, 6, 7)
+    blocks = (
+        # Signature, size of a block, map of the free blocks, number of blocks
+        b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0"
+        + pack("<III", 512, 1, 8)
+        # Size of the directory, reserved, block that gives its place
+        + pack("<III", len(directory), 0, 3),
+        # The first eight blocks are used
+        b"\0".ljust(512, b"\xff"),
+        b"\0".ljust(512, b"\xff"),
+        pack("<I", 4),
+        directory,
+        *streams[1:],
+    )
+    return b"".join(align(block, 512) for block in blocks)
+
+
+@fixture(
+    "executable/program_database_2.pdb",
+    opens=every(
+        python(
+            "from symbolic.debuginfo import Archive; [file] = Archive.open(path).iter_objects();"
+            " print(file.file_format, file.debug_id)",
+            "symbolic",
+            output="portablepdb 00000000-0000-0000-0000-000000000001-",
+        ),
+        command(
+            *("pwsh", "-NoProfile", "-Command"),
+            "$file = [IO.File]::OpenRead('{}');"
+            " $file = [Reflection.Metadata.MetadataReaderProvider]::FromPortablePdbStream($file);"
+            " $reader = $file.GetMetadataReader(); $method = @($reader.MethodDebugInformation)[0];"
+            " $line = @($reader.GetMethodDebugInformation($method).GetSequencePoints())[0];"
+            " $reader.GetString($reader.GetDocument($line.Document).Name) + ':' + $line.StartLine",
+            output="fixture.cs:1\n",
+        ),
+    ),
+)
+def program_database_portable() -> bytes:
+    """The debug information of .NET for a method whose code comes from one line."""
+    # Identifier, method that starts the program, set of the other tables (methods), their rows
+    identity = guid("00000000-0000-0000-0000-000000000001") + pack("<I", DATE)
+    identity += pack("<IQI", 0x06000001, 1 << 6, 1)
+    # Reserved, version, size of the references, reserved, sets of tables: present, sorted
+    tables = pack("<IBBBBQQ", 0, 2, 0, 0, 1, 1 << 0x30 | 1 << 0x31, 0)
+    # Rows of each table, then source: name, kind of hash, hash (none), language
+    tables += pack("<IIHHHH", 1, 1, 12, 0, 0, 1)
+    # Method: source, lines
+    tables += pack("<HH", 1, 15)
+    # Visual C#
+    languages = guid("3f5162f8-07c6-11d3-9053-00c04fa302a1")
+    # Part of the name, name without separator, line: variables, offset, size, line, column
+    values = b"\0" + b"\x0afixture.cs" + b"\2\0\1" + b"\6\0\0\0\1\1\1"
+    streams = {b"#Pdb": identity, b"#~": tables, b"#GUID": languages, b"#Blob": align(values, 4)}
+    # Signature, version, reserved, size and text of the version, flags, number of streams
+    header = b"BSJB" + pack("<HHII12sHH", 1, 1, 0, 12, b"PDB v1.0", 0, len(streams))
+    offset = len(header) + sum(8 + len(align(name + b"\0", 4)) for name in streams)
+    for name, stream in streams.items():
+        # Offset, size, name
+        header += pack("<II", offset, len(stream)) + align(name + b"\0", 4)
+        offset += len(stream)
+    return header + b"".join(streams.values())
+
+
+@fixture("executable/hermes_bytecode.hbc", opens=command("hermes", "-b", "{}", output="Hello"))
+def hermes_bytecode() -> bytes:
+    """A program for version 96 of the virtual machine that prints `Hello`."""
+    strings = b"Hello" + b"global" + b"print"
+    # GetGlobalObject 0; TryGetById 1, 0, 0, "print"; LoadConstString 2, "Hello"
+    code = bytes.fromhex("3000 390100000200 73020000")
+    # LoadConstUndefined 0; Call2 0, 1, 0, 2; Ret 0
+    code += bytes.fromhex("7600 5300010002 5c00")
+    start = 168 + len(strings)
+    end = start + len(code) + 3 & ~3
+    # Signature, version, hash of the source
+    header = pack("<QI", 0x1F1903C103BC1FC6, 96) + hashlib.sha1(b'print("Hello")').digest()
+    # Size, first function, functions, runs of strings, names, strings, long strings, their size
+    header += pack("<IIIIIIII", end + 48, 0, 1, 2, 1, 3, 0, len(strings))
+    # Integers, expressions, arrays, objects, segment, modules, sources (none), debug information
+    header += zeros(40) + pack("<I", end) + zeros(20)
+    # Offset and parameters, size and name, offset of the information and registers, options
+    header += pack("<IIII", start | 1 << 25, len(code) | 1 << 15, end | 11 << 25, 2 << 24)
+    # Two strings, then a name and its hash
+    header += pack("<III", 2, 1 << 31 | 1, 0xA689F65B)
+    # Offset and length of each string
+    header += pack("<III", 0 << 1 | 5 << 24, 5 << 1 | 6 << 24, 11 << 1 | 5 << 24)
+    # The debug information is empty
+    content = align(header + strings + code, 4) + zeros(28)
+    return content + hashlib.sha1(content).digest()
+
+
+@fixture(
+    "executable/python_bytecode.pyc",
+    opens=command(
+        *("uv", "run", "--quiet", "--no-project", "--python", "3.14", "python", "-c"),
+        "from importlib.machinery import SourcelessFileLoader as Loader;"
+        " exec(Loader('fixture', '{}').get_code('fixture'))",
+        output="Hello",
+    ),
+)
+def python_bytecode() -> bytes:
+    """A module for Python 3.14 that prints `Hello`."""
+
+    def data(content: bytes) -> bytes:
+        # Kind, length, content
+        return b"s" + pack("<I", len(content)) + content
+
+    def text(content: bytes) -> bytes:
+        # Kind, length, content
+        return b"z" + pack("<B", len(content)) + content
+
+    def group(*values: bytes) -> bytes:
+        # Kind, number of values, values
+        return b")" + pack("<B", len(values)) + b"".join(values)
+
+    # RESUME 0; LOAD_NAME print; PUSH_NULL; LOAD_CONST "Hello"
+    instructions = bytes.fromhex("8000 5d00 2100 5200")
+    # CALL 1, with room for its cache; POP_TOP; LOAD_CONST None; RETURN_VALUE
+    instructions += bytes.fromhex("3401 000000000000 1f00 5201 2300")
+    return (
+        # Signature, flags, date and size of the source
+        pack("<H2sIII", 3627, b"\r\n", 0, DATE, len('print("Hello")\n'))
+        # Kind, which others may refer to, arguments (none), size of the stack, flags
+        + pack("<BIIIII", ord("c") | 0x80, 0, 0, 0, 3, 0)
+        + data(instructions)
+        # Constants, names, local variables and their kinds
+        + group(text(b"Hello"), b"N")
+        + group(text(b"print"))
+        + group()
+        + data(b"")
+        # File, name, full name, first line
+        + text(b"fixture.py")
+        + text(b"<module>") * 2
+        + pack("<I", 1)
+        # Lines: 8 words then 3 ones on the first line; exceptions
+        + data(bytes.fromhex("ef00 ea00"))
+        + data(b"")
+    )
+
+
+@fixture(
+    "executable/nintendo_relocatable_object.nro",
+    opens=every(
+        command(
+            "nstool",
+            *("-t", "nro", "{}"),
+            output="     .text:\n      Offset:     0x0\n      Size:       0x1000\n"
+            "    .ro:\n      Offset:     0x1000\n      Size:       0x1000\n"
+            "    .data:\n      Offset:     0x2000\n      Size:       0x1000\n",
+        ),
+        python(
+            "from unicorn import Uc, arm64_const as arm; program = open(path, 'rb').read();"
+            " cpu = Uc(2, 0); cpu.mem_map(0, len(program)); cpu.mem_write(0, program);"
+            " cpu.reg_write(arm.UC_ARM64_REG_X0, 1); cpu.reg_write(arm.UC_ARM64_REG_LR, 64);"
+            " cpu.emu_start(0, 64); print('result:', cpu.reg_read(arm.UC_ARM64_REG_X0))",
+            "unicorn",
+            output="result: 0\n",
+        ),
+    ),
+)
+def nintendo_relocatable_object() -> bytes:
+    """A homebrew program for the Nintendo Switch that ends at once.
+
+    Its code, its constants and its data must each fill a page of 4 KB.
+    """
+    page = 4096
+    # b 128, which skips the header; offset of the module, reserved
+    header = pack("<IIII", 0x14000020, page, 0, 0)
+    # Signature, version, size of the file, flags
+    header += b"NRO0" + pack("<III", 0, 3 * page, 0)
+    # Offset and size of the code, of the constants and of the data, empty memory, reserved
+    header += pack("<IIIIIIII", 0, page, page, page, 2 * page, page, 0, 0)
+    # Identifier, handle, reserved, then positions of the interfaces and of the symbols (none)
+    header += zeros(32) + zeros(8) + zeros(24)
+    # ldr w0, the first word of the data (8,064 bytes further); ret
+    code = pack("<II", 0x18000000 | 8064 // 4 << 5, 0xD65F03C0)
+    # Signature, then offsets of the links, of the empty memory, of the errors and of the module
+    module = b"MOD0" + pack("<IIIIII", page, 2 * page, 2 * page, 0, 0, 2 * page)
+    return align(header + code, page) + align(module, page) + zeros(page)
 
 
 @fixture("executable/xbox_executable.xbe", incomplete="the signature of Microsoft")

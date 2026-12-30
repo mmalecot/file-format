@@ -10,7 +10,21 @@ from containers import (
     relationships,
     zeros,
 )
-from office import atom, container, node, open_office, star_drawing, star_office, uniform_office
+from office import (
+    atom,
+    container,
+    flat_open_document,
+    iwork,
+    iwork_text,
+    iwork_xml,
+    node,
+    open_office,
+    protobuf,
+    reference,
+    star_drawing,
+    star_office,
+    uniform_office,
+)
 from readers import command, libreoffice
 from registry import fixture
 
@@ -190,16 +204,19 @@ def office_open_xml_presentation() -> bytes:
     )
 
 
+SVG = ' xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"'
+
+TEXT = "<draw:text-box><text:p>Hello</text:p></draw:text-box>"
+FRAME = f'<draw:frame svg:width="9cm" svg:height="9cm">{TEXT}</draw:frame>'
+PAGE = f'<draw:page draw:master-page-name="">{FRAME}</draw:page>'
+
+
 def open_document_slide(suffix: str = "") -> bytes:
     """Returns an OpenDocument presentation of one slide with a text."""
-    names = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
-    text = "<draw:text-box><text:p>Hello</text:p></draw:text-box>"
-    frame = f'<draw:frame svg:width="9cm" svg:height="9cm">{text}</draw:frame>'
-    page = f'<draw:page draw:master-page-name="">{frame}</draw:page>'
     return open_document(
         f"application/vnd.oasis.opendocument.presentation{suffix}",
-        f"<office:presentation>{page}</office:presentation>",
-        f' xmlns:svg="{names}"',
+        f"<office:presentation>{PAGE}</office:presentation>",
+        SVG,
     )
 
 
@@ -213,6 +230,19 @@ def opendocument_presentation() -> bytes:
 def opendocument_presentation_template() -> bytes:
     """A slide with a text."""
     return open_document_slide("-template")
+
+
+@fixture("presentation/opendocument_presentation_flat_xml.fodp", opens=presented)
+def opendocument_presentation_flat_xml() -> bytes:
+    """A slide with a text."""
+    body = f"<office:presentation>{PAGE}</office:presentation>"
+    return flat_open_document("presentation", body, SVG)
+
+
+@fixture("image/opendocument_graphics_flat_xml.fodg", opens=presented)
+def opendocument_graphics_flat_xml() -> bytes:
+    """A page with a text."""
+    return flat_open_document("graphics", f"<office:drawing>{PAGE}</office:drawing>", SVG)
 
 
 def open_office_slide(suffix: str = "") -> bytes:
@@ -378,3 +408,130 @@ def corel_presentations7() -> bytes:
 def wordperfect_presentations() -> bytes:
     """A slide with a rectangle and a text, for the version 2."""
     return perfect_presentation(2)
+
+
+@fixture("presentation/apple_keynote_1.key", opens=command("key2text", "{}", output="Hello"))
+def apple_keynote09() -> bytes:
+    """A slide with a title, for Keynote '09."""
+    size = 'sfa:w="1024" sfa:h="768"'
+
+    def sheet(name: str, content: str) -> str:
+        """Returns a stylesheet and the reference to the only style of slide."""
+        style = '<key:style-ref sfa:IDREF="style"/>'
+        return f'<key:stylesheet sfa:ID="{name}">{content}</key:stylesheet>{style}'
+
+    def layer(kind: str, drawables: str = "") -> str:
+        return (
+            f'<sf:layer sfa:ID="{kind}"><sf:type><sf:string sfa:string="BG{kind}Layer"/></sf:type>'
+            f"<sf:drawables>{drawables}</sf:drawables></sf:layer>"
+        )
+
+    def page(*layers: str) -> str:
+        return f"<key:page><sf:layers>{''.join(layers)}</sf:layers></key:page>"
+
+    geometry = (
+        '<sf:geometry><sf:naturalSize sfa:w="800" sfa:h="200"/><sf:size sfa:w="800" sfa:h="200"/>'
+        '<sf:position sfa:x="100" sfa:y="100"/></sf:geometry>'
+    )
+    styles = (
+        '<key:slide-style sfa:ID="style"><sf:property-map/></key:slide-style>'
+        '<sf:paragraphstyle sfa:ID="text"><sf:property-map/></sf:paragraphstyle>'
+        '<sf:placeholder-style sfa:ID="place"><sf:property-map>'
+        f"<sf:geometry>{geometry}</sf:geometry></sf:property-map></sf:placeholder-style>"
+    )
+    master = (
+        '<key:master-slide sfa:ID="master" key:name="Fixture">'
+        + sheet("inherited", '<sf:parent-ref sfa:IDREF="styles"/>')
+        + f"{page(layer('MasterSlide'))}</key:master-slide>"
+    )
+    theme = (
+        f'<key:theme key:name="Fixture"><key:size {size}/>'
+        f'<key:stylesheet sfa:ID="styles"><sf:styles>{styles}</sf:styles></key:stylesheet>'
+        f"<key:master-slides>{master}</key:master-slides></key:theme>"
+    )
+    title = (
+        f'<key:title-placeholder sfa:ID="title">{geometry}'
+        '<sf:style><sf:placeholder-style-ref sfa:IDREF="place"/></sf:style>'
+        '<key:text><sf:text-storage sf:kind="textbox"><sf:stylesheet-ref sfa:IDREF="own"/>'
+        '<sf:text-body><sf:p sf:style="text">Hello</sf:p></sf:text-body></sf:text-storage>'
+        "</key:text></key:title-placeholder>"
+    )
+    proxy = '<sf:proxy-master-layer><sf:layer-ref sfa:IDREF="MasterSlide"/></sf:proxy-master-layer>'
+    drawing = layer("SlideForeground", '<key:title-placeholder-ref sfa:IDREF="title"/>')
+    slide = (
+        '<key:slide sfa:ID="slide" key:depth="0">'
+        + sheet("own", '<sf:parent-ref sfa:IDREF="inherited"/>')
+        + title
+        + page(layer("SlideBackground"), proxy, drawing)
+        + '<key:master-ref sfa:IDREF="master"/></key:slide>'
+    )
+    return iwork_xml(
+        "index.apxl",
+        "key:presentation",
+        f"<key:size {size}/><key:theme-list>{theme}</key:theme-list>"
+        f"<key:slide-list>{slide}</key:slide-list><key:ui-state/>",
+    )
+
+
+def keynote(nested: bool) -> bytes:
+    """Returns a slide with a title, for Keynote 6 (2013) and later."""
+
+    def point(x: float, y: float) -> bytes:
+        return protobuf((1, x), (2, y))
+
+    def slide_node(number: int, field: int, target: int) -> tuple[int, int, bytes]:
+        """Returns a node of the tree of slides, which has a child (1) or a slide (2)."""
+        # Hidden, collapsed, with builds, with a transition
+        return number, 4, protobuf((field, reference(target)), (4, 0), (5, 0), (6, 0), (7, 0))
+
+    def slide(number: int, *fields: tuple[int, bytes]) -> tuple[int, int, bytes]:
+        # Style, attributes of the transition, part of the document
+        fields = ((1, reference(5)), (4, protobuf((2, b""))), *fields, (19, 1))
+        return number, 5, protobuf(*fields)
+
+    # Theme, root of the tree of slides, size, stylesheet
+    show = [(2, reference(7)), (3, protobuf((1, reference(8)))), (4, point(1024.0, 768.0))]
+    show.append((5, reference(3)))
+    objects = [
+        # Show, state of the application
+        (1, 1, protobuf((2, reference(6)), (3, protobuf((1, b""))))),
+        (6, 2, protobuf(*show)),
+        # Stylesheet and name, master slide
+        (7, 10, protobuf((1, protobuf((1, reference(3)), (3, "Fixture"))), (2, reference(10)))),
+        slide_node(8, 1, 9),
+        slide_node(9, 2, 11),
+        slide_node(10, 2, 12),
+    ]
+    # Position, size, valid width and height, angle
+    geometry = [(1, point(100.0, 100.0)), (2, point(800.0, 200.0)), (3, 3), (4, 0.0)]
+    shape = protobuf((1, protobuf((1, protobuf(*geometry)), (2, reference(11)))))
+    title = protobuf((1, protobuf((1, shape), (2, reference(14)))), (2, 2))
+    # Styles of paragraph and of slide
+    return iwork(
+        {4: 2022, 5: 9},
+        ("Document", [11, 12], objects),
+        # Title, master slide
+        (
+            "Slide",
+            [12],
+            [
+                slide(11, (5, reference(13)), (17, reference(12))),
+                (13, 7, title),
+                iwork_text(14, 3, "Hello"),
+            ],
+        ),
+        ("MasterSlide", [], [slide(12)]),
+        nested=nested,
+    )
+
+
+@fixture("presentation/apple_keynote_2.key", opens=command("key2text", "{}", output="Hello"))
+def apple_keynote() -> bytes:
+    """A slide with a title, for the versions since 2013."""
+    return keynote(nested=False)
+
+
+@fixture("presentation/apple_keynote_3.key", opens=presented)
+def apple_keynote_with_nested_index() -> bytes:
+    """The same slide, with its components in another archive, as some versions write them."""
+    return keynote(nested=True)

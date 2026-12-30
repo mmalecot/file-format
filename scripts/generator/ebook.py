@@ -27,7 +27,7 @@ def calibre(path: Path) -> None:
         "from epubcheck import EpubCheck; print(EpubCheck(path).messages)", "epubcheck", output="[]"
     ),
 )
-def electronic_publication() -> bytes:
+def electronic_publication(media_type: str = "application/epub+zip") -> bytes:
     """A table of contents, which is the only page of the book."""
     container = (
         f'{XML}<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">'
@@ -50,12 +50,26 @@ def electronic_publication() -> bytes:
     )
     return zip_file(
         {
-            "mimetype": "application/epub+zip",
+            "mimetype": media_type,
             "META-INF/container.xml": container,
             "book.opf": package,
             "page.xhtml": page,
         }
     )
+
+
+@fixture(
+    "ebook/apple_ibooks.ibooks",
+    # The media type, which is not that of EPUB, is all that the checker finds wrong
+    opens=python(
+        "from epubcheck import EpubCheck; print([m.id for m in EpubCheck(path).messages])",
+        "epubcheck",
+        output="['PKG-007']",
+    ),
+)
+def apple_ibooks() -> bytes:
+    """The same book, under the media type of iBooks Author."""
+    return electronic_publication("application/x-ibooks+zip")
 
 
 def fictionbook(head: str = XML) -> bytes:

@@ -17,6 +17,7 @@ from containers import (
     elementary_stream,
     full_box,
     guid,
+    iff,
     matroska,
     movie,
     ogg,
@@ -28,7 +29,7 @@ from containers import (
     zeros,
     zlib_stream,
 )
-from readers import command
+from readers import command, every, python
 from registry import Reader, fixture
 
 
@@ -40,8 +41,16 @@ def decoded(container: str, *streams: str) -> Reader:
     """
     entries = "stream=codec_name,width,height,nb_read_frames:format=format_name"
     entries = f"program=program_num,pmt_pid:{entries}"
-    options = ["-v", "error", "-count_frames", "-show_entries", entries, "-of", "compact=p=0:nk=1"]
+    options = ["-v", "error", "-fflags", "discardcorrupt", "-count_frames"]
+    options += ["-show_entries", entries, "-of", "compact=p=0:nk=1"]
     return command("ffprobe", *options, "{}", output="\n".join([*streams, container]), quiet=True)
+
+
+def described(output: str, *fields: str) -> Reader:
+    """Returns a reader that looks with MediaInfo for these fields of the last track of a file."""
+    values = ", ".join(f"track.{field}" for field in fields)
+    code = "from pymediainfo import MediaInfo; track = MediaInfo.parse(path).tracks[-1]"
+    return python(f"{code}; print({values})", "pymediainfo", output=output)
 
 
 def mpeg_video(version: int) -> bytes:
@@ -393,19 +402,23 @@ def bdav_mpeg2_transport_stream() -> bytes:
     )
 
 
-@fixture("video/webm.webm", opens=decoded("matroska", "vp8|1|1|1"))
-def webm() -> bytes:
-    """One gray picture of one pixel, encoded with VP8."""
+def vp8_picture() -> bytes:
+    """Returns a gray picture of one pixel, encoded with VP8."""
     # Null bytes stand for null values and for the first choice of each decision: all the settings,
     # then the averages of the 16 blocks of luminance and of the chrominance, and no coefficient
     settings, coefficients = zeros(10), zeros(8)
     # Size of the settings, picture shown, version, key picture
     picture = (len(settings) << 5 | 1 << 4).to_bytes(3, "little")
     # Start code, width, height
-    picture += b"\x9d\x01\x2a" + pack("<HH", 1, 1) + settings + coefficients
+    return picture + b"\x9d\x01\x2a" + pack("<HH", 1, 1) + settings + coefficients
+
+
+@fixture("video/webm.webm", opens=decoded("matroska", "vp8|1|1|1"))
+def webm() -> bytes:
+    """One gray picture of one pixel, encoded with VP8."""
     track = element("83", b"\1") + element("86", b"V_VP8")
     track += element("E0", element("B0", b"\1"), element("BA", b"\1"))
-    return matroska(b"webm", track, picture)
+    return matroska(b"webm", track, vp8_picture())
 
 
 @fixture("video/ogg_media.ogm", opens=decoded("ogg", "mpeg4|16|16|1"))
@@ -976,3 +989,350 @@ def material_exchange_format() -> bytes:
     # Stream and position of each partition, size of this list
     end = unit("020501010d010201011101", pack(">IQIQI", 1, 0, 0, footer, 48))
     return header + partition("04", footer, 0, len(index), 2, 0, 0) + index + end
+
+
+@fixture("video/ivf.ivf", opens=decoded("ivf", "vp8|1|1|1"))
+def ivf() -> bytes:
+    """One gray picture of one pixel, encoded with VP8."""
+    picture = vp8_picture()
+    # Version, size of the header, codec, width, height, pictures per second, unit, pictures
+    header = b"DKIF" + pack("<HH4sHHIII4x", 0, 32, b"VP80", 1, 1, 1, 1, 1)
+    # Size and time of the picture
+    return header + pack("<IQ", len(picture), 0) + picture
+
+
+# FFmpeg does not look at the text that starts the file
+@fixture("video/nut.nut", opens=every(decoded("nut", "rawvideo|1|1|1"), described("Nut", "format")))
+def nut() -> bytes:
+    """One raw picture of one pixel."""
+
+    def number(value: int) -> bytes:
+        """Returns a number by groups of 7 bits, from the most to the least significant ones."""
+        data = bytes([value & 0x7F])
+        while value := value >> 7:
+            data = bytes([value & 0x7F | 0x80]) + data
+        return data
+
+    def packet(start: str, *values: int, end: bytes = b"") -> bytes:
+        """Returns a start code, a size, numbers, other data and their checksum."""
+        data = b"".join(number(value) for value in values) + end
+        data += pack(">I", crc(data, 32, 0x04C11DB7))
+        return bytes.fromhex(start) + number(len(data)) + data
+
+    # Version, streams, longest distance between two packets, one unit of time: a second
+    main = [3, 1, 1024, 1, 1, 1]
+    # Meaning of the 255 codes that start a frame: an invalid one, a key picture of one byte, the
+    # end of the stream a second later, and invalid ones
+    for flags, time, size, count in (
+        (0x2000, 0, 0, 1),
+        (1, 0, 1, 1),
+        (3, 1, 0, 1),
+        (0x2000, 0, 0, 252),
+    ):
+        # Flags, number of fields, time, factor of the size, stream, size, reserved, count
+        main += [flags, 6, time, 1, 0, size, 0, count]
+    # Stream, type (video), codec, unit of time, bits of the times, distance between them, delay,
+    # flags, no data of the codec, width, height, square pixels, color space (unknown)
+    stream = [0, 0, 4, *b"Y800", 0, 7, 1, 0, 0, 0, 1, 1, 1, 1, 0]
+    # No beginning shared by the frames, flags
+    headers = packet("4e4d7a561f5f04ad", *main, 0, 0) + packet("4e5311405bf2f9db", *stream)
+    start = b"nut/multimedia container\0" + headers
+    # Time, distance to the previous packet of this kind, then the picture and the end of the stream
+    data = packet("4e4be4adeeca4569", 0, 0) + b"\1\x80\2"
+    # Last time, number of these packets, position in units of 16 bytes, no key picture before it,
+    # size of this index
+    index = packet("4e58dd672f23e64e", 1, 1, len(start) // 16, 3, end=pack(">Q", 25))
+    # Every file repeats its headers twice
+    return start + data + headers * 2 + index
+
+
+def digital_video(sequences: int) -> bytes:
+    """Returns a gray picture of a digital video, made of the given number of sequences."""
+    fifty = sequences == 12
+
+    def block(kind: int, sequence: int, number: int, data: bytes = b"") -> bytes:
+        # Section with its arbitrary bits, sequence, number in the section
+        return (bytes([kind << 5 | 0x1F, sequence << 4 | 7, number]) + data).ljust(80, b"\xff")
+
+    # System, application, then what is valid: no sound, but the picture and the subcode
+    header = bytes([0xBF if fifty else 0x3F, 0xF8, 0xF8, 0x78, 0x78])
+    # Source: system, type (25 Mbit/s), then its control: free copy, format 4:3, both fields
+    source = bytes([0x60, 0xFF, 0xFF, 0xE0 if fifty else 0xC0, 0xFF]) + b"\x61\x3f\xc8\xfc\xff"
+    # Quantizer, then four blocks of luminance and two of chrominance: average (gray), end
+    picture = b"\x0f" + b"\0\6".ljust(14, b"\0") * 4 + b"\0\6".ljust(10, b"\0") * 2
+    data = b""
+    for sequence in range(sequences):
+        half = 0x80 if sequence < sequences // 2 else 0
+        data += block(0, sequence, 0, header)
+        for number in range(2):
+            # Half of the picture, number, then time code
+            codes = [bytes([half | 0x0F, 0xF0 | 6 * number + index, 0xFF]) for index in range(6)]
+            data += block(1, sequence, number, b"".join(c + b"\x13\0\x80\x80\xc0" for c in codes))
+        # The source goes to the first packs or to the end, to be read from any part of a tape
+        first, last = (b"", source) if sequence % 2 == 0 else (source, b"")
+        data += block(2, sequence, 0, first) + block(2, sequence, 1)
+        data += block(2, sequence, 2, b"\xff" * 45 + last)
+        for number in range(135):
+            if number % 15 == 0:
+                data += block(3, sequence, number // 15)
+            data += block(4, sequence, number, picture)
+    return data
+
+
+TAPE = ["standard", "duration", "time_code_of_first_frame"]
+
+
+@fixture(
+    "video/digital_video_1.dv",
+    opens=every(decoded("dv", "dvvideo|720|480|1"), described("NTSC 33 00:00:00:00", *TAPE)),
+)
+def digital_video_60() -> bytes:
+    """One gray picture for the systems of 60 fields per second, whose size is always the same."""
+    return digital_video(10)
+
+
+@fixture(
+    "video/digital_video_2.dv",
+    opens=every(decoded("dv", "dvvideo|720|576|1"), described("PAL 40 00:00:00:00", *TAPE)),
+)
+def digital_video_50() -> bytes:
+    """One gray picture for the systems of 50 fields per second, whose size is always the same."""
+    return digital_video(12)
+
+
+@fixture("video/phantom_cine.cine", opens=decoded("cine", "rawvideo|16|1|1"))
+def phantom_cine() -> bytes:
+    """One gray line of 16 pixels, the narrowest picture that the cameras make.
+
+    The settings of the camera take 5,740 bytes, and the shorter ones of older versions are refused.
+    """
+    settings = bytearray(5740)
+    for offset, data in {
+        0x8C: pack("<2sH", b"ST", len(settings)),
+        # Width, height
+        0x2E1: pack("<HH", 16, 1),
+        # Pictures per second
+        0x300: pack("<I", 1),
+        # Version of the software, time zone, colors of the sensor (gray)
+        0x320: pack("<III", 671, 0, 0),
+        # Gains of the four parts of the sensor, rotation, gains of the view, bits per pixel
+        0x354: pack("<8fi2fI", *[1] * 8, 0, 1, 1, 8),
+        0x63C: b"Fixture",
+        # White level
+        0x1668: pack("<I", 255),
+    }.items():
+        settings[offset : offset + len(data)] = data
+    offsets = 44 + 40 + len(settings)
+    # Size of the header, compression (none), version, first picture and pictures of the recording,
+    # then of the file, positions of the next parts, date
+    header = b"CI" + pack("<HHHiIiI", 44, 0, 1, 0, 1, 0, 1)
+    header += pack("<IIIII", 44, 84, offsets, 0, DATE)
+    # Size of the header, width, height, planes, depth, compression, size, resolution, colors
+    header += pack("<IiiHHIIiiII", 40, 16, 1, 1, 8, 0, 16, 0, 0, 0, 0)
+    # Position of the picture, size of its notes, size of the picture
+    return header + settings + pack("<QII", offsets + 8, 8, 16) + b"\x80" * 16
+
+
+def nullsoft_frame() -> bytes:
+    """Returns the only frame of a Nullsoft video: 32 by 16 gray pixels, encoded with VP3."""
+    # Key picture, reserved bit, quality, codes of the size, version, type, reserved bits
+    picture = [(0, 1), (0, 1), (63, 6), (0, 4), (0, 4), (1, 5), (0, 1), (0, 2)]
+    # Codes of the averages, end of 8 to 15 blocks (all the 12 ones), codes of the coefficients
+    data = bits(*picture, (0, 8), (0b1011001110, 10), (4, 3), (0, 8))
+    # Video, sound, width, height, pictures per second, delay of the sound
+    frame = b"NSVsVP31NONE" + pack("<HHBh", 32, 16, 1, 0)
+    # Size of the picture, after 4 bits for the number of other data, and size of the sound
+    return frame + (len(data) << 4).to_bytes(3, "little") + pack("<H", 0) + data
+
+
+nullsoft = decoded("nsv", "vp3|32|16|1")
+
+
+@fixture(
+    "video/nullsoft_video_1.nsv",
+    opens=every(
+        nullsoft,
+        command("ffprobe", "-show_entries", "format_tags=Title", "{}", output="TAG:Title=Fixture"),
+    ),
+)
+def nullsoft_video() -> bytes:
+    """One gray picture of 32 by 16 pixels, after the header that files have."""
+    frame, metadata = nullsoft_frame(), b"Title='Fixture'"
+    size = 28 + len(metadata) + 4
+    # Sizes of the header and of the file, duration in milliseconds, size of the metadata, entries
+    # of the table of contents and used ones, metadata, position of the frame after this header
+    header = pack("<IIIIII", size, size + len(frame), 1000, len(metadata), 1, 1)
+    return b"NSVf" + header + metadata + zeros(4) + frame
+
+
+@fixture("video/nullsoft_video_2.nsv", opens=nullsoft)
+def nullsoft_video_without_header() -> bytes:
+    """One gray picture of 32 by 16 pixels, as in a stream."""
+    return nullsoft_frame()
+
+
+def nuppel(kind: bytes, size: int, **frames: bytes) -> bytes:
+    """Returns a NuppelVideo file, whose frames are named after their type and their compression."""
+    # The tables of the RTjpeg compression come first, even when nothing uses them
+    frames = {"DR": pack("<128I", *[1] * 128), **frames}
+    # Width, height, then the wanted ones (the same), progressive scan
+    header = kind + zeros(3) + pack("<IIIIc3x", size, size, 0, 0, b"P")
+    # Aspect ratio, pictures per second, pictures, sounds, texts, distance between key pictures
+    header += pack("<ddiiii", 1, 1, 1, 0, 0, 1)
+    # Type, key frame, filters, time, size
+    return header + b"".join(
+        name.encode() + pack("<HII", 0, 0, len(data)) + data for name, data in frames.items()
+    )
+
+
+@fixture("video/nuppelvideo_1.nuv", opens=decoded("nuv", "nuv|2|2|1"))
+def nuppelvideo() -> bytes:
+    """One raw picture of 2 by 2 pixels."""
+    return nuppel(b"NuppelVideo\0000.05\0", 2, V0=zeros(6))
+
+
+@fixture("video/nuppelvideo_2.nuv", opens=decoded("nuv", "nuv|16|16|1"))
+def mythtv_video() -> bytes:
+    """One gray picture of 16 by 16 pixels, encoded with RTjpeg, as MythTV writes it."""
+    # Version, codecs of the pictures and of the sound (none)
+    codecs = pack("<I4sI", 7, b"RJPG", 0).ljust(512, b"\0")
+    # Average of the four blocks of luminance and of the two of chrominance, no coefficient
+    picture = b"\x80\0" * 6
+    # Size, size of this header, version, width, height, quality, key picture
+    picture = pack("<IBBHHBB", 12 + len(picture), 12, 0, 16, 16, 255, 0) + picture
+    return nuppel(b"MythTVVideo\0000.07\0", 16, X0=codecs, V1=picture)
+
+
+def bink(signature: bytes, extra: bytes, picture: bytes) -> bytes:
+    """Returns a Bink file of one picture of one pixel, `extra` being the end of its header."""
+    start = 44 + len(extra) + 8
+    end = start + len(picture)
+    # Size of what follows, pictures, size of the largest one, pictures, width, height, pictures
+    # per second, unit, flags, sounds
+    header = pack("<10I", end - 8, 1, len(picture), 1, 1, 1, 1, 1, 0, 0)
+    # Position of the picture, with the flag of the key ones, and of the end
+    return signature + header + extra + pack("<II", start | 1, end) + picture
+
+
+@fixture("video/bink_video.bik", opens=decoded("bink", "binkvideo|1|1|1"))
+def bink_video() -> bytes:
+    """One gray picture of one pixel."""
+    # Codes of the values, each one being the value itself
+    plane = [(0, 4)] * 23
+    # For each kind of value, their number and then the same one for all: a block that a color
+    # fills, no block of 16 pixels, a gray color, no pattern, motion, average or run
+    plane += [(1, 10), (1, 1), (6, 4), (0, 9), (1, 10), (1, 1), (8, 4), (0, 4)] + [(0, 10)] * 6
+    data = align(bits(*plane, order="little"), 4)
+    # Position of the chrominance, then the three planes
+    return bink(b"BIKi", b"", pack("<I", 4 + len(data)) + data * 3)
+
+
+# The program comes from https://github.com/ferivoq/bk2-rs
+@fixture("video/bink_video2.bk2", opens=command("bk2", "check", "{}"))
+def bink_video2() -> bytes:
+    """One gray picture of one pixel."""
+    # Default quantizer, then for each plane neither coefficient nor difference with gray
+    blocks = [(1, 1), (1, 1), (0, 1), (0, 1), (1, 1), (0, 1), (1, 1), (0, 1)]
+    data = align(bits(*blocks, order="little"), 4)
+    # Flags (no filter), end of the first of the two slices, the other one being empty
+    return bink(b"KB2j", zeros(4), pack("<II", 0xC000, 8 + len(data)) + data)
+
+
+def smacker(version: bytes, values: list[int], picture: bytes) -> bytes:
+    """Returns a Smacker file of one white picture of 4 by 4 pixels.
+
+    Each table has a single value, which takes no bit in the picture: the maps and the colors of the
+    blocks of two colors, the pixels of the others, and the types of the blocks.
+    """
+    tables = []
+    for value in values:
+        tables += [(1, 1)]
+        # Codes of the low and of the high bytes: a single one, end
+        for byte in value.to_bytes(2, "little"):
+            tables += [(1, 1), (0, 1), (byte, 8), (0, 1)]
+        # Marks of the three last values, which nothing uses, then the only value, end
+        tables += [(0xFFFF, 16)] * 3 + [(0, 1), (0, 1)]
+    data = align(bits(*tables, order="little"), 4)
+    # Size (in units of 4 bytes), white, then the next 128 and 127 colors, which do not change
+    frame = b"\2\x3f\x3f\x3f\xff\xfe\0\0" + picture.ljust(4, b"\0")
+    # Width, height, pictures, milliseconds per picture, flags, sizes of the seven sounds
+    header = version + pack("<5I", 4, 4, 1, 1000, 0) + zeros(28)
+    # Sizes of the tables in the file, and of each one in memory, formats of the sounds, padding
+    header += pack("<5I", len(data), 16, 16, 16, 16) + zeros(32)
+    # Size of the frame, with the flag of the key ones, and what precedes the picture (colors)
+    return header + pack("<IB", len(frame) | 1, 1) + data + frame
+
+
+@fixture("video/smacker_video_1.smk", opens=decoded("smk", "smackvideo|4|4|1"))
+def smacker_video() -> bytes:
+    """One white picture of 4 by 4 pixels, in version 2: a block that a color fills."""
+    return smacker(b"SMK2", [0, 0, 0, 3], b"")
+
+
+@fixture("video/smacker_video_2.smk", opens=decoded("smk", "smackvideo|4|4|1"))
+def smacker_video_4() -> bytes:
+    """One white picture of 4 by 4 pixels, in version 4: a block of doubled pixels."""
+    return smacker(b"SMK4", [0, 0, 0, 1], b"\1")
+
+
+@fixture("video/vector_quantized_animation.vqa", opens=decoded("wsvqa", "ws_vqa|4|2|1"))
+def vector_quantized_animation() -> bytes:
+    """One black picture of 4 by 2 pixels, the size of a block."""
+    # Table of blocks, color, then the numbers of the blocks: copy of two bytes, end
+    picture = riff_chunk(b"CBF0", zeros(8), ">") + riff_chunk(b"CPL0", zeros(3), ">")
+    picture += riff_chunk(b"VPTZ", b"\x82\0\0\x80", ">")
+    # Version, flags (no sound), pictures, width, height, size of the blocks, pictures per second
+    # and per table of blocks, colors of the plain blocks, blocks, position, size of the picture
+    header = pack("<5H4B5H", 2, 0, 1, 4, 2, 4, 2, 1, 8, 256, 1, 0, 0, len(picture)) + zeros(18)
+    start = riff_chunk(b"VQHD", header, ">")
+    # Position of the picture, in units of 2 bytes, with the flag of the palettes
+    start += riff_chunk(b"FINF", pack("<I", 1 << 30 | (12 + len(start) + 12) // 2), ">")
+    return iff(b"WVQA", start, riff_chunk(b"VQFR", picture, ">"))
+
+
+@fixture("video/four_x_movie.4xm", opens=decoded("4xm", "4xm|16|16|1"))
+def four_x_movie() -> bytes:
+    """One gray picture of 16 by 16 pixels."""
+    # Bytes per second, pictures per second
+    rate = riff_chunk(b"std_", pack("<If", 1, 1))
+    names = riff_chunk(b"name", b"Fixture\0") + riff_chunk(b"info", CREATOR.encode() + b"\0")
+    # Version (4.0) and build of the format, pictures, first and last ones, sizes in the file and on
+    # the screen
+    video = pack("<8xIIIII4I24x", 4 << 16, 2001, 1, 0, 0, 16, 16, 16, 16)
+    track = chunks(b"VTRK", riff_chunk(b"name", b"Fixture\0"), riff_chunk(b"vtrk", video))
+    # Frequencies of the first and only code, which is the null one and means here both no
+    # difference with gray and the end of a block: from 0 to 0, once, no other
+    table = b"\0\0\1\0"
+    # Null code for each average and each end of the six blocks, then end of the picture
+    codes = pack("<I", 1 << 19)
+    # Track, size of the values (none), size of the codes in units of 4 bytes, number of codes
+    picture = pack("<IIII", 0, 0, 2, 12) + table + codes
+    return riff(
+        b"4XMV",
+        chunks(b"HEAD", chunks(b"HNFO", names, rate), chunks(b"TRK_", track)),
+        chunks(b"MOVI", chunks(b"FRAM", riff_chunk(b"ifrm", picture))),
+    )
+
+
+@fixture("video/moflex.moflex", opens=decoded("moflex", "mobiclip|16|16|1"))
+def moflex() -> bytes:
+    """One gray picture of 16 by 16 pixels, encoded with Mobiclip."""
+    # Key picture, variant of this format, first table, quantizer
+    picture = [(1, 1), (1, 1), (0, 1), (12, 6)]
+    # Same prediction for the whole macroblock, no coefficient, then the average of the neighbors,
+    # which is gray without any, for the luminance and for the chrominance
+    data = bits(*picture, (0, 1), (1, 1), (3, 3), (3, 3), (0, 15))
+    # The bytes of each word are swapped
+    data = bytes(data[index ^ 1] for index in range(len(data)))
+    # Stream (0, after its length), last part of the picture, its type (0), sign, time after that of
+    # the block, size less one
+    part = bits(
+        (1, 1), (0, 1), (1, 1), (1, 1), (0, 1), (0, 1), (1, 1), (0, 28), (len(data) - 1, 13)
+    )
+    # Type (video), size, stream, codec, pictures per second, unit, width, height, square pixels
+    streams = pack(">BBBBHHHHBB", 1, 12, 0, 0, 1, 1, 16, 16, 1, 1)
+    # End of the streams, flags (no padding after the parts), end of the parts
+    block = streams + b"\0\0\1" + part + data + b"\0"
+    time = 1
+    # Checksum of the time, time, size of the block less one
+    return b"L2" + pack(">HQH", 0xAAAA ^ time, time, 14 + len(block) - 1) + block

@@ -5,10 +5,13 @@ from functools import partial
 from pathlib import Path
 
 from containers import (
+    CREATOR,
+    DATE,
     OPEN_XML,
     XML,
     align,
     compound_file,
+    guid,
     iff,
     open_document,
     open_package,
@@ -18,8 +21,21 @@ from containers import (
     zeros,
     zip_file,
 )
-from office import atom, container, node, open_office, star_office, uniform_office
-from readers import command, libreoffice, python, run
+from office import (
+    atom,
+    container,
+    flat_open_document,
+    iwork,
+    iwork_text,
+    iwork_xml,
+    node,
+    open_office,
+    protobuf,
+    reference,
+    star_office,
+    uniform_office,
+)
+from readers import command, exported, libreoffice, python, run
 from registry import fixture
 
 # The text follows the byte order mark at once, unlike that of a file taken for plain text
@@ -158,6 +174,12 @@ for name, suffix in (
     fixture(f"document/{name}", opens=written)(partial(open_document_text, suffix))
 
 
+@fixture("document/opendocument_text_flat_xml.fodt", opens=written)
+def opendocument_text_flat_xml() -> bytes:
+    """A paragraph."""
+    return flat_open_document("text", "<office:text><text:p>Hello</text:p></office:text>")
+
+
 for name, suffix in (
     ("sun_xml_writer.sxw", ""),
     ("sun_xml_writer_template.stw", ".template"),
@@ -255,6 +277,41 @@ def indesign_markup_language() -> bytes:
             "Stories/Story_story.xml": part("Story", f'<Story Self="story">{text}</Story>'),
         }
     )
+
+
+@fixture(
+    "document/indesign_interchange.inx",
+    # This command is that of https://github.com/rmraya/OpenXLIFF
+    opens=exported(
+        *("convert.sh", "-file", "{}", "-srcLang", "en", "-skl", "{directory}/document.skl"),
+        *("-xliff", "{directory}/document.xlf"),
+        output="document.xlf",
+        text="<source>Hello</source>",
+    ),
+)
+def indesign_interchange() -> bytes:
+    """A page and a story, for InDesign CS2.
+
+    Elements are the objects of the scripting model, in the order of the technical note of Adobe,
+    and attributes their properties: a letter for the type (`o` is a reference), `_`, the value.
+    """
+    return b"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<?aid style="33" type="document" DOMVersion="4.0" featureSet="256" ?>
+<docu Self="rc_d">
+\t<colr clmd="e_prss" clsp="e_CMYK" clvl="x_4_D_0_D_0_D_0_D_100" pnam="c_Black" Self="rc_u1"/>
+\t<csty pnam="k_[No character style]" Self="rc_u2"/>
+\t<psty pnam="k_[No paragraph style]" Self="rc_u3"/>
+\t<layr pnam="c_Layer 1" Self="rc_u4"/>
+\t<sprd Self="rc_u5">
+\t\t<page pnam="c_1" Self="rc_u6"/>
+\t</sprd>
+\t<cflo Self="rc_u7">
+\t\t<txsr prst="o_u3" crst="o_u2" ptsz="U_12" font="c_Arial">
+\t\t\t<pcnt>c_Hello</pcnt>
+\t\t</txsr>
+\t</cflo>
+</docu>
+"""
 
 
 # Binary formats
@@ -788,3 +845,476 @@ def wordperfect8_document() -> bytes:
         {"PerfectOffice_MAIN": wordperfect(2), "PerfectOffice_OBJECTS": {}},
         "519873ff-2dad-0220-1937-0000929679cd",
     )
+
+
+@fixture(
+    "other/transport_neutral_encapsulation_format.tnef",
+    opens=exported("ytnef", "-f", "{directory}", "{}", output="fixture.txt", text="Hello"),
+)
+def transport_neutral_encapsulation_format() -> bytes:
+    """A message with a file attached."""
+
+    def attribute(level: int, identifier: int, data: bytes) -> bytes:
+        """Returns an attribute of the message (1) or of its attachment (2)."""
+        return pack("<BII", level, identifier, len(data)) + data + pack("<H", sum(data) & 0xFFFF)
+
+    # Signature, key of the first attachment
+    header = pack("<IH", 0x223E9F78, 1)
+    message = [
+        # Version, code page
+        attribute(1, 0x89006, pack("<I", 0x10000)),
+        attribute(1, 0x69007, pack("<II", 1252, 0)),
+        # Class, subject
+        attribute(1, 0x78008, b"IPM.Note\0"),
+        attribute(1, 0x18004, b"Fixture\0"),
+        # Attachment: type (file), no position in the text, size of its icon, encoding
+        attribute(2, 0x69002, pack("<HIHHI", 1, 0xFFFFFFFF, 32, 32, 0)),
+        # Name, content
+        attribute(2, 0x18010, b"fixture.txt\0"),
+        attribute(2, 0x6800F, b"Hello"),
+    ]
+    return header + b"".join(message)
+
+
+# The web application https://old-file-viewer.bobpritchett.com has no command, so `old-file-viewer`
+# stands for a script that prints the text found by its parser
+@fixture("document/ami_pro.sam", opens=command("old-file-viewer", "{}", output="Hello"))
+def ami_pro() -> bytes:
+    """A paragraph, for the version 1.1 and later."""
+
+    def section(name: str, *values: int | str, level: int = 0) -> str:
+        """Returns a section, whose values are one tabulation deeper than its name."""
+        tabs = "\t" * level
+        lines = [
+            f"{tabs}[{name}]",
+            *(f"{tabs}\t{value}" if value != "" else "" for value in values),
+        ]
+        return "".join(f"{line}\r\n" for line in lines)
+
+    return "".join(
+        [
+            # Version of the format, no style sheet, language (English)
+            section("ver", 4) + section("sty", "") + section("lang", 1),
+            # Footnotes: separator, first number, its length, indentation
+            section("fopts", 4, 1, 2880, 0),
+            # Lines are not numbered; hyphenation zone, no orphan line
+            section("lnopts", 0, "Body Text") + section("docopts", 5, 2),
+            # Style of paragraph and its function key: name, size and color of the font, pitch
+            section("tag", "Body Text", 2) + section("fnt", "Arial", 240, 0, 16384, level=1),
+            # Aligned to the left, unit, indentations
+            section("algn", 1, 1, 0, 0, 0, level=1),
+            # Single spacing, its size, unit, spacing above and below, unit, tightness
+            section("spc", 1, 273, 1, 0, 0, 1, 100, level=1),
+            # May break on two pages; no line above nor below, although their looks are given
+            section("brk", 4, level=1) + section("line", 8, 0, 1, 0, 1, 1, 1, 10, 10, 1, level=1),
+            # No bullet nor outline
+            section("spec", 0, 0, "", 0, 1, 1, 0, 0, 0, 0, level=1),
+            # Numbers of a table: options, general format, decimals, signs
+            section("nfmt", 272, 1, 2, ".", ",", "$", level=1),
+            # Layout: same on both pages, A4
+            section("lay", "Standard", 512 | 4),
+            # Height, width, unit, margins, no line
+            section("rght", 16838, 11906, 1, 1440, 1440, 1, 1440, 1440, 0, 0, 0, 0, 0, 2, level=1),
+            # One column: left, right, no tabulation
+            "\t\t1\r\n\t\t1440\r\n\t\t10466\r\n\t\t0\r\n",
+            section("elay") + section("l1", 0) + section("edoc"),
+            "@Body Text@Hello\r\n\r\n>\r\n",
+        ]
+    ).encode()
+
+
+@fixture("document/lotus_word_pro.lwp", opens=written)
+def lotus_word_pro() -> bytes:
+    """A paragraph, for Word Pro 97, whose objects are described by the filter of LibreOffice."""
+    # Reference to no object, end of a structure
+    none, end = zeros(7), zeros(2)
+
+    def name(text: str = "") -> bytes:
+        return pack("<HH", len(text) + 2, len(text)) + text.encode()
+
+    def link(number: int) -> bytes:
+        """Returns a reference to an object: index of its date, number."""
+        return pack("<BH", 1, number)
+
+    # No next, previous, child and parent object, no name
+    node = none * 4 + name()
+    document = [
+        # No property, no division, flags
+        node + b"\0" + end + none + end * 2 + zeros(4),
+        # Sort keys, properties, macros, merged files, style sheet and flags of the interface
+        zeros(29) + end + end * 2 + name() * 3 + zeros(4) + name() * 3 + zeros(6) + name(),
+        # Line numbers, dictionaries, printer, versions
+        zeros(4) + zeros(14) + end * 3 + zeros(24) + name() * 5 + end * 2 + zeros(6) + end,
+        # Objects, markers and footnotes, numbers, bullets, sections and layouts, styles, lists
+        zeros(6) + (none + end) + none * 2 + (none + end) * 2 + none * 2 + none * 14 + none * 7,
+        # Fields, smart text, contents, fonts, shared properties, default styles
+        zeros(4) + none + none * 8 + end + zeros(14) + none * 20 + end + none * 3 + end,
+        # Options, footnotes and information, division, author, hints, tabulations, others
+        none * 3 + link(2) + name() + none * 3,
+    ]
+    division = [
+        # Neighbors, document, name, layout, flags (with contents, scrollable), external file
+        none * 3 + link(1) + name("Body") + none + pack("<H", 3) + name() * 2,
+        # Class, first layout, page number, color, filler, type
+        name("Body") + link(3) + zeros(2) + zeros(8) + none + zeros(2) + end,
+    ]
+    page = [
+        # No property, attributes, direction, editor, neighbors, class
+        node + b"\0" + end + zeros(16) + zeros(4) + none * 2 + end + name() + end,
+        # Contents, style, tabulations, no style of its own, geometry, margins and borders
+        link(4) + none * 2 + b"\0" + none * 5 + end,
+        # Simple use, columns, gutters, joins and shadow, printer
+        pack("<H", 1) + none * 4 + end + zeros(2) + name() + zeros(4) + end,
+    ]
+    story = [
+        # Layout, flags, class, neighbors, no notification
+        node + link(3) + none + end + zeros(2) + name() + none * 2 + b"\0" + end,
+        # First and last paragraph, style
+        link(5) * 2 + none + end,
+    ]
+    paragraph = [
+        # Neighbors, simple, flags, style, story
+        none * 2 + b"\1" + zeros(2) + none + link(4),
+        # Run of text and end of the paragraph (kind, editor, length), no property
+        pack("<BBH", 2, 0, 5) + b"Hello" + pack("<BBH", 1, 0, 0) + b"\0SEnd",
+    ]
+
+    summary = name("Word Pro Text File")
+    # The offsets are relative to the end of the signature
+    offset, offsets, data = 50 + len(summary), [], b""
+    objects = [(5, document), (7, division), (143, page), (13, story), (0, paragraph)]
+    for number, (kind, content) in enumerate(objects, 1):
+        offsets.append(offset + len(data))
+        fields = b"".join(content)
+        # Type, flags (size on two bytes), identifier, references, size
+        data += pack("<HB", kind, 0x24) + link(number) + pack("<BH", 1, len(fields)) + fields
+    # Identifiers as differences with the first one, offsets, dates
+    index = pack("<HIH", len(objects), DATE, 1) + zeros(len(objects) - 1)
+    index += pack(f"<{len(offsets)}I", *offsets) + pack("<HI", 1, DATE)
+    index = pack("<HBBIHBH", 0xFFFB, 0x24, 0, DATE, len(objects) + 1, 1, len(index)) + index
+    # Versions of the program and of the file, build, versions required to read it, document
+    header = pack("<5HIHI", 0x701, 15, 1, 0x701, 15, DATE, 1, offset + len(data)) + summary
+    # Tag, identifier, version, references, no next version, size
+    header = b"LWP7" + zeros(14) + pack("<III", 0xFFFFFFFF, 0, len(header)) + header
+    return b"WordPro".ljust(16, b"\0") + header + data + index
+
+
+@fixture("document/appleworks.cwk", opens=command("mwaw2text", "{}", output="Hello"))
+def appleworks() -> bytes:
+    """A paragraph, for the version 1, which was called ClarisWorks."""
+
+    def block(*content: bytes) -> bytes:
+        """Returns content after its size."""
+        data = b"".join(content)
+        return pack(">I", len(data)) + data
+
+    # Position, font (Geneva), style, size, color (black)
+    font = pack(">IHHBB", 0, 3, 0, 12, 1)
+    # Use, alignment to the left and line spacing, margins, no tabulation
+    ruler = pack(">hHhhhBB", 1, 0, 0, 0, 28, 0, 0).ljust(92, b"\0")
+    # Size of the page, then its margins, on both sides of the text and between two pages
+    page = pack(">H8x10h", 1, 842, 595, 72, 72, 72, 72, 0, 0, 698, 451)
+    # Print record: version, device, resolutions, page, paper, style, information, job, others
+    printing = pack(">7h", 3, 0, 72, 72, 0, 0, 770) + pack(">5h", 523, -36, -36, 806, 559)
+    printing += pack(">hhhBB", 0, 1190, 842, 0, 0) + zeros(30) + pack(">hhh", 1, 1, 1)
+    # Position of the text on its page, size of the column
+    column = pack(">Ihh16x", 0, 698, 451)
+    text = b"Hello\r"
+    main = [
+        # One column, selection, kind (main text), type (text), number
+        pack(">HIIBBBBH", 1, 0, 0, 0, 0, 1, 0, 1),
+        # Zone that holds it, numbers of characters, of blocks, of paragraphs and of fonts
+        pack(">HHIHHH", 0, 0, len(text), 1, 1, 1),
+        column,
+    ]
+    return b"".join(
+        [
+            # Version, creator
+            pack(">BHB4s", 1, 0, 0, b"BOBO"),
+            page.ljust(114, b"\0") + ruler + zeros(2) + font,
+            # Type of the document (text) and of its display, font
+            zeros(16) + b"\1\1" + font + zeros(22),
+            # Rulers: number, type, unknown field, size of each, of a header, unknown field
+            block(pack(">HhhHHh", 1, 0, 0, len(ruler), 0, 0), ruler),
+            pack(">HH", 0, 120) + printing.ljust(120, b"\0"),
+            # Numbers of pages, of columns
+            (zeros(30) + pack(">hh8xh", 1, 1, 1)).ljust(352, b"\0"),
+            b"DSET" + block(*main),
+            # Paragraphs (position, ruler), fonts, no token, blocks (position, size), text
+            block(pack(">IH", 0, 0)) + block(font) + block(),
+            block(pack(">IH4x", 0, len(text))) + block(text),
+        ]
+    )
+
+
+@fixture(
+    "document/hangul_word_processor_1.hwp",
+    opens=command(
+        *("uv", "run", "--quiet", "--no-project", "--with", "pyhwp", "--with", "six"),
+        *("hwp5txt", "{}"),
+        output="Hello",
+    ),
+)
+def hangul_word_processor() -> bytes:
+    """A paragraph, in the compound file of Hangul 2000 and later."""
+
+    def item(tag: int, level: int, data: bytes) -> bytes:
+        """Returns a record, whose tags are counted from 16."""
+        return pack("<I", tag + 16 | level << 10 | len(data) << 20) + data
+
+    def text(value: str) -> bytes:
+        return pack("<H", len(value)) + wide(value)
+
+    # Signature, version 5.0.3.0, neither compressed nor encrypted, license, encryption
+    header = b"HWP Document File".ljust(32, b"\0") + pack("<III", 0x5000300, 0, 0)
+    # Character shape: fonts, width, spacing, size and position for each script
+    scripts = zeros(14) + b"\x64" * 7 + zeros(7) + b"\x64" * 7 + zeros(7)
+    # Size of the text, attributes, offset of the shadow, colors of the text, of the underline, of
+    # the shade (none) and of the shadow, border, color of the strikethrough
+    scripts += pack("<IIbbIIIIHI", 1000, 0, 10, 10, 0, 0, 0xFFFFFFFF, 0xC0C0C0, 1, 0)
+    # Paragraph shape: aligned to the left, margins, indentation and spacing, old line spacing
+    paragraph = pack("<IiiiiiI", 4, 0, 0, 0, 0, 0, 160)
+    # Tabulations, numbering, border and its margins, more attributes, line spacing
+    paragraph += pack("<HHH4hIII", 0, 0, 1, 0, 0, 0, 0, 0, 0, 160)
+    information = [
+        # Number of sections, first numbers, position of the cursor
+        item(0, 0, pack("<7HIII", 1, 1, 1, 1, 1, 1, 1, 0, 0, 0)),
+        # Numbers of embedded files, of fonts for each script, of borders, of character shapes, of
+        # tabulations, of numberings, of bullets, of paragraph shapes, of styles and of memos
+        item(1, 0, pack("<16I", 0, *[1] * 10, 0, 0, 1, 1, 0)),
+        # Font without a substitute
+        *[item(3, 1, b"\0" + text("Arial"))] * 7,
+        # Border: attributes, types, widths and colors of its sides, diagonal, no filling
+        item(4, 1, zeros(40)),
+        item(5, 1, scripts),
+        # Tabulations: attributes, count
+        item(6, 1, zeros(8)),
+        item(9, 1, paragraph),
+        # Style: names, type (paragraph), next style, language, shapes, unknown field
+        item(10, 1, text("Normal") * 2 + pack("<BBHHHH", 0, 0, 1033, 0, 0, 0)),
+    ]
+    # Definitions of the section and of its column, text, end of the paragraph
+    marks = b"".join(wide("\2") + name + zeros(8) + wide("\2") for name in (b"dces", b"dloc"))
+    content = marks + wide("Hello\r")
+    # Notes: attributes, symbols, first number, line, spacing
+    notes = pack("<IHHHHi3HBBI", 0, 0, 0, 41, 1, -1, 850, 567, 283, 1, 1, 0)
+    section = [
+        # Length of the text (last paragraph), controls, shape, style, new section and column,
+        # numbers of character shapes, of tags and of laid out lines, identifier
+        item(50, 0, pack("<IIHBB3HI", 1 << 31 | len(content) // 2, 1 << 2, 0, 0, 3, 1, 0, 0, 0)),
+        item(51, 1, content),
+        # Character shapes: position, shape
+        item(52, 1, pack("<II", 0, 0)),
+        # Section: attributes, gap between columns, grid, tabulation, numbering, first numbers,
+        # language, unknown field
+        item(55, 1, b"dces" + pack("<I3HI6H", 0, 1134, 0, 0, 8000, 0, 0, 0, 0, 0, 0) + zeros(6)),
+        # Page: size, margins on its four sides, of the header, of the footer and of the binding
+        item(57, 2, pack("<9II", 59528, 84188, 8504, 8504, 5668, 4252, 4252, 4252, 0, 0)),
+        # Footnotes, endnotes
+        *[item(58, 2, notes)] * 2,
+        # Borders of both, of even and of odd pages: relative to the paper, margins, border
+        *[item(59, 2, pack("<I5H", 1, 1417, 1417, 1417, 1417, 1))] * 3,
+        # Column: one of the same width, gap, attributes, line
+        item(55, 1, b"dloc" + pack("<HHHBBI", 1 << 12 | 1 << 2, 0, 0, 0, 0, 0)),
+    ]
+    # Property set: byte order, version, system, class, one section, its format and its offset
+    summary = pack("<HHI16xI", 0xFFFE, 0, 0x20000, 1)
+    summary += guid("9fa2b660-1061-11d4-b4c6-006097c09d8c") + pack("<I", 48)
+    # Size, two properties, identifier and offset of the title and of the dictionary
+    summary += pack("<6I", 52, 2, 2, 24, 0, 48)
+    # Type (UTF-16), length and value, no name in the dictionary
+    summary += pack("<II", 31, 8) + wide("Fixture\0") + zeros(4)
+    return compound_file(
+        {
+            "FileHeader": header.ljust(256, b"\0"),
+            "DocInfo": b"".join(information),
+            "BodyText": {"Section0": b"".join(section)},
+            "\5HwpSummaryInformation": summary,
+            "PrvText": wide("Hello"),
+        }
+    )
+
+
+@fixture("document/hangul_word_processor_2.hwp", opens=written)
+def hangul_word_processor3() -> bytes:
+    """A paragraph, for Hangul 3."""
+    # Size of the text, fonts, widths and spacing for each script, colors, attributes
+    character = pack("<H", 250) + zeros(7) + b"\x64" * 7 + zeros(15)
+    # Margins, indentation, spacing of the lines and below, of the words, alignment, no tabulation
+    paragraph = pack("<5HBB160x", 0, 0, 0, 160, 0, 0, 1)
+    # Number of columns, their line and their gap, shade, border, spacing above
+    paragraph += pack("<BBH4xBBBH2x", 1, 0, 0, 0, 0, 0, 0)
+    # Position of the cursor, size (A4) and orientation of the page, its height and its width
+    information = pack("<HHBBHH", 0, 0, 3, 0, 21047, 14882)
+    # Margins, of the header, of the footer and of the binding, protection
+    information += pack("<7HIH", 1417, 1063, 2126, 2126, 1063, 1063, 0, 0, 0)
+    # Numbers that go on from another file, its name, description, encryption, first page
+    information += pack("<BB40x24xHH", 0, 0, 0, 1)
+    # Footnotes: first number, spacing, sign and line, borders
+    information += pack("<HH3HBB4HH", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    # Empty lines, frames, compression, revision, size of the information blocks
+    information += pack("<BBBBH", 0, 0, 0, 1, 0)
+    text = wide("Hello\r")
+    return b"".join(
+        [
+            b"HWP Document File V3.00 \x1a\1\2\3\4\5",
+            information,
+            # Summary: title, subject, author, date, keywords and notes
+            wide("Fixture").ljust(1008, b"\0"),
+            # One font for each script, one style
+            (pack("<H", 1) + b"Arial".ljust(40, b"\0")) * 7,
+            pack("<H", 1) + b"Normal".ljust(20, b"\0") + character + paragraph,
+            # Paragraph: own shape, numbers of characters and of lines, no shape for each
+            # character, flags, special characters, style
+            pack("<BHHBBIB", 0, len(text) // 2, 1, 0, 0, 0, 0) + character + paragraph,
+            # Line: start, correction of the spaces, height, no break
+            pack("<HHH6xH", 0, 0, 250, 0) + text,
+            # Empty paragraph that ends the list
+            pack("<BHHBBIB", 1, 0, 0, 0, 0, 0, 0) + character,
+        ]
+    )
+
+
+# Checks what Hangul needs and the schemas of the standard
+hangul = python(
+    "from hwpx import HwpxDocument; from hwpx.tools import package_validator, validator;"
+    "issues = package_validator.validate_package(path).issues;"
+    "issues += validator.validate_document(path).issues; assert not issues, issues;"
+    "print(HwpxDocument.open(path).text.plain())",
+    "python-hwpx",
+    output="Hello",
+)
+
+
+@fixture("document/hangul_word_processor_xml.hwpx", opens=hangul)
+def hangul_word_processor_xml() -> bytes:
+    """A paragraph.
+
+    Hangul needs the declarations of all its namespaces in the header and in the section, which
+    makes the file larger than 4 KB.
+    """
+    declaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    hancom = "http://www.hancom.co.kr"
+    parts = {"ha": "app", "hp": "paragraph", "hs": "section", "hc": "core", "hh": "head"}
+    names = {prefix: f"{hancom}/hwpml/2011/{name}" for prefix, name in parts.items()}
+    names |= {
+        "hhs": f"{hancom}/hwpml/2011/history",
+        "hm": f"{hancom}/hwpml/2011/master-page",
+        "hp10": f"{hancom}/hwpml/2016/paragraph",
+        "hpf": f"{hancom}/schema/2011/hpf",
+        "dc": "http://purl.org/dc/elements/1.1/",
+        "opf": "http://www.idpf.org/2007/opf/",
+        "ooxmlchart": f"{hancom}/hwpml/2016/ooxmlchart",
+        "epub": "http://www.idpf.org/2007/ops",
+        "config": "urn:oasis:names:tc:opendocument:xmlns:config:1.0",
+    }
+    namespaces = "".join(f' xmlns:{prefix}="{name}"' for prefix, name in names.items())
+    scripts = ("hangul", "latin", "hanja", "japanese", "other", "symbol", "user")
+
+    def values(value: int) -> str:
+        """Returns the same value for the characters of each script."""
+        return "".join(f' {script}="{value}"' for script in scripts)
+
+    faces = "".join(
+        f'<hh:fontface lang="{script.upper()}" fontCnt="1">'
+        '<hh:font id="0" face="Arial" type="TTF"/></hh:fontface>'
+        for script in scripts
+    )
+    margins = "".join(
+        f'<hh:{side} value="0"/>' for side in ("intent", "left", "right", "prev", "next")
+    )
+    header = (
+        f'{declaration}<hh:head{namespaces} version="1.5" secCnt="1">'
+        '<hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/><hh:refList>'
+        f'<hh:fontfaces itemCnt="7">{faces}</hh:fontfaces>'
+        '<hh:borderFills itemCnt="1"><hh:borderFill id="1"/></hh:borderFills>'
+        '<hh:charProperties itemCnt="1"><hh:charPr id="0" borderFillIDRef="1">'
+        f"<hh:fontRef{values(0)}/><hh:ratio{values(100)}/><hh:spacing{values(0)}/>"
+        f"<hh:relSz{values(100)}/><hh:offset{values(0)}/></hh:charPr></hh:charProperties>"
+        '<hh:tabProperties itemCnt="1"><hh:tabPr id="0"/></hh:tabProperties>'
+        '<hh:paraProperties itemCnt="1"><hh:paraPr id="0" tabPrIDRef="0">'
+        '<hh:align horizontal="LEFT" vertical="BASELINE"/>'
+        '<hh:heading type="NONE" idRef="0" level="0"/>'
+        '<hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="KEEP_WORD"'
+        ' widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/>'
+        f'<hh:margin>{margins}</hh:margin><hh:lineSpacing type="PERCENT" value="160"/>'
+        '<hh:border borderFillIDRef="1"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/>'
+        '</hh:paraPr></hh:paraProperties><hh:styles itemCnt="1"><hh:style id="0" type="PARA"'
+        ' name="Normal" paraPrIDRef="0" charPrIDRef="0" nextStyleIDRef="0" langID="1033"/>'
+        '</hh:styles></hh:refList><hh:compatibleDocument targetProgram="HWP201X">'
+        "<hh:layoutCompatibility/></hh:compatibleDocument>"
+        '<hh:trackchangeConfig flags="0"/></hh:head>'
+    )
+    section = (
+        f'{declaration}<hs:sec{namespaces}><hp:p id="0" paraPrIDRef="0" styleIDRef="0">'
+        '<hp:run charPrIDRef="0"><hp:secPr id=""><hp:startNum/><hp:visibility/></hp:secPr>'
+        '<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1"'
+        ' sameGap="0"/></hp:ctrl><hp:t>Hello</hp:t></hp:run></hp:p></hs:sec>'
+    )
+    items = {"header": "Contents/header.xml", "section0": "Contents/section0.xml"}
+    manifest = "".join(
+        f'<opf:item id="{name}" href="{path}" media-type="application/xml"/>'
+        for name, path in items.items()
+    )
+    spine = "".join(f'<opf:itemref idref="{name}"/>' for name in items)
+    return zip_file(
+        {
+            "mimetype": "application/hwp+zip",
+            "version.xml": f'{declaration}<hv:HCFVersion xmlns:hv="{hancom}/hwpml/2011/version"'
+            ' tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="1" buildNumber="0"'
+            f' xmlVersion="1.5" application="{CREATOR}"/>',
+            "META-INF/container.xml": f"{declaration}<ocf:container"
+            ' xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container"><ocf:rootfiles>'
+            '<ocf:rootfile full-path="Contents/content.hpf"'
+            ' media-type="application/hwpml-package+xml"/></ocf:rootfiles></ocf:container>',
+            "Contents/content.hpf": f'{declaration}<opf:package xmlns:opf="{names["opf"]}"'
+            ' version="" unique-identifier="" id=""><opf:metadata><opf:title>Fixture</opf:title>'
+            f"</opf:metadata><opf:manifest>{manifest}</opf:manifest>"
+            f"<opf:spine>{spine}</opf:spine></opf:package>",
+            "Contents/header.xml": header,
+            "Contents/section0.xml": section,
+            "Preview/PrvText.txt": "Hello",
+        }
+    )
+
+
+@fixture("document/apple_pages_1.pages", opens=command("pages2text", "{}", output="Hello"))
+def apple_pages09() -> bytes:
+    """A paragraph, for Pages '09."""
+    page = 'sl:page-width="595" sl:page-height="842" sl:page-scale="1"'
+    margins = 'sf:top="72" sf:left="72" sf:bottom="72" sf:right="72" sf:header="36" sf:footer="36"'
+    styles = "".join(
+        f'<sf:{kind}style sf:ident="{kind}" sfa:ID="{kind}"><sf:property-map/></sf:{kind}style>'
+        for kind in ("section", "layout", "paragraph")
+    )
+    text = '<sf:layout sf:style="layout"><sf:p sf:style="paragraph">Hello</sf:p></sf:layout>'
+    return iwork_xml(
+        "index.xml",
+        "sl:document",
+        f"<sl:slprint-info {page}><sf:page-margins {margins}/></sl:slprint-info>"
+        f'<sl:stylesheet sfa:ID="styles"><sf:styles>{styles}</sf:styles></sl:stylesheet>'
+        '<sf:text-storage sf:kind="body"><sf:stylesheet-ref sfa:IDREF="styles"/><sf:text-body>'
+        f'<sf:section sf:name="Fixture" sf:style="section">{text}</sf:section>'
+        "</sf:text-body></sf:text-storage>",
+    )
+
+
+@fixture("document/apple_pages_2.pages", opens=command("pages2text", "{}", output="Hello"))
+def apple_pages() -> bytes:
+    """A paragraph, for Pages 5 (2013) and later."""
+    # Stylesheet, body, theme, settings, state of the application
+    fields = [(2, reference(3)), (4, reference(5)), (6, reference(6)), (7, reference(7))]
+    fields.append((15, protobuf((1, b""))))
+    # Size of the page, margins on its four sides, of the header and of the footer
+    fields += enumerate([595.0, 842.0, 72.0, 72.0, 72.0, 72.0, 36.0, 36.0], 30)
+    # Section of the first character
+    section = protobuf((1, protobuf((1, 0), (2, reference(8)))))
+    objects = [
+        (1, 10000, protobuf(*fields)),
+        iwork_text(5, 0, "Hello", (17, section)),
+        (6, 10001, protobuf((1, protobuf((1, reference(3)), (3, "Fixture"))))),
+        (7, 10012, b""),
+        (8, 10011, protobuf((26, "Fixture"))),
+    ]
+    # Style of paragraph
+    return iwork({4: 2022}, ("Document", [], objects))

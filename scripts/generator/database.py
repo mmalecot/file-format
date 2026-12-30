@@ -1,16 +1,19 @@
-"""Databases."""
+"""Databases, tables of statistical programs and serialized objects."""
 
 import base64
 import hashlib
 import hmac
+import math
+import sys
 from collections.abc import Iterable
 from itertools import accumulate, zip_longest
+from struct import iter_unpack
 
 from ciphers import aes_encrypt
-from containers import DATE, compound_file, open_document, pack, zeros
+from containers import DATE, compound_file, open_document, pack, zeros, zlib_stream
 from office import record, works
-from readers import command, libreoffice, python
-from registry import fixture
+from readers import command, every, libreoffice, python
+from registry import Reader, fixture
 
 # Size of the pages of Access, sizes of its types and formats of the ones whose size is fixed:
 # boolean, integers, date, bytes, text, object, long text
@@ -55,6 +58,71 @@ try:
 finally:
     os.killpg(office.pid, signal.SIGKILL)
 """
+
+
+def dbase_table(row: str, value: str) -> Reader:
+    """Returns a reader that looks for the only row of a dBASE table, then for its value."""
+    code = "from dbfread import DBF; print([dict(row) for row in DBF(path)])"
+    return every(python(code, "dbfread", output=row), libreoffice(value, "csv"))
+
+
+def statistics(kind: str) -> Reader:
+    """Returns a reader that looks for the only value of a table with a function of ReadStat."""
+    code = f"import pyreadstat; print(pyreadstat.read_{kind}(path)[0].to_csv())"
+    return python(code, "pyreadstat", "pandas", output="\n0,Hello")
+
+
+def dbase(version: int, page: int, field: bytes, value: bytes, link: bytes = b"") -> bytes:
+    """Returns a dBASE table with a value in its only field.
+
+    The header may end with a link to the database of the table.
+    """
+    # Version, date (since 1900), rows, sizes of the header and of a row, code page
+    size = 65 + len(link)
+    header = pack("<BBBBIHH17xBxx", version, 126, 1, 1, 1, size, 1 + len(value), page)
+    # A row starts with a space, or with a star when it is deleted
+    return header + field + b"\r" + link + b" " + value + b"\x1a"
+
+
+@fixture("database/dbase_1.dbf", opens=dbase_table("[{'TEXT': 'Hello'}]", "Hello"))
+def dbase3() -> bytes:
+    """A text, for dBASE III."""
+    # Name, type, size, decimals
+    return dbase(3, 0, pack("<11sc4xBB14x", b"TEXT", b"C", 5, 0), b"Hello")
+
+
+@fixture("database/dbase_2.dbf", opens=dbase_table("[{'NUMBER': 42}]", "42"))
+def visual_foxpro() -> bytes:
+    """A number, for Visual FoxPro, in a table that belongs to no database."""
+    # Name, type, position, size, decimals
+    field = pack("<11scIBB14x", b"NUMBER", b"I", 1, 4, 0)
+    return dbase(0x30, 3, field, pack("<i", 42), zeros(263))
+
+
+@fixture(
+    "database/duckdb.duckdb",
+    opens=python(
+        "import duckdb; print(duckdb.connect(path, read_only=True).sql('pragma database_size'))",
+        "duckdb",
+        output="262144",
+    ),
+)
+def duckdb() -> bytes:
+    """An empty database, whose three headers take 4,096 bytes each."""
+
+    def header(content: bytes) -> bytes:
+        """Returns a header, which starts with its checksum."""
+        content = content.ljust(4088, b"\0")
+        checksum = 5381
+        for (value,) in iter_unpack("<Q", content):
+            checksum ^= value * 0xBF58476D1CE4E5B9 % 2**64
+        return pack("<Q", checksum) + content
+
+    # Signature, version of the storage, flags, version of the program
+    main = header(b"DUCK" + pack("<Q32x", 64) + b"v1.0.0")
+    # Writes, first block, free blocks, number of blocks, sizes of a block and of a vector
+    database = header(pack("<QqqQQQ", 0, -1, -1, 0, 1 << 18, 2048))
+    return main + database * 2
 
 
 @fixture(
@@ -159,14 +227,7 @@ def sqlite3() -> bytes:
     return leaf(schema, header) + leaf(bytes([2, 23]) + b"Hello")
 
 
-@fixture(
-    "database/sas_data_set.sas7bdat",
-    opens=python(
-        "import pyreadstat; print(pyreadstat.read_sas7bdat(path)[0].to_csv())",
-        *("pyreadstat", "pandas"),
-        output=",Text\n0,Hello",
-    ),
-)
+@fixture("database/sas_data_set.sas7bdat", opens=statistics("sas7bdat"))
 def sas_data_set() -> bytes:
     """A row with a text, in the 32-bit format of SAS 9."""
     page_size, row, mask = 2048, b"Hello", 0xFEDCBA98
@@ -241,6 +302,111 @@ def sas_data_set() -> bytes:
     # End of the creation date, no passwords, mask of the page numbers, creation
     header += zeros(4) + b"LNoe" * 3 + pack("<16xI4xd", mask, date)
     return header.ljust(1024, b"\0") + page
+
+
+@fixture("database/sas_transport_file.xpt", opens=statistics("xport"))
+def sas_transport_file() -> bytes:
+    """A row with a text, in the version 5 of the format, made of records of 80 characters."""
+    date = "01JAN26:00:00:00"
+
+    def header(kind: str, values: str = "") -> str:
+        return f"HEADER RECORD*******{kind:8}HEADER RECORD!!!!!!!{values:0<30}  "
+
+    def description(name: str, kind: str) -> str:
+        """Returns the program, name, kind, version, system, creation and modification."""
+        return f"{'SAS':8}{name:8}{kind:8}{'9.4':8}{'Linux':32}{date}{date:80}"
+
+    # The last field of the second header is the size of the description of a variable
+    text = header("LIBRARY") + description("SAS", "SASLIB")
+    text += header("MEMBER", f"{'16':0>19}{'140':0>11}") + header("DSCRPTR")
+    text += description("FIXTURE", "SASDATA") + header("NAMESTR", "0000000001")
+    # Type (text), hash, size, number, name, label, format, its size, decimals and alignment
+    variable = pack(">4H8s40s8s3H2x", 2, 0, 5, 1, b"TEXT    ", b" " * 40, b" " * 8, 0, 0, 0)
+    # Format to read it, its size and decimals, position
+    variable += pack(">8sHHI52x", b" " * 8, 0, 0, 0)
+    return text.encode() + variable.ljust(160) + header("OBS").encode() + b"Hello".ljust(80)
+
+
+def spss(signature: bytes, compression: int) -> bytes:
+    """Returns the description of an SPSS table with a text of 5 characters in its only row."""
+    program = b"@(#) SPSS DATA FILE Fixture"
+    # Layout, values of a row, compression, no weight, rows, bias of the compressed numbers
+    header = signature + program.ljust(60) + pack("<5id", 2, 1, compression, 0, 1, 100)
+    # Date, time, label
+    header += b"01 Jan 26" + b"00:00:00" + b"Fixture".ljust(64) + zeros(3)
+    # Kind of record, size, no label, no missing value, formats (A5), name
+    variable = pack("<6i8s", 2, 5, 0, 0, 0x10500, 0x10500, b"TEXT    ")
+    # Kind of record, kind of information, size and number of the values, version of the program,
+    # machine, numbers (IEEE 754), compression, byte order (little-endian), character set (UTF-8)
+    machine = pack("<12i", 7, 3, 4, 8, 1, 0, 0, -1, 1, 1, 2, 65001)
+    # The same, then missing, highest and lowest values
+    highest = sys.float_info.max
+    numbers = pack("<4i3d", 7, 4, 8, 3, -highest, highest, math.nextafter(-highest, 0))
+    return header + variable + machine + numbers + pack("<ii", 999, 0)
+
+
+@fixture("database/spss_data_file_1.sav", opens=statistics("sav"))
+def spss_data_file() -> bytes:
+    """A row with a text."""
+    return spss(b"$FL2", 0) + b"Hello   "
+
+
+@fixture("database/spss_data_file_2.zsav", opens=statistics("sav"))
+def spss_compressed_data_file() -> bytes:
+    """The same row, compressed with zlib, for SPSS 21 and later."""
+    description = spss(b"$FL3", 2)
+    # A block of 8 codes (the value follows, end of the file), then the value
+    data = bytes([253, 252]) + zeros(6) + b"Hello   "
+    block = zlib_stream(data)
+    # Positions of this header and of the trailer, size of the trailer
+    start = len(description)
+    header = pack("<3q", start, start + 24 + len(block), 48)
+    # Bias, zero, size and number of the blocks
+    trailer = pack("<qqii", -100, 0, 0x3FF000, 1)
+    # Positions of the block without and with compression, sizes without and with it
+    trailer += pack("<qqii", start, start + 24, len(data), len(block))
+    return description + header + block + trailer
+
+
+@fixture("database/stata_data_file_1.dta", opens=statistics("dta"))
+def stata_data_file() -> bytes:
+    """A row with a text, for Stata 14 and later."""
+
+    def part(name: str, content: bytes = b"") -> bytes:
+        return f"<{name}>".encode() + content + f"</{name}>".encode()
+
+    # Numbers of variables and of rows, no label, no date
+    counts = part("K", pack("<H", 1)) + part("N", pack("<Q", 1))
+    counts += part("label", zeros(2)) + part("timestamp", b"\0")
+    parts = [
+        b"<stata_dta>"
+        + part("header", part("release", b"118") + part("byteorder", b"LSF") + counts),
+        part("map", zeros(112)),
+        # The type of a text is its size
+        part("variable_types", pack("<H", 5)),
+        part("varnames", b"Text".ljust(129, b"\0")),
+        part("sortlist", zeros(4)),
+        part("formats", b"%9s".ljust(57, b"\0")),
+        part("value_label_names", zeros(129)),
+        part("variable_labels", zeros(321)),
+        part("characteristics"),
+        part("data", b"Hello"),
+        part("strls"),
+        part("value_labels"),
+        b"</stata_dta>",
+    ]
+    # Positions of the parts and of the end
+    parts[1] = part("map", pack("<14Q", *accumulate(map(len, parts), initial=0)))
+    return b"".join(parts)
+
+
+@fixture("database/stata_data_file_2.dta", opens=statistics("dta"))
+def stata12_data_file() -> bytes:
+    """The same row, for Stata 12."""
+    # Version, byte order (little-endian), constant, variables, rows, no label, no date
+    header = pack("<BBBxHI99x", 115, 2, 1, 1, 1)
+    # Type (size of the text), name, not sorted, format, no labels, no other description
+    return header + pack("<B33s4x49s119x", 5, b"Text", b"%9s") + b"Hello"
 
 
 def rc4(key: bytes, data: bytes) -> bytes:
@@ -438,6 +604,33 @@ def microsoft_works_database_for_windows() -> bytes:
     return compound_file(
         {"MN0": works(0x54FF, FIELD, text)}, "28cddbc3-0ae2-11ce-a29a-00aa004a1a72"
     )
+
+
+# Checks the instructions of a serialized object, then runs them
+unpickled = python(
+    "import pickle, pickletools\n"
+    "data = open(path, 'rb').read()\n"
+    "pickletools.dis(data)\n"
+    "print(pickle.loads(data))",
+    output="{'Hello': 42}",
+)
+
+
+@fixture("other/python_pickle_1.pickle", opens=unpickled)
+def python_pickle() -> bytes:
+    """A dictionary of a text and a number, with the protocol 3."""
+    # Protocol, empty dictionary, text, each one being stored in the memo, then number
+    values = b"\x80\3" + b"}q\0" + b"X" + pack("<I", 5) + b"Hello" + b"q\1" + b"K\x2a"
+    # Addition to the dictionary, end
+    return values + b"s."
+
+
+@fixture("other/python_pickle_2.pickle", opens=unpickled)
+def python_framed_pickle() -> bytes:
+    """The same dictionary, with the protocol 4, which groups its instructions in frames."""
+    # Empty dictionary, text, each one being stored in the memo, then number, addition, end
+    frame = b"}\x94" + b"\x8c\5Hello" + b"\x94" + b"K\x2a" + b"s."
+    return b"\x80\4" + b"\x95" + pack("<Q", len(frame)) + frame
 
 
 @fixture(
