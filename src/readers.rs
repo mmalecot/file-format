@@ -5,7 +5,7 @@
 //! is gated behind a corresponding `reader-*` feature flag.
 
 #[allow(unused_imports)]
-use crate::bytes::{FindBytes, ReadData};
+use crate::bytes::{FindBytes, GetNumber, ReadData};
 use std::io::*;
 
 impl crate::FileFormat {
@@ -116,7 +116,7 @@ impl crate::FileFormat {
         let number_of_header_objects = reader.read_u32_le()?;
 
         // Skips the reserved fields.
-        reader.seek(SeekFrom::Current(2))?;
+        reader.seek_relative(2)?;
 
         // Flags indicating the presence of audio and video streams.
         let mut audio_stream = false;
@@ -144,14 +144,14 @@ impl crate::FileFormat {
                     }
 
                     // Seeks to the next object.
-                    reader.seek(SeekFrom::Current(
+                    reader.seek_relative(
                         i64::try_from(size.checked_sub(40).ok_or_else(|| {
                             Error::new(ErrorKind::InvalidData, "arithmetic underflow")
                         })?)
                         .map_err(|_| {
                             Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
                         })?,
-                    ))?;
+                    )?;
                 }
                 EXTENDED_CONTENT_DESCRIPTION_OBJECT_GUID => {
                     // Reads the content descriptors count.
@@ -178,15 +178,13 @@ impl crate::FileFormat {
                         let remaining_len = len.saturating_sub(DESCRIPTOR_NAME_LIMIT as u16);
 
                         // Reads the descriptor value length.
-                        reader.seek(SeekFrom::Current(
-                            i64::try_from(remaining_len as u64 + 2).map_err(|_| {
-                                Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
-                            })?,
-                        ))?;
+                        reader.seek_relative(i64::try_from(remaining_len as u64 + 2).map_err(
+                            |_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"),
+                        )?)?;
                         let len = reader.read_u16_le()?;
 
                         // Seeks to the next content descriptor.
-                        reader.seek(SeekFrom::Current(i64::from(len)))?;
+                        reader.seek_relative(i64::from(len))?;
                     }
 
                     // Seeks to the next object.
@@ -203,14 +201,14 @@ impl crate::FileFormat {
                 }
                 _ => {
                     // Seeks to the next object.
-                    reader.seek(SeekFrom::Current(
+                    reader.seek_relative(
                         i64::try_from(size.checked_sub(24).ok_or_else(|| {
                             Error::new(ErrorKind::InvalidData, "arithmetic underflow")
                         })?)
                         .map_err(|_| {
                             Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
                         })?,
-                    ))?;
+                    )?;
                 }
             }
         }
@@ -553,9 +551,9 @@ impl crate::FileFormat {
 
                     // Skips the remaining size.
                     let remaining_size = size.saturating_sub(DOC_TYPE_LIMIT as u64);
-                    reader.seek(SeekFrom::Current(i64::try_from(remaining_size).map_err(
-                        |_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"),
-                    )?))?;
+                    reader.seek_relative(i64::try_from(remaining_size).map_err(|_| {
+                        Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
+                    })?)?;
                 }
                 CODEC_ID_ELEMENT_ID => {
                     // Reads the Codec ID.
@@ -573,9 +571,9 @@ impl crate::FileFormat {
 
                     // Skips the remaining size.
                     let remaining_size = size.saturating_sub(CODEC_ID_LIMIT as u64);
-                    reader.seek(SeekFrom::Current(i64::try_from(remaining_size).map_err(
-                        |_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"),
-                    )?))?;
+                    reader.seek_relative(i64::try_from(remaining_size).map_err(|_| {
+                        Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
+                    })?)?;
                 }
                 STEREO_MODE_ELEMENT_ID => {
                     // Reads the StereoMode.
@@ -589,9 +587,9 @@ impl crate::FileFormat {
                 CLUSTER_ELEMENT_ID => break,
                 _ => {
                     // Seeks to the next element.
-                    reader.seek(SeekFrom::Current(i64::try_from(size).map_err(|_| {
+                    reader.seek_relative(i64::try_from(size).map_err(|_| {
                         Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
-                    })?))?;
+                    })?)?;
                 }
             }
 
@@ -743,7 +741,7 @@ impl crate::FileFormat {
                 b"moov" | b"trak" | b"mdia" => {}
                 b"hdlr" if size >= 20 => {
                     // Reads the handler type.
-                    reader.seek(SeekFrom::Current(8))?;
+                    reader.seek_relative(8)?;
                     let handler_type = reader.read_bytes(4)?;
 
                     // Checks the handler type.
@@ -755,15 +753,15 @@ impl crate::FileFormat {
                     }
 
                     // Seeks to the next box.
-                    reader.seek(SeekFrom::Current(i64::try_from(size - 20).map_err(
-                        |_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"),
-                    )?))?;
+                    reader.seek_relative(i64::try_from(size - 20).map_err(|_| {
+                        Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
+                    })?)?;
                 }
                 _ if size >= 8 => {
                     // Seeks to the next box.
-                    reader.seek(SeekFrom::Current(i64::try_from(size - 8).map_err(
-                        |_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"),
-                    )?))?;
+                    reader.seek_relative(i64::try_from(size - 8).map_err(|_| {
+                        Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX")
+                    })?)?;
                 }
                 _ => break,
             }
@@ -898,11 +896,11 @@ impl crate::FileFormat {
                 let offset = reader.stream_position()?;
 
                 // Reads the size of the stream name.
-                reader.seek(SeekFrom::Current(32))?;
+                reader.seek_relative(32)?;
                 let stream_name_size = reader.read_u8()?;
 
                 // Skips the stream name.
-                reader.seek(SeekFrom::Current(i64::from(stream_name_size)))?;
+                reader.seek_relative(i64::from(stream_name_size))?;
 
                 // Reads the size of stream mime type.
                 let mime_type_size = reader.read_u8()?;
@@ -922,14 +920,14 @@ impl crate::FileFormat {
             }
 
             // Seeks to the next chunk.
-            reader.seek(SeekFrom::Current(
+            reader.seek_relative(
                 i64::try_from(
                     (chunk_size as u64).checked_sub(8).ok_or_else(|| {
                         Error::new(ErrorKind::InvalidData, "arithmetic underflow")
                     })?,
                 )
                 .map_err(|_| Error::new(ErrorKind::InvalidData, "value exceeds i64::MAX"))?,
-            ))?;
+            )?;
         }
 
         // Determines the file format based on the identified streams.
@@ -1076,12 +1074,15 @@ impl crate::FileFormat {
 
     /// Determines the file format from a ZIP reader.
     #[cfg(feature = "reader-zip")]
-    pub(crate) fn from_zip_reader<R: Read + Seek>(reader: R) -> Result<Self> {
+    pub(crate) fn from_zip_reader<R: Read + Seek>(mut reader: R) -> Result<Self> {
         // Maximum number of entries that can be processed by the reader.
-        const ENTRY_LIMIT: usize = 16384;
+        const ENTRY_LIMIT: u64 = 16384;
 
         // Maximum size of a mimetype that can be processed by the reader.
         const MIMETYPE_LIMIT: usize = 128;
+
+        // Size of the header of an entry of the central directory, without its variable fields.
+        const ENTRY_HEADER_SIZE: usize = 46;
 
         // Signature of the ZIP64 end of central directory locator.
         const EOCD64_LOCATOR_SIGNATURE: &[u8] = b"PK\x06\x07";
@@ -1098,68 +1099,49 @@ impl crate::FileFormat {
         // Minimum size of the end of central directory record.
         const EOCD_MIN_SIZE: usize = 22;
 
-        // Creates a buffered reader.
-        let mut reader = BufReader::new(reader);
-
         // Retrieves the stream length.
         let len = reader.seek(SeekFrom::End(0))?;
 
-        // Searches for the end of central directory record.
-        let offset = len.saturating_sub(EOCD_MAX_SIZE as u64);
-        reader.seek(SeekFrom::Start(offset))?;
-        let buf_index = reader
-            .read_bytes((len as usize).clamp(EOCD_MIN_SIZE, EOCD_MAX_SIZE))?
-            .rfind(EOCD_SIGNATURE)
-            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "cannot find the EOCD"))?;
-        let eocd_offset = offset + buf_index as u64;
-
-        // Checks for ZIP64 end of central directory locator.
-        let mut zip64 = false;
-        if eocd_offset as usize >= EOCD64_LOCATOR_SIZE {
-            // Seeks to the ZIP64 end of central directory locator.
-            reader.seek(SeekFrom::Start(eocd_offset - EOCD64_LOCATOR_SIZE as u64))?;
-
-            // Reads the signature.
-            let signature = reader.read_bytes(4)?;
-
-            // Checks the signature.
-            if signature == EOCD64_LOCATOR_SIGNATURE {
-                zip64 = true;
+        // Searches for the end of central directory record, which few archives follow by a comment,
+        // and for the ZIP64 locator that can precede it.
+        let mut end = Vec::new();
+        let mut eocd_index = None;
+        for size in [EOCD_MIN_SIZE, EOCD_MAX_SIZE] {
+            let size = len.min((EOCD64_LOCATOR_SIZE + size) as u64);
+            reader.seek(SeekFrom::Start(len - size))?;
+            end = reader.read_bytes(size as usize)?;
+            eocd_index = end
+                .rfind(EOCD_SIGNATURE)
+                .filter(|index| end.len() - index >= EOCD_MIN_SIZE);
+            if eocd_index.is_some() {
+                break;
             }
         }
+        let eocd_index =
+            eocd_index.ok_or_else(|| Error::new(ErrorKind::InvalidData, "cannot find the EOCD"))?;
+        let locator = end[..eocd_index]
+            .last_chunk::<EOCD64_LOCATOR_SIZE>()
+            .filter(|locator| locator.starts_with(EOCD64_LOCATOR_SIGNATURE));
 
         // Reads the number of entries and the start of central directory offset.
-        let (number_of_entries, socd_offset) = if zip64 {
-            // Reads the offset of the ZIP64 end of central directory record.
-            reader.seek(SeekFrom::Current(4))?;
-            let eocd64_offset = reader.read_u64_le()?;
-
-            // Reads the number of entries.
+        let (number_of_entries, socd_offset) = if let Some(locator) = locator {
+            let eocd64_offset = locator.u64_le_at(8).unwrap_or_default();
             reader.seek(SeekFrom::Start(eocd64_offset.checked_add(32).ok_or_else(
                 || Error::new(ErrorKind::InvalidData, "arithmetic overflow"),
             )?))?;
             let number_of_entries = reader.read_u64_le()?;
-
-            // Reads the start of central directory offset.
             reader.seek(SeekFrom::Current(8))?;
-            let socd_offset = reader.read_u64_le()?;
-
-            // Returns the result.
-            (number_of_entries as usize, socd_offset)
+            (number_of_entries, reader.read_u64_le()?)
         } else {
-            // Reads the number of entries.
-            reader.seek(SeekFrom::Start(eocd_offset + 10))?;
-            let number_of_entries = reader.read_u16_le()?;
-
-            // Reads the start of central directory offset.
-            reader.seek(SeekFrom::Current(4))?;
-            let socd_offset = reader.read_u32_le()?;
-
-            // Returns the result.
-            (number_of_entries as usize, socd_offset as u64)
+            let eocd = &end[eocd_index..];
+            (
+                eocd.u16_le_at(10).unwrap_or_default().into(),
+                eocd.u32_le_at(16).unwrap_or_default().into(),
+            )
         };
 
         // Seeks to the start of central directory.
+        let mut reader = BufReader::new(reader);
         reader.seek(SeekFrom::Start(socd_offset))?;
 
         // Sets the default value.
@@ -1172,32 +1154,27 @@ impl crate::FileFormat {
         let mut score = false;
 
         // Browses central directory headers.
-        for _ in 0..std::cmp::min(ENTRY_LIMIT, number_of_entries) {
-            // Reads the compressed size.
-            reader.seek(SeekFrom::Current(20))?;
-            let compressed_size = reader.read_u32_le()?;
-
-            // Reads the uncompressed size.
-            let uncompressed_size = reader.read_u32_le()?;
-
-            // Reads the filename length.
-            let filename_len = reader.read_u16_le()?;
-
-            // Reads the extra field length.
-            let extra_field_len = reader.read_u16_le()?;
-
-            // Reads the file comment length.
-            let file_comment_len = reader.read_u16_le()?;
-
-            // Reads the relative offset of local file header.
-            reader.seek(SeekFrom::Current(8))?;
-            let offset = reader.read_u32_le()?;
+        let mut filename = Vec::new();
+        for _ in 0..number_of_entries.min(ENTRY_LIMIT) {
+            // Reads the header, whose variable fields are the filename, an extra field and a comment.
+            let mut header = [0; ENTRY_HEADER_SIZE];
+            reader.read_exact(&mut header)?;
+            let u16_at = |offset| header.u16_le_at(offset).unwrap_or_default();
+            let u32_at = |offset| header.u32_le_at(offset).unwrap_or_default();
+            let compressed_size = u32_at(20);
+            let uncompressed_size = u32_at(24);
+            let filename_len = u16_at(28);
+            let extra_field_len = u16_at(30);
+            let file_comment_len = u16_at(32);
+            let offset = u32_at(42);
 
             // Reads the filename.
-            let filename = reader.read_string(filename_len as usize)?;
+            filename.resize(filename_len.into(), 0);
+            reader.read_exact(&mut filename)?;
+            let filename = String::from_utf8_lossy(&filename);
 
             // Checks the filename.
-            match filename.as_str() {
+            match filename.as_ref() {
                 "AndroidManifest.xml" => return Ok(Self::AndroidPackage),
                 "AppManifest.xaml" => return Ok(Self::Xap),
                 "AppxManifest.xml" => return Ok(Self::WindowsAppPackage),
@@ -1344,10 +1321,8 @@ impl crate::FileFormat {
                 }
             }
 
-            // Seeks to the next central directory entry.
-            reader.seek(SeekFrom::Current(
-                i64::from(extra_field_len) + i64::from(file_comment_len),
-            ))?;
+            // Skips the other variable fields.
+            reader.seek_relative(i64::from(extra_field_len) + i64::from(file_comment_len))?;
         }
 
         // Checks the files of an Open Container Format package without a readable mimetype.

@@ -2,6 +2,48 @@
 
 use std::io::*;
 
+/// Extension trait for numbers held by a slice of bytes.
+#[allow(dead_code)]
+pub(crate) trait GetNumber: AsRef<[u8]> {
+    /// Returns the bytes at an offset.
+    #[inline]
+    fn chunk_at<const N: usize>(&self, offset: usize) -> Option<[u8; N]> {
+        self.as_ref().get(offset..)?.first_chunk().copied()
+    }
+
+    /// Returns the `u16` value at an offset, in big-endian byte order.
+    #[inline]
+    fn u16_be_at(&self, offset: usize) -> Option<u16> {
+        self.chunk_at(offset).map(u16::from_be_bytes)
+    }
+
+    /// Returns the `u16` value at an offset, in little-endian byte order.
+    #[inline]
+    fn u16_le_at(&self, offset: usize) -> Option<u16> {
+        self.chunk_at(offset).map(u16::from_le_bytes)
+    }
+
+    /// Returns the `u32` value at an offset, in big-endian byte order.
+    #[inline]
+    fn u32_be_at(&self, offset: usize) -> Option<u32> {
+        self.chunk_at(offset).map(u32::from_be_bytes)
+    }
+
+    /// Returns the `u32` value at an offset, in little-endian byte order.
+    #[inline]
+    fn u32_le_at(&self, offset: usize) -> Option<u32> {
+        self.chunk_at(offset).map(u32::from_le_bytes)
+    }
+
+    /// Returns the `u64` value at an offset, in little-endian byte order.
+    #[inline]
+    fn u64_le_at(&self, offset: usize) -> Option<u64> {
+        self.chunk_at(offset).map(u64::from_le_bytes)
+    }
+}
+
+impl<T: AsRef<[u8]> + ?Sized> GetNumber for T {}
+
 /// Extension trait providing typed binary read helpers on top of [`Read`].
 #[allow(dead_code)]
 pub(crate) trait ReadData: Read {

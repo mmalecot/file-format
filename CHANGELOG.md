@@ -141,6 +141,7 @@
 
 ## Internal changes
 
+- Improve performance of the readers, up to three times faster for ZIP-based formats
 - Raise the minimum supported Rust version to 1.93
 
 ## New formats support
