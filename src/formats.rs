@@ -107,6 +107,9 @@
 //! at the beginning of the data, or a map from offsets to the bytes that the data must all hold
 //! there, or must not hold there if they are inside `Not`.
 //!
+//! Words are written in letters, and other bytes in hexadecimal (`b"AMF\x01"`). The signatures of a
+//! format are sorted by offset, then by bytes.
+//!
 //! When the signatures of several formats match, the longest one wins, because it is more specific,
 //! which reduces the risk of false positives. The length of the bytes inside `Not` does not count.
 //! The few signatures that are not in the first page of the data are matched after all the others,
@@ -204,8 +207,8 @@ formats! {
         extension: "afm",
         kind: Font,
         signatures: [
-            b"StartFontMetrics ",
             b"StartFontMetrics\t",
+            b"StartFontMetrics ",
         ],
     ),
 
@@ -264,14 +267,14 @@ formats! {
         extension: "amf",
         kind: Audio,
         signatures: [
-            b"\x41\x4D\x46\x01",
-            b"\x41\x4D\x46\x08",
-            { 0: b"\x41\x4D\x46\x09", 35: b"\x00" },
-            { 0: b"\x41\x4D\x46\x0A", 35: b"\x00" },
-            b"\x41\x4D\x46\x0B",
-            b"\x41\x4D\x46\x0C",
-            { 0: b"\x41\x4D\x46\x0D", 35: b"\x00" },
-            b"\x41\x4D\x46\x0E",
+            b"AMF\x01",
+            b"AMF\x08",
+            { 0: b"AMF\x09", 35: b"\x00" },
+            { 0: b"AMF\x0A", 35: b"\x00" },
+            b"AMF\x0B",
+            b"AMF\x0C",
+            { 0: b"AMF\x0D", 35: b"\x00" },
+            b"AMF\x0E",
         ],
     ),
 
@@ -425,8 +428,8 @@ formats! {
         extension: "AppImage",
         kind: Package,
         signatures: [
-            { 0: b"\x7FELF", 8: b"AI\x01\x00\x00\x00\x00\x00" },
-            { 0: b"\x7FELF", 8: b"AI\x02\x00\x00\x00\x00\x00" },
+            { 0: b"\x7FELF", 8: b"AI\x01\0\0\0\0\0" },
+            { 0: b"\x7FELF", 8: b"AI\x02\0\0\0\0\0" },
         ],
     ),
 
@@ -523,13 +526,13 @@ formats! {
         extension: "mov",
         kind: Video,
         signatures: [
+            { 0: b"\x00", 4: b"free" },
+            { 0: b"\x00", 4: b"pnot" },
+            { 0: b"\x00", 4: b"skip" },
+            { 0: b"\x00", 4: b"wide" },
             { 4: b"ftypqt" },
-            { 0: b"\0", 4: b"free" },
             { 4: b"mdat" },
             { 4: b"moov" },
-            { 0: b"\0", 4: b"pnot" },
-            { 0: b"\0", 4: b"skip" },
-            { 0: b"\0", 4: b"wide" },
         ],
     ),
 
@@ -738,8 +741,8 @@ formats! {
         extension: "wire",
         kind: Model,
         signatures: [
-            { 12: b"Alias PowerAnimator" },
             b"\x8FStudioPacketFile",
+            { 12: b"Alias PowerAnimator" },
             { 12: b"Alias Studio" },
         ],
     ),
@@ -821,7 +824,7 @@ formats! {
         media_type: "image/x-basis",
         extension: "basis",
         kind: Image,
-        signatures: [b"\x73\x42\x13\x00\x4D\x00"],
+        signatures: [b"sB\x13\0\x4D\0"],
     ),
 
     BathymetricAttributedGrid: (
@@ -857,8 +860,8 @@ formats! {
         extension: "bfstm",
         kind: Audio,
         signatures: [
-            b"\x46\x53\x54\x4D\xFE\xFF",
-            b"\x46\x53\x54\x4D\xFF\xFE",
+            b"FSTM\xFE\xFF",
+            b"FSTM\xFF\xFE",
         ],
     ),
 
@@ -868,7 +871,7 @@ formats! {
         media_type: "audio/x-bcstm",
         extension: "bcstm",
         kind: Audio,
-        signatures: [b"\x43\x53\x54\x4D\xFF\xFE"],
+        signatures: [b"CSTM\xFF\xFE"],
     ),
 
     BinaryRevolutionStream: (
@@ -877,7 +880,7 @@ formats! {
         media_type: "audio/x-brstm",
         extension: "brstm",
         kind: Audio,
-        signatures: [b"\x52\x53\x54\x4D\xFE\xFF"],
+        signatures: [b"RSTM\xFE\xFF"],
     ),
 
     Binhex: (
@@ -945,14 +948,14 @@ formats! {
         extension: "torrent",
         kind: Metadata,
         signatures: [
+            b"d10:created by",
             b"d13:announce-list",
             b"d13:creation date",
-            b"d10:created by",
+            b"d4:info",
+            b"d7:comment",
             b"d8:announce",
             b"d8:encoding",
             b"d8:url-list",
-            b"d7:comment",
-            b"d4:info",
         ],
     ),
 
@@ -981,9 +984,9 @@ formats! {
         extension: "blp",
         kind: Image,
         signatures: [
-            b"\x42\x4C\x50\x31\x00\x00\x00\x00",
-            b"\x42\x4C\x50\x31\x01\x00\x00\x00",
-            b"\x42\x4C\x50\x32\x01\x00\x00\x00",
+            b"BLP1\0\0\0\0",
+            b"BLP1\x01\0\0\0",
+            b"BLP2\x01\0\0\0",
         ],
     ),
 
@@ -1089,8 +1092,8 @@ formats! {
         extension: "cr2",
         kind: Image,
         signatures: [
-            { 0: b"\x49\x49\x2A\x00", 8: b"CR" },
-            { 0: b"\x4D\x4D\x00\x2A", 8: b"CR" },
+            { 0: b"II\x2A\0", 8: b"CR" },
+            { 0: b"MM\0\x2A", 8: b"CR" },
         ],
     ),
 
@@ -1147,12 +1150,12 @@ formats! {
         extension: "clj",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/clojure",
-            b"#!/usr/bin/env clojure",
-            b"#!/usr/local/bin/clj",
+            b"#!/usr/bin/clj",
             b"#!/usr/bin/clojure",
             b"#!/usr/bin/env clj",
-            b"#!/usr/bin/clj",
+            b"#!/usr/bin/env clojure",
+            b"#!/usr/local/bin/clj",
+            b"#!/usr/local/bin/clojure",
         ],
     ),
 
@@ -1189,10 +1192,10 @@ formats! {
         extension: "cdf",
         kind: Other,
         signatures: [
-            b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF",
-            b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01",
             b"\xCD\xF2\x60\x02\x00\x00\xFF\xFF",
             b"\xCD\xF2\x60\x02\xCC\xCC\x00\x01",
+            b"\xCD\xF3\x00\x01\x00\x00\xFF\xFF",
+            b"\xCD\xF3\x00\x01\xCC\xCC\x00\x01",
         ],
     ),
 
@@ -1302,7 +1305,7 @@ formats! {
         media_type: "application/x-dex",
         extension: "dex",
         kind: Executable,
-        signatures: [{ 0: b"dex\n", 7: b"\0" }],
+        signatures: [{ 0: b"dex\n", 7: b"\x00" }],
     ),
 
     DataForkSuitcase: (
@@ -1321,8 +1324,8 @@ formats! {
         kind: Spreadsheet,
         signatures: [
             b"TABLE\n0,1\n",
-            b"TABLE\r0,1\r",
             b"TABLE\r\n0,1\r\n",
+            b"TABLE\r0,1\r",
         ],
     ),
 
@@ -1358,9 +1361,9 @@ formats! {
         extension: "der",
         kind: Other,
         signatures: [
-            { 0: b"\x30\x82", 4: b"\x30\x82", 8: b"\xA0\x03\x02\x01\x02\x02" },
-            { 0: b"\x30\x82", 4: b"\x30\x81", 7: b"\xA0\x03\x02\x01\x02\x02" },
             { 0: b"\x30\x81", 3: b"\x30\x81", 6: b"\xA0\x03\x02\x01\x02\x02" },
+            { 0: b"\x30\x82", 4: b"\x30\x81", 7: b"\xA0\x03\x02\x01\x02\x02" },
+            { 0: b"\x30\x82", 4: b"\x30\x82", 8: b"\xA0\x03\x02\x01\x02\x02" },
         ],
     ),
 
@@ -1388,8 +1391,8 @@ formats! {
         extension: "dbm",
         kind: Audio,
         signatures: [
-            b"\x44\x42\x4D\x30\x02",
-            b"\x44\x42\x4D\x30\x03",
+            b"DBM0\x02",
+            b"DBM0\x03",
         ],
     ),
 
@@ -1475,9 +1478,9 @@ formats! {
         extension: "mdl",
         kind: Audio,
         signatures: [
-            b"\x44\x4D\x44\x4C\x00",
-            b"\x44\x4D\x44\x4C\x10",
-            b"\x44\x4D\x44\x4C\x11",
+            b"DMDL\0",
+            b"DMDL\x10",
+            b"DMDL\x11",
         ],
     ),
 
@@ -1525,9 +1528,9 @@ formats! {
         extension: "dts",
         kind: Audio,
         signatures: [
+            b"\x1F\xFF\xE8\x00\x07",
             b"\x7F\xFE\x80\x01",
             b"\xFE\x7F\x01\x80",
-            b"\x1F\xFF\xE8\x00\x07",
             b"\xFF\x1F\x00\xE8",
         ],
     ),
@@ -1681,10 +1684,10 @@ formats! {
         extension: "xml",
         kind: Other,
         signatures: [
+            b"<?xml",
+            b"\xEF\xBB\xBF<?xml",
             b"\xFE\xFF\0<\0?\0x\0m\0l",
             b"\xFF\xFE<\0?\0x\0m\0l\0",
-            b"\xEF\xBB\xBF<?xml",
-            b"<?xml",
         ],
     ),
 
@@ -1694,7 +1697,7 @@ formats! {
         media_type: "audio/x-far",
         extension: "far",
         kind: Audio,
-        signatures: [{ 0: b"\x46\x41\x52\xFE", 44: b"\x0D\x0A\x1A" }],
+        signatures: [{ 0: b"FAR\xFE", 44: b"\x0D\x0A\x1A" }],
     ),
 
     Farbfeld: (
@@ -1756,8 +1759,8 @@ formats! {
         extension: "fbx",
         kind: Model,
         signatures: [
-            b"Kaydara FBX Binary  \0",
             b"; FBX ",
+            b"Kaydara FBX Binary  \0",
         ],
     ),
 
@@ -1848,7 +1851,7 @@ formats! {
         media_type: "application/vnd.fgb",
         extension: "fgb",
         kind: Geospatial,
-        signatures: [b"\x66\x67\x62\x03\x66\x67\x62"],
+        signatures: [b"fgb\x03fgb"],
     ),
 
     FlexibleAndInteroperableDataTransfer: (
@@ -1928,8 +1931,8 @@ formats! {
         extension: "j2b",
         kind: Audio,
         signatures: [
-            b"\x4D\x55\x53\x45\xDE\xAD\xBA\xBE",
-            b"\x4D\x55\x53\x45\xDE\xAD\xBE\xAF",
+            b"MUSE\xDE\xAD\xBA\xBE",
+            b"MUSE\xDE\xAD\xBE\xAF",
         ],
     ),
 
@@ -1994,7 +1997,7 @@ formats! {
         media_type: "audio/x-gdm",
         extension: "gdm",
         kind: Audio,
-        signatures: [{ 0: b"\x47\x44\x4D\xFE", 68: b"\r\n\x1AGMFS" }],
+        signatures: [{ 0: b"GDM\xFE", 68: b"\r\n\x1AGMFS" }],
     ),
 
     GeographyMarkupLanguage: (
@@ -2019,9 +2022,9 @@ formats! {
         extension: "gpkg",
         kind: Geospatial,
         signatures: [
-            { 0: b"SQLite format 3\0", 68: b"GPKG" },
             { 0: b"SQLite format 3\0", 68: b"GP10" },
             { 0: b"SQLite format 3\0", 68: b"GP11" },
+            { 0: b"SQLite format 3\0", 68: b"GPKG" },
         ],
     ),
 
@@ -2081,8 +2084,8 @@ formats! {
         extension: "glyphs",
         kind: Font,
         signatures: [
-            b"{\r\n.appVersion = \"",
             b"{\n.appVersion = \"",
+            b"{\r\n.appVersion = \"",
             b"{\r.appVersion = \"",
         ],
     ),
@@ -2162,8 +2165,8 @@ formats! {
         extension: "mdl",
         kind: Model,
         signatures: [
-            b"\x49\x44\x53\x51\x0A\x00\x00\x00",
-            b"\x49\x44\x53\x54\x0A\x00\x00\x00",
+            b"IDSQ\x0A\0\0\0",
+            b"IDST\x0A\0\0\0",
         ],
     ),
 
@@ -2275,18 +2278,18 @@ formats! {
         extension: "html",
         kind: Other,
         signatures: [
-            b"\xEF\xBB\xBF<!DOCTYPE HTML",
-            b"\xEF\xBB\xBF<!DOCTYPE html",
-            b"\xEF\xBB\xBF<!doctype HTML",
-            b"\xEF\xBB\xBF<!doctype html",
-            b"\xEF\xBB\xBF<html",
-            b"\xEF\xBB\xBF<HTML",
             b"<!DOCTYPE HTML",
             b"<!DOCTYPE html",
             b"<!doctype HTML",
             b"<!doctype html",
-            b"<html",
             b"<HTML",
+            b"<html",
+            b"\xEF\xBB\xBF<!DOCTYPE HTML",
+            b"\xEF\xBB\xBF<!DOCTYPE html",
+            b"\xEF\xBB\xBF<!doctype HTML",
+            b"\xEF\xBB\xBF<!doctype html",
+            b"\xEF\xBB\xBF<HTML",
+            b"\xEF\xBB\xBF<html",
         ],
     ),
 
@@ -2337,8 +2340,8 @@ formats! {
         extension: "iamf",
         kind: Audio,
         signatures: [
-            b"\xF8\x06\x69\x61\x6D\x66",
-            b"\xFC\x06\x69\x61\x6D\x66",
+            b"\xF8\x06iamf",
+            b"\xFC\x06iamf",
         ],
     ),
 
@@ -2374,8 +2377,6 @@ formats! {
         extension: "igs",
         kind: Model,
         signatures: [
-            { 72: b"S      1\r\n" },
-            { 72: b"S0000001\r\n" },
             { 72: b"S      1\n" },
             { 72: b"S      1\r" },
             { 72: b"S0000001\n" },
@@ -2390,8 +2391,8 @@ formats! {
         extension: "iiq",
         kind: Image,
         signatures: [
-            { 0: b"\x49\x49\x2A\x00", 8: b"IIII" },
-            { 0: b"\x4D\x4D\x00\x2A", 8: b"MMMM" },
+            { 0: b"II\x2A\0", 8: b"IIII" },
+            { 0: b"MM\0\x2A", 8: b"MMMM" },
         ],
     ),
 
@@ -2451,7 +2452,7 @@ formats! {
         media_type: "video/x-ivf",
         extension: "ivf",
         kind: Video,
-        signatures: [b"DKIF\0\0 \0"],
+        signatures: [b"DKIF\0\0\x20\0"],
     ),
 
     JavaArchive: (
@@ -2564,7 +2565,7 @@ formats! {
         kind: Image,
         signatures: [
             b"\0\0\0\x0CJXL \r\n\x87\n",
-            b"\xFF\n",
+            b"\xFF\x0A",
         ],
     ),
 
@@ -2574,7 +2575,7 @@ formats! {
         media_type: "image/jxr",
         extension: "jxr",
         kind: Image,
-        signatures: [b"\x49\x49\xBC"],
+        signatures: [b"II\xBC"],
     ),
 
     JpegXs: (
@@ -2583,7 +2584,7 @@ formats! {
         media_type: "image/jxs",
         extension: "jxs",
         kind: Image,
-        signatures: [b"\x00\x00\x00\x0C\x4A\x58\x53\x20\x0D\x0A\x87\x0A"],
+        signatures: [b"\0\0\0\x0CJXS \r\n\x87\n"],
     ),
 
     JpegXsCodestream: (
@@ -2884,9 +2885,9 @@ formats! {
         extension: "lua",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/lua",
             b"#!/usr/bin/env lua",
             b"#!/usr/bin/lua",
+            b"#!/usr/local/bin/lua",
         ],
     ),
 
@@ -2896,7 +2897,7 @@ formats! {
         media_type: "image/x-lytro-lfp",
         extension: "lfp",
         kind: Image,
-        signatures: [b"\x89\x4C\x46\x50\x0D\x0A\x1A\x0A"],
+        signatures: [b"\x89LFP\r\n\x1A\n"],
     ),
 
     Lz4: (
@@ -3018,12 +3019,12 @@ formats! {
         extension: "tab",
         kind: Geospatial,
         signatures: [
-            b"!TABLE\r\n",
             b"!TABLE\n",
-            b"!Table\r\n",
+            b"!TABLE\r\n",
             b"!Table\n",
-            b"!table\r\n",
+            b"!Table\r\n",
             b"!table\n",
+            b"!table\r\n",
         ],
     ),
 
@@ -3051,9 +3052,9 @@ formats! {
         extension: "mat",
         kind: Other,
         signatures: [
-            { 0: b"MATLAB 5.0 MAT-file", 124: b"\x00\x01\x49\x4D" },
-            { 0: b"MATLAB 5.0 MAT-file", 124: b"\x01\x00\x4D\x49" },
-            { 0: b"MATLAB 7.3 MAT-file", 124: b"\x00\x02\x49\x4D" },
+            { 0: b"MATLAB 5.0 MAT-file", 124: b"\0\x01IM" },
+            { 0: b"MATLAB 5.0 MAT-file", 124: b"\x01\0MI" },
+            { 0: b"MATLAB 7.3 MAT-file", 124: b"\0\x02IM" },
         ],
     ),
 
@@ -3134,10 +3135,10 @@ formats! {
         extension: "md",
         kind: Rom,
         signatures: [
-            { 256: b"SEGA MEGA DRIVE" },
-            { 257: b"SEGA MEGA DRIVE" },
             { 256: b"SEGA GENESIS" },
+            { 256: b"SEGA MEGA DRIVE" },
             { 257: b"SEGA GENESIS" },
+            { 257: b"SEGA MEGA DRIVE" },
         ],
     ),
 
@@ -3261,7 +3262,10 @@ formats! {
         extension: "lit",
         kind: Ebook,
         signatures: [
-            { 0: b"ITOLITLS\x01\0\0\0(\0\0\0", 24: b"\xC1\x07\x90\x0A\x76\x40\xD3\x11\x87\x89\x00\x00\xF8\x10\x57\x54" },
+            {
+                0: b"ITOLITLS\x01\0\0\0\x28\0\0\0",
+                24: b"\xC1\x07\x90\x0A\x76\x40\xD3\x11\x87\x89\x00\x00\xF8\x10\x57\x54",
+            },
         ],
     ),
 
@@ -3315,9 +3319,9 @@ formats! {
         extension: "sln",
         kind: Other,
         signatures: [
-            b"\xEF\xBB\xBF\r\nMicrosoft Visual Studio Solution File, Format Version ",
-            b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version ",
             b"Microsoft Visual Studio Solution File, Format Version ",
+            b"\xEF\xBB\xBF\nMicrosoft Visual Studio Solution File, Format Version ",
+            b"\xEF\xBB\xBF\r\nMicrosoft Visual Studio Solution File, Format Version ",
         ],
     ),
 
@@ -3496,8 +3500,8 @@ formats! {
         extension: "m3u",
         kind: Playlist,
         signatures: [
-            b"\xEF\xBB\xBF#EXTM3U",
             b"#EXTM3U",
+            b"\xEF\xBB\xBF#EXTM3U",
         ],
     ),
 
@@ -3686,7 +3690,7 @@ formats! {
         extension: "mla",
         kind: Archive,
         signatures: [
-            b"MLA\x01\x00\x00\x00",
+            b"MLA\x01\0\0\0",
             b"MLAFAAAA",
         ],
     ),
@@ -3714,7 +3718,7 @@ formats! {
         media_type: "audio/x-mtm",
         extension: "mtm",
         kind: Audio,
-        signatures: [b"\x4D\x54\x4D\x10"],
+        signatures: [b"MTM\x10"],
     ),
 
     Musepack: (
@@ -3724,8 +3728,8 @@ formats! {
         extension: "mpc",
         kind: Audio,
         signatures: [
-            b"MPCK",
             b"MP+",
+            b"MPCK",
         ],
     ),
 
@@ -3817,11 +3821,33 @@ formats! {
         extension: "nef",
         kind: Image,
         signatures: [
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0F\x01\x02\x00\x12\x00\x00\x00" },
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 82: b"\x0E\x01\x02\x00\x0B\x00\x00\x00", 94: b"\x0F\x01\x02\x00\x06\x00\x00\x00", 166: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" },
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 82: b"\x0F\x01\x02\x00\x12\x00\x00\x00", 154: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00" },
-            { 0: b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", 82: b"\x01\x0F\x00\x02\x00\x00\x00\x12", 154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" },
-            { 0: b"\x4D\x4D\x00\x2A\x00\x00\x00\x08", 94: b"\x01\x0F\x00\x02\x00\x00\x00\x12", 154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00" },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00",
+                22: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00",
+                34: b"\x0F\x01\x02\x00\x12\x00\x00\x00",
+            },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                82: b"\x0E\x01\x02\x00\x0B\x00\x00\x00",
+                94: b"\x0F\x01\x02\x00\x06\x00\x00\x00",
+                166: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00",
+            },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                82: b"\x0F\x01\x02\x00\x12\x00\x00\x00",
+                154: b"\x17\x01\x04\x00\x01\x00\x00\x00\x00\xE1\x00\x00",
+            },
+            {
+                0: b"MM\0\x2A\0\0\0\x08",
+                82: b"\x01\x0F\x00\x02\x00\x00\x00\x12",
+                154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00",
+            },
+            {
+                0: b"MM\0\x2A\0\0\0\x08",
+                94: b"\x01\x0F\x00\x02\x00\x00\x00\x12",
+                154: b"\x01\x17\x00\x04\x00\x00\x00\x01\x00\x00\xE1\x00",
+            },
         ],
     ),
 
@@ -4067,9 +4093,9 @@ formats! {
         extension: "orf",
         kind: Image,
         signatures: [
-            b"\x49\x49\x52\x4F",
-            b"\x49\x49\x52\x53",
-            b"\x4D\x4D\x4F\x52",
+            b"IIRO",
+            b"IIRS",
+            b"MMOR",
         ],
     ),
 
@@ -4394,8 +4420,8 @@ formats! {
         extension: "rw2",
         kind: Image,
         signatures: [
-            b"\x49\x49\x55\x00\x18\x00\x00\x00\x88\xE7\x74\xD8",
-            b"\x49\x49\x55\x00\x08\x00\x00\x00",
+            b"II\x55\0\x08\0\0\0",
+            b"II\x55\0\x18\0\0\0\x88\xE7\x74\xD8",
         ],
     ),
 
@@ -4441,8 +4467,8 @@ formats! {
         extension: "csr",
         kind: Other,
         signatures: [
-            b"-----BEGIN NEW CERTIFICATE REQUEST-----",
             b"-----BEGIN CERTIFICATE REQUEST-----",
+            b"-----BEGIN NEW CERTIFICATE REQUEST-----",
         ],
     ),
 
@@ -4453,13 +4479,13 @@ formats! {
         extension: "key",
         kind: Other,
         signatures: [
+            b"-----BEGIN DSA PRIVATE KEY-----",
+            b"-----BEGIN EC PRIVATE KEY-----",
+            b"-----BEGIN ECDSA PRIVATE KEY-----",
             b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
             b"-----BEGIN OPENSSH PRIVATE KEY-----",
-            b"-----BEGIN ECDSA PRIVATE KEY-----",
-            b"-----BEGIN DSA PRIVATE KEY-----",
-            b"-----BEGIN RSA PRIVATE KEY-----",
-            b"-----BEGIN EC PRIVATE KEY-----",
             b"-----BEGIN PRIVATE KEY-----",
+            b"-----BEGIN RSA PRIVATE KEY-----",
         ],
     ),
 
@@ -4470,11 +4496,11 @@ formats! {
         extension: "pub",
         kind: Other,
         signatures: [
-            b"-----BEGIN ECDSA PUBLIC KEY-----",
             b"-----BEGIN DSA PUBLIC KEY-----",
-            b"-----BEGIN RSA PUBLIC KEY-----",
             b"-----BEGIN EC PUBLIC KEY-----",
+            b"-----BEGIN ECDSA PUBLIC KEY-----",
             b"-----BEGIN PUBLIC KEY-----",
+            b"-----BEGIN RSA PUBLIC KEY-----",
         ],
     ),
 
@@ -4557,7 +4583,7 @@ formats! {
         media_type: "video/x-cine",
         extension: "cine",
         kind: Video,
-        signatures: [{ 0: b"\x43\x49\x2C\x00", 5: b"\x00", 7: b"\x00", 24: b"\x2C\x00\x00\x00" }],
+        signatures: [{ 0: b"CI\x2C\0", 5: b"\x00", 7: b"\x00", 24: b"\x2C\x00\x00\x00" }],
     ),
 
     PictureExchange: (
@@ -4636,8 +4662,8 @@ formats! {
         extension: "ply",
         kind: Model,
         signatures: [
-            b"ply\r\nformat ascii",
             b"ply\nformat ascii",
+            b"ply\r\nformat ascii",
             b"ply\rformat ascii",
         ],
     ),
@@ -4649,12 +4675,12 @@ formats! {
         extension: "ply",
         kind: Model,
         signatures: [
-            b"ply\r\nformat binary_little_endian",
-            b"ply\nformat binary_little_endian",
-            b"ply\rformat binary_little_endian",
-            b"ply\r\nformat binary_big_endian",
             b"ply\nformat binary_big_endian",
+            b"ply\nformat binary_little_endian",
+            b"ply\r\nformat binary_big_endian",
+            b"ply\r\nformat binary_little_endian",
             b"ply\rformat binary_big_endian",
+            b"ply\rformat binary_little_endian",
         ],
     ),
 
@@ -4664,7 +4690,7 @@ formats! {
         media_type: "model/x-pmd",
         extension: "pmd",
         kind: Model,
-        signatures: [b"\x50\x6D\x64\x00\x00\x80\x3F"],
+        signatures: [b"Pmd\0\0\x80\x3F"],
     ),
 
     PolygonModelExtended: (
@@ -4674,8 +4700,8 @@ formats! {
         extension: "pmx",
         kind: Model,
         signatures: [
-            b"\x50\x4D\x58\x20\x00\x00\x00\x40",
-            b"\x50\x4D\x58\x20\x66\x66\x06\x40",
+            b"PMX \0\0\0\x40",
+            b"PMX \x66\x66\x06\x40",
         ],
     ),
 
@@ -4686,9 +4712,9 @@ formats! {
         extension: "pam",
         kind: Image,
         signatures: [
+            b"P7\t",
             b"P7\n",
             b"P7\r",
-            b"P7\t",
         ],
     ),
 
@@ -4699,14 +4725,14 @@ formats! {
         extension: "pbm",
         kind: Image,
         signatures: [
-            b"P1 ",
+            b"P1\t",
             b"P1\n",
             b"P1\r",
-            b"P1\t",
-            b"P4 ",
+            b"P1 ",
+            b"P4\t",
             b"P4\n",
             b"P4\r",
-            b"P4\t",
+            b"P4 ",
         ],
     ),
 
@@ -4716,7 +4742,7 @@ formats! {
         media_type: "application/x-font-pcf",
         extension: "pcf",
         kind: Font,
-        signatures: [b"\x01\x66\x63\x70"],
+        signatures: [b"\x01fcp"],
     ),
 
     PortableDocumentFormat: (
@@ -4743,14 +4769,14 @@ formats! {
         extension: "pfm",
         kind: Image,
         signatures: [
-            b"PF ",
+            b"PF\t",
             b"PF\n",
             b"PF\r",
-            b"PF\t",
-            b"Pf ",
+            b"PF ",
+            b"Pf\t",
             b"Pf\n",
             b"Pf\r",
-            b"Pf\t",
+            b"Pf ",
         ],
     ),
 
@@ -4761,14 +4787,14 @@ formats! {
         extension: "pgm",
         kind: Image,
         signatures: [
-            b"P2 ",
+            b"P2\t",
             b"P2\n",
             b"P2\r",
-            b"P2\t",
-            b"P5 ",
+            b"P2 ",
+            b"P5\t",
             b"P5\n",
             b"P5\r",
-            b"P5\t",
+            b"P5 ",
         ],
     ),
 
@@ -4788,14 +4814,14 @@ formats! {
         extension: "ppm",
         kind: Image,
         signatures: [
-            b"P3 ",
+            b"P3\t",
             b"P3\n",
             b"P3\r",
-            b"P3\t",
-            b"P6 ",
+            b"P3 ",
+            b"P6\t",
             b"P6\n",
             b"P6\r",
-            b"P6\t",
+            b"P6 ",
         ],
     ),
 
@@ -4851,9 +4877,9 @@ formats! {
         extension: "pdb",
         kind: Metadata,
         signatures: [
+            { 0: b"BSJB", 16: b"PDB v1.0" },
             b"Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0",
             b"Microsoft C/C++ program database 2.00\r\n\x1AJG\0\0",
-            { 0: b"BSJB", 16: b"PDB v1.0" },
         ],
     ),
 
@@ -4864,14 +4890,14 @@ formats! {
         extension: "pgf",
         kind: Image,
         signatures: [
-            b"\x50\x47\x46\x06",
-            b"\x50\x47\x46\x0E",
-            b"\x50\x47\x46\x16",
-            b"\x50\x47\x46\x1E",
-            { 0: b"\x50\x47\x46\x36", 7: b"\x00" },
-            { 0: b"\x50\x47\x46\x3E", 7: b"\x00" },
-            { 0: b"\x50\x47\x46\x76", 7: b"\x00" },
-            { 0: b"\x50\x47\x46\x7E", 7: b"\x00" },
+            b"PGF\x06",
+            b"PGF\x0E",
+            b"PGF\x16",
+            b"PGF\x1E",
+            { 0: b"PGF\x36", 7: b"\x00" },
+            { 0: b"PGF\x3E", 7: b"\x00" },
+            { 0: b"PGF\x76", 7: b"\x00" },
+            { 0: b"PGF\x7E", 7: b"\x00" },
         ],
     ),
 
@@ -4900,7 +4926,7 @@ formats! {
         kind: Audio,
         signatures: [
             { 0: b"PSM ", 8: b"FILE" },
-            { 0: b"\x50\x53\x4D\xFE", 63: b"\x1A" },
+            { 0: b"PSM\xFE", 63: b"\x1A" },
         ],
     ),
 
@@ -4926,9 +4952,9 @@ formats! {
         extension: "py",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/python",
             b"#!/usr/bin/env python",
             b"#!/usr/bin/python",
+            b"#!/usr/local/bin/python",
         ],
     ),
 
@@ -4947,7 +4973,7 @@ formats! {
         media_type: "model/x-md2",
         extension: "md2",
         kind: Model,
-        signatures: [b"\x49\x44\x50\x32\x08\x00\x00\x00"],
+        signatures: [b"IDP2\x08\0\0\0"],
     ),
 
     Quake3Model: (
@@ -4956,7 +4982,7 @@ formats! {
         media_type: "model/x-md3",
         extension: "md3",
         kind: Model,
-        signatures: [b"\x49\x44\x50\x33\x0F\x00\x00\x00"],
+        signatures: [b"IDP3\x0F\0\0\0"],
     ),
 
     QuakeModel: (
@@ -4965,7 +4991,7 @@ formats! {
         media_type: "model/x-quake-mdl",
         extension: "mdl",
         kind: Model,
-        signatures: [b"\x49\x44\x50\x4F\x06\x00\x00\x00"],
+        signatures: [b"IDPO\x06\0\0\0"],
     ),
 
     QualcommPurevoice: (
@@ -4984,10 +5010,10 @@ formats! {
         extension: "qpw",
         kind: Spreadsheet,
         signatures: [
-            b"\x00\x00\x02\x00\x20\x51",
-            b"\x00\x00\x02\x00\x21\x51",
             b"\x00\x00\x02\x00\x01\x10",
             b"\x00\x00\x02\x00\x02\x10",
+            b"\x00\x00\x02\x00\x20\x51",
+            b"\x00\x00\x02\x00\x21\x51",
         ],
     ),
 
@@ -5117,8 +5143,8 @@ formats! {
         extension: "rar",
         kind: Archive,
         signatures: [
-            b"Rar!\x1A\x07\x01\0",
             b"Rar!\x1A\x07\0",
+            b"Rar!\x1A\x07\x01\0",
         ],
     ),
 
@@ -5137,9 +5163,9 @@ formats! {
         extension: "rb",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/ruby",
             b"#!/usr/bin/env ruby",
             b"#!/usr/bin/ruby",
+            b"#!/usr/local/bin/ruby",
         ],
     ),
 
@@ -5167,7 +5193,11 @@ formats! {
         extension: "sas7bdat",
         kind: Database,
         signatures: [
-            { 0: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11", 156: b"DATA" },
+            {
+                0: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xC2\xEA\x81\x60",
+                16: b"\xB3\x14\x11\xCF\xBD\x92\x08\x00\x09\xC7\x31\x8C\x18\x1F\x10\x11",
+                156: b"DATA",
+            },
         ],
     ),
 
@@ -5266,7 +5296,7 @@ formats! {
         media_type: "application/vnd.shp",
         extension: "shp",
         kind: Geospatial,
-        signatures: [b"\0\0'\n"],
+        signatures: [b"\x00\x00\x27\x0A"],
     ),
 
     ShellScript: (
@@ -5275,36 +5305,36 @@ formats! {
         extension: "sh",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/bash",
-            b"#!/usr/local/bin/fish",
-            b"#!/usr/local/bin/tcsh",
-            b"#!/usr/local/bin/ash",
-            b"#!/usr/local/bin/zsh",
+            b"#! /bin/bash",
+            b"#! /bin/sh",
+            b"#!/bin/ash",
+            b"#!/bin/bash",
+            b"#!/bin/csh",
+            b"#!/bin/dash",
+            b"#!/bin/ksh",
+            b"#!/bin/sh",
+            b"#!/bin/tcsh",
+            b"#!/bin/zsh",
+            b"#!/usr/bin/bash",
+            b"#!/usr/bin/dash",
             b"#!/usr/bin/env bash",
             b"#!/usr/bin/env dash",
             b"#!/usr/bin/env fish",
             b"#!/usr/bin/env ksh",
-            b"#!/usr/bin/env zsh",
             b"#!/usr/bin/env sh",
-            b"#!/usr/local/bash",
-            b"#!/usr/local/tcsh",
-            b"#!/usr/bin/bash",
-            b"#!/usr/bin/dash",
+            b"#!/usr/bin/env zsh",
             b"#!/usr/bin/fish",
-            b"#!/usr/bin/tcsh",
             b"#!/usr/bin/ksh",
-            b"#!/usr/bin/zsh",
             b"#!/usr/bin/sh",
-            b"#! /bin/bash",
-            b"#!/bin/bash",
-            b"#!/bin/dash",
-            b"#!/bin/tcsh",
-            b"#!/bin/ash",
-            b"#!/bin/csh",
-            b"#!/bin/ksh",
-            b"#!/bin/zsh",
-            b"#! /bin/sh",
-            b"#!/bin/sh",
+            b"#!/usr/bin/tcsh",
+            b"#!/usr/bin/zsh",
+            b"#!/usr/local/bash",
+            b"#!/usr/local/bin/ash",
+            b"#!/usr/local/bin/bash",
+            b"#!/usr/local/bin/fish",
+            b"#!/usr/local/bin/tcsh",
+            b"#!/usr/local/bin/zsh",
+            b"#!/usr/local/tcsh",
         ],
     ),
 
@@ -5315,14 +5345,11 @@ formats! {
         extension: "pls",
         kind: Playlist,
         signatures: [
-            b"[PLAYLIST]\r\n",
-            b"[Playlist]\r\n",
-            b"[playlist]\r\n",
             b"[PLAYLIST]\n",
-            b"[Playlist]\n",
-            b"[playlist]\n",
             b"[PLAYLIST]\r",
+            b"[Playlist]\n",
             b"[Playlist]\r",
+            b"[playlist]\n",
             b"[playlist]\r",
         ],
     ),
@@ -5350,7 +5377,7 @@ formats! {
         media_type: "video/x-sgi-movie",
         extension: "movie",
         kind: Video,
-        signatures: [b"MOVI\x00"],
+        signatures: [b"MOVI\0"],
     ),
 
     SilverlightApplicationPackage: (
@@ -5465,10 +5492,34 @@ formats! {
         extension: "arw",
         kind: Image,
         signatures: [
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x09\x00\x00\x00", 46: b"\x0F\x01\x02\x00\x06\x00\x00\x00" },
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00", 46: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00\x20\x00\x00\x00", 70: b"\x0F\x01\x02\x00\x10\x00\x00\x00" },
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00", 46: b"\x0F\x01\x02\x00\x05\x00\x00\x00" },
-            { 0: b"\x49\x49\x2A\x00\x08\x00\x00\x00", 10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x0E\x01\x02\x00", 46: b"\x0F\x01\x02\x00\x0B\x00\x00\x00" },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00",
+                46: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00",
+                58: b"\x0E\x01\x02\x00\x20\x00\x00\x00",
+                70: b"\x0F\x01\x02\x00\x10\x00\x00\x00",
+            },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00",
+                22: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00",
+                34: b"\x0E\x01\x02\x00",
+                46: b"\x0F\x01\x02\x00\x05\x00\x00\x00",
+            },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00",
+                22: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00",
+                34: b"\x0E\x01\x02\x00",
+                46: b"\x0F\x01\x02\x00\x0B\x00\x00\x00",
+            },
+            {
+                0: b"II\x2A\0\x08\0\0\0",
+                10: b"\xFE\x00\x04\x00\x01\x00\x00\x00\x01\x00\x00\x00",
+                22: b"\x03\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00",
+                34: b"\x0E\x01\x02\x00\x09\x00\x00\x00",
+                46: b"\x0F\x01\x02\x00\x06\x00\x00\x00",
+            },
         ],
     ),
 
@@ -5496,7 +5547,7 @@ formats! {
         media_type: "audio/x-w64",
         extension: "w64",
         kind: Audio,
-        signatures: [b"\x72\x69\x66\x66\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\x00\x00"],
+        signatures: [b"riff\x2E\x91\xCF\x11\xA5\xD6\x28\xDB\x04\xC1\0\0"],
     ),
 
     Soundfont2: (
@@ -5621,6 +5672,7 @@ formats! {
         kind: Database,
         signatures: [
             b"<stata_dta><header><release>",
+            b"\x66\x00\x01\x00",
             b"\x67\x01\x01\x00",
             b"\x67\x02\x01\x00",
             b"\x68\x01\x01\x00",
@@ -5647,7 +5699,6 @@ formats! {
             b"\x72\x02\x01\x00",
             b"\x73\x01\x01\x00",
             b"\x73\x02\x01\x00",
-            b"\x66\x00\x01\x00",
         ],
     ),
 
@@ -5658,10 +5709,10 @@ formats! {
         extension: "stl",
         kind: Model,
         signatures: [
-            b"solid\r\n",
-            b"solid\n",
-            b"solid ",
             b"solid\t",
+            b"solid\n",
+            b"solid\r\n",
+            b"solid ",
         ],
     ),
 
@@ -5680,10 +5731,10 @@ formats! {
         extension: "sit",
         kind: Archive,
         signatures: [
-            { 0: b"StuffIt (c)1997", 82: b"\x05" },
-            { 128: b"StuffIt (c)1997", 210: b"\x05" },
-            { 128: b"SIT!", 138: b"rLau" },
             { 0: b"SIT!", 10: b"rLau" },
+            { 0: b"StuffIt (c)1997", 82: b"\x05" },
+            { 128: b"SIT!", 138: b"rLau" },
+            { 128: b"StuffIt (c)1997", 210: b"\x05" },
         ],
     ),
 
@@ -5751,10 +5802,10 @@ formats! {
         extension: "tif",
         kind: Image,
         signatures: [
-            b"\x49\x49\x2A\x00",
-            b"\x49\x49\x2B\x00",
-            b"\x4D\x4D\x00\x2A",
-            b"\x4D\x4D\x00\x2B",
+            b"II\x2A\0",
+            b"II\x2B\0",
+            b"MM\0\x2A",
+            b"MM\0\x2B",
         ],
     ),
 
@@ -5804,9 +5855,9 @@ formats! {
         extension: "3g2",
         kind: Video,
         signatures: [
+            { 4: b"ftyp3g2" },
             { 4: b"ftypKDDI" },
             { 4: b"ftypkddi" },
-            { 4: b"ftyp3g2" },
         ],
     ),
 
@@ -5825,7 +5876,7 @@ formats! {
         extension: "3ds",
         kind: Model,
         signatures: [
-            { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"\x02", 8: b"\n", 16: b"==" },
+            { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"\x02", 8: b"\x0A", 16: b"==" },
             { 0: b"MM", 2: Not(b"\x00\x2A"), 6: b"==" },
         ],
     ),
@@ -5869,15 +5920,12 @@ formats! {
         extension: "tcl",
         kind: Other,
         signatures: [
-            b"#!/usr/local/bin/tclsh",
-            b"#!/usr/local/bin/wish",
-            b"#!/usr/bin/env tclsh",
-            b"#!/usr/local/bin/tcl",
-            b"#!/usr/bin/env wish",
             b"#!/usr/bin/env tcl",
-            b"#!/usr/bin/tclsh",
-            b"#!/usr/bin/wish",
+            b"#!/usr/bin/env wish",
             b"#!/usr/bin/tcl",
+            b"#!/usr/bin/wish",
+            b"#!/usr/local/bin/tcl",
+            b"#!/usr/local/bin/wish",
         ],
     ),
 
@@ -5922,7 +5970,7 @@ formats! {
         kind: Font,
         signatures: [
             b"\x00\x01\x00\x00\x00",
-            b"true\x00",
+            b"true\0",
         ],
     ),
 
@@ -5932,7 +5980,7 @@ formats! {
         media_type: "font/collection",
         extension: "ttc",
         kind: Font,
-        signatures: [b"ttcf\x00"],
+        signatures: [b"ttcf\0"],
     ),
 
     TruevisionTga: (
@@ -5966,13 +6014,13 @@ formats! {
             { 1080: b"4CHN" },
             { 1080: b"6CHN" },
             { 1080: b"8CHN" },
+            { 1080: b"CD61" },
             { 1080: b"CD81" },
             { 1080: b"FLT4" },
             { 1080: b"FLT8" },
             { 1080: b"M!K!" },
             { 1080: b"M.K." },
             { 1080: b"OKTA" },
-            { 1080: b"CD61" },
         ],
     ),
 
@@ -6070,8 +6118,8 @@ formats! {
         extension: "vcs",
         kind: Other,
         signatures: [
-            b"BEGIN:VCALENDAR\r\nVERSION:1.0",
             b"BEGIN:VCALENDAR\nVERSION:1.0",
+            b"BEGIN:VCALENDAR\r\nVERSION:1.0",
             b"BEGIN:VCALENDAR\rVERSION:1.0",
         ],
     ),
@@ -6206,8 +6254,8 @@ formats! {
         extension: "vtt",
         kind: Subtitle,
         signatures: [
-            b"\xEF\xBB\xBFWEBVTT",
             b"WEBVTT",
+            b"\xEF\xBB\xBFWEBVTT",
         ],
     ),
 
@@ -6276,7 +6324,7 @@ formats! {
         extension: "bmp",
         kind: Image,
         signatures: [
-            { 0: b"BM", 12: b"\0\0", 15: b"\0\0\0", 26: b"\x01\x00" },
+            { 0: b"BM", 12: b"\x00\x00", 15: b"\x00\x00\x00", 26: b"\x01\x00" },
             { 0: b"BM", 14: b"\x0C\x00\x00\x00", 22: b"\x01\x00" },
         ],
     ),
@@ -6439,8 +6487,8 @@ formats! {
         extension: "xpm",
         kind: Image,
         signatures: [
-            b"/* XPM */",
             b"! XPM2",
+            b"/* XPM */",
         ],
     ),
 
@@ -6538,7 +6586,7 @@ formats! {
             b"PK\x03\x04",
             b"PK\x05\x06",
             b"PK\x07\x08",
-            b"PK\x30\x30",
+            b"PK00",
         ],
     ),
 
